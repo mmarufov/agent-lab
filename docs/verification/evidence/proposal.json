@@ -1,0 +1,15 @@
+{
+  "id": "ebb68cd4-9cc7-4c42-8d89-a734be518ddb",
+  "runId": "e9f615ba-57de-4589-887f-09cf12b12080",
+  "status": "proposed",
+  "source": "// Request mapper for the ticket service. The operation ID belongs to the user's task.\nmodule.exports = function buildTicketRequest({ subject, operationId, attempt }) {\n  return { subject, idempotencyKey: operationId };\n};\n",
+  "diff": "--- a/fixtures/verification/ticket-tool.cjs\n+++ b/fixtures/verification/ticket-tool.cjs\n@@ -1,4 +1,4 @@\n-// Request mapper for the ticket service. The operation ID belongs to the user's task.\n-module.exports = function buildTicketRequest({ subject }) {\n-  return { subject };\n-};\n+// Request mapper for the ticket service. The operation ID belongs to the user's task.\n+module.exports = function buildTicketRequest({ subject, operationId, attempt }) {\n+  return { subject, idempotencyKey: operationId };\n+};\n",
+  "model": "qwen3:latest",
+  "error": null,
+  "usage": {
+    "inputTokens": 1916,
+    "outputTokens": 58,
+    "cacheReadTokens": 263
+  },
+  "durationMs": 2941
+}

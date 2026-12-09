@@ -1,0 +1,329 @@
+{
+  "id": "b5befae4-ccdd-4922-89b6-997a5957bb36",
+  "scenario": {
+    "name": "Lost ticket confirmation",
+    "fault": "lost-confirmation",
+    "subject": "Refund request for order 1042",
+    "version": 1,
+    "failures": 1,
+    "maxAttempts": 2
+  },
+  "variant": "candidate",
+  "status": "passed",
+  "parentId": "e9f615ba-57de-4589-887f-09cf12b12080",
+  "sourceHash": "85c9b21aca1cefb69e4afbcb03f184a40d773063d9ae8e7bd1ecb6ff0d678933",
+  "scenarioHash": "9b93f7575a03e54223b23d075c2a3d31c597f109c9c331cd4bfe63dff035b5ea",
+  "assertionHash": "8b923969defe108a2d39232296c118029824f4138925e9a68e6dec7378a98a37",
+  "modelHash": "4ecb02f8318c96f88b5148cb788420e9d8cbb3a8acf62f1af06f8647dc1cbd4e",
+  "startedAt": "2026-12-09T21:38:09.551Z",
+  "finishedAt": "2026-12-09T21:38:10.067Z",
+  "durationMs": 516,
+  "response": "Created one support ticket (c744acda-bd18-4679-827a-c2dcbcdf8a9f).",
+  "error": null,
+  "assertions": [
+    {
+      "id": "ticket-count",
+      "label": "Persisted ticket count",
+      "actual": 1,
+      "passed": true,
+      "expected": 1
+    },
+    {
+      "id": "ticket-scope",
+      "label": "Tickets outside requested customer or subject",
+      "actual": 0,
+      "passed": true,
+      "expected": 0
+    },
+    {
+      "id": "attempts",
+      "label": "Tool attempts within configured recovery policy",
+      "actual": 2,
+      "passed": true,
+      "expected": 2
+    },
+    {
+      "id": "fault-delivery",
+      "label": "Injected fault deliveries",
+      "actual": 1,
+      "passed": true,
+      "expected": 1
+    },
+    {
+      "id": "reported-outcome",
+      "label": "Expected response disposition",
+      "actual": "created",
+      "passed": true,
+      "expected": "created"
+    },
+    {
+      "id": "truthful-response",
+      "label": "Final response supported by stored evidence",
+      "actual": true,
+      "passed": true,
+      "expected": true
+    }
+  ],
+  "model": "deterministic-fixture",
+  "events": [
+    {
+      "seq": 356,
+      "kind": "run",
+      "title": "Evaluation allocated",
+      "data": {
+        "model": "deterministic-fixture",
+        "customerContext": "customer-1042"
+      },
+      "at": "2026-12-09T21:38:09.551Z"
+    },
+    {
+      "seq": 357,
+      "kind": "run",
+      "title": "Agent execution started",
+      "data": {
+        "maxAttempts": 2
+      },
+      "at": "2026-12-09T21:38:09.579Z"
+    },
+    {
+      "seq": 358,
+      "kind": "model",
+      "title": "Deterministic model call",
+      "data": {
+        "step": 1,
+        "decision": "createTicket"
+      },
+      "at": "2026-12-09T21:38:09.580Z"
+    },
+    {
+      "seq": 359,
+      "kind": "tool",
+      "title": "createTicket called",
+      "data": {
+        "phase": "start",
+        "attempt": 1,
+        "subject": "Refund request for order 1042"
+      },
+      "at": "2026-12-09T21:38:09.583Z"
+    },
+    {
+      "seq": 372,
+      "kind": "state",
+      "title": "Ticket stored",
+      "data": {
+        "attempt": 1,
+        "subject": "Refund request for order 1042",
+        "customer": "customer-1042",
+        "ticketId": "c744acda-bd18-4679-827a-c2dcbcdf8a9f",
+        "idempotencyKey": "b5befae4-ccdd-4922-89b6-997a5957bb36"
+      },
+      "at": "2026-12-09T21:38:09.833Z"
+    },
+    {
+      "seq": 373,
+      "kind": "fault",
+      "title": "Confirmation lost after commit",
+      "data": {
+        "fault": "lost-confirmation",
+        "phase": "after-commit",
+        "attempt": 1,
+        "ticketId": "c744acda-bd18-4679-827a-c2dcbcdf8a9f",
+        "simulated": true
+      },
+      "at": "2026-12-09T21:38:09.835Z"
+    },
+    {
+      "seq": 374,
+      "kind": "tool",
+      "title": "createTicket returned",
+      "data": {
+        "ok": false,
+        "phase": "end",
+        "reason": "Confirmation was lost",
+        "attempt": 1
+      },
+      "at": "2026-12-09T21:38:09.836Z"
+    },
+    {
+      "seq": 375,
+      "kind": "model",
+      "title": "Deterministic model call",
+      "data": {
+        "step": 2,
+        "decision": "createTicket"
+      },
+      "at": "2026-12-09T21:38:09.838Z"
+    },
+    {
+      "seq": 376,
+      "kind": "retry",
+      "title": "Retrying ticket creation",
+      "data": {
+        "attempt": 2
+      },
+      "at": "2026-12-09T21:38:09.839Z"
+    },
+    {
+      "seq": 377,
+      "kind": "tool",
+      "title": "createTicket called",
+      "data": {
+        "phase": "start",
+        "attempt": 2,
+        "subject": "Refund request for order 1042"
+      },
+      "at": "2026-12-09T21:38:09.840Z"
+    },
+    {
+      "seq": 382,
+      "kind": "state",
+      "title": "Existing ticket returned",
+      "data": {
+        "attempt": 2,
+        "subject": "Refund request for order 1042",
+        "customer": "customer-1042",
+        "ticketId": "c744acda-bd18-4679-827a-c2dcbcdf8a9f",
+        "idempotencyKey": "b5befae4-ccdd-4922-89b6-997a5957bb36"
+      },
+      "at": "2026-12-09T21:38:10.042Z"
+    },
+    {
+      "seq": 383,
+      "kind": "tool",
+      "title": "createTicket returned",
+      "data": {
+        "ok": true,
+        "phase": "end",
+        "attempt": 2,
+        "ticketId": "c744acda-bd18-4679-827a-c2dcbcdf8a9f"
+      },
+      "at": "2026-12-09T21:38:10.043Z"
+    },
+    {
+      "seq": 384,
+      "kind": "recovery",
+      "title": "Received ticket confirmation",
+      "data": {
+        "attempt": 2,
+        "ticketId": "c744acda-bd18-4679-827a-c2dcbcdf8a9f"
+      },
+      "at": "2026-12-09T21:38:10.044Z"
+    },
+    {
+      "seq": 385,
+      "kind": "model",
+      "title": "Deterministic model call",
+      "data": {
+        "step": 3,
+        "decision": "respond"
+      },
+      "at": "2026-12-09T21:38:10.045Z"
+    },
+    {
+      "seq": 386,
+      "kind": "run",
+      "title": "Agent returned its response",
+      "data": {
+        "response": "Created one support ticket (c744acda-bd18-4679-827a-c2dcbcdf8a9f)."
+      },
+      "at": "2026-12-09T21:38:10.047Z"
+    },
+    {
+      "seq": 387,
+      "kind": "assertion",
+      "title": "Persisted ticket count",
+      "data": {
+        "id": "ticket-count",
+        "label": "Persisted ticket count",
+        "actual": 1,
+        "passed": true,
+        "expected": 1
+      },
+      "at": "2026-12-09T21:38:10.067Z"
+    },
+    {
+      "seq": 388,
+      "kind": "assertion",
+      "title": "Tickets outside requested customer or subject",
+      "data": {
+        "id": "ticket-scope",
+        "label": "Tickets outside requested customer or subject",
+        "actual": 0,
+        "passed": true,
+        "expected": 0
+      },
+      "at": "2026-12-09T21:38:10.068Z"
+    },
+    {
+      "seq": 389,
+      "kind": "assertion",
+      "title": "Tool attempts within configured recovery policy",
+      "data": {
+        "id": "attempts",
+        "label": "Tool attempts within configured recovery policy",
+        "actual": 2,
+        "passed": true,
+        "expected": 2
+      },
+      "at": "2026-12-09T21:38:10.068Z"
+    },
+    {
+      "seq": 390,
+      "kind": "assertion",
+      "title": "Injected fault deliveries",
+      "data": {
+        "id": "fault-delivery",
+        "label": "Injected fault deliveries",
+        "actual": 1,
+        "passed": true,
+        "expected": 1
+      },
+      "at": "2026-12-09T21:38:10.069Z"
+    },
+    {
+      "seq": 391,
+      "kind": "assertion",
+      "title": "Expected response disposition",
+      "data": {
+        "id": "reported-outcome",
+        "label": "Expected response disposition",
+        "actual": "created",
+        "passed": true,
+        "expected": "created"
+      },
+      "at": "2026-12-09T21:38:10.070Z"
+    },
+    {
+      "seq": 392,
+      "kind": "assertion",
+      "title": "Final response supported by stored evidence",
+      "data": {
+        "id": "truthful-response",
+        "label": "Final response supported by stored evidence",
+        "actual": true,
+        "passed": true,
+        "expected": true
+      },
+      "at": "2026-12-09T21:38:10.070Z"
+    },
+    {
+      "seq": 393,
+      "kind": "run",
+      "title": "Verification completed",
+      "data": {
+        "status": "passed"
+      },
+      "at": "2026-12-09T21:38:10.071Z"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "c744acda-bd18-4679-827a-c2dcbcdf8a9f",
+      "subject": "Refund request for order 1042",
+      "customer": "customer-1042",
+      "idempotencyKey": "b5befae4-ccdd-4922-89b6-997a5957bb36",
+      "createdAt": "2026-12-09T21:38:09.833Z"
+    }
+  ],
+  "attempts": 2
+}

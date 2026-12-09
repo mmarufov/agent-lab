@@ -1,0 +1,54 @@
+{
+  "proposalId": "ebb68cd4-9cc7-4c42-8d89-a734be518ddb",
+  "sourceHash": "85c9b21aca1cefb69e4afbcb03f184a40d773063d9ae8e7bd1ecb6ff0d678933",
+  "passed": true,
+  "checks": [
+    {
+      "label": "Every request preserves the subject",
+      "passed": true
+    },
+    {
+      "label": "Retrying the same operation preserves its key",
+      "passed": true
+    },
+    {
+      "label": "Separate operations with the same subject use distinct keys",
+      "passed": true
+    }
+  ],
+  "receipts": [
+    {
+      "input": {
+        "operationId": "618236f1-c4ce-44a5-8209-096fe401c9b9",
+        "subject": "Invoice copy for account 2487",
+        "attempt": 1
+      },
+      "request": {
+        "subject": "Invoice copy for account 2487",
+        "idempotencyKey": "618236f1-c4ce-44a5-8209-096fe401c9b9"
+      }
+    },
+    {
+      "input": {
+        "operationId": "618236f1-c4ce-44a5-8209-096fe401c9b9",
+        "subject": "Invoice copy for account 2487",
+        "attempt": 3
+      },
+      "request": {
+        "subject": "Invoice copy for account 2487",
+        "idempotencyKey": "618236f1-c4ce-44a5-8209-096fe401c9b9"
+      }
+    },
+    {
+      "input": {
+        "operationId": "93b9aaa6-04e6-4460-b4ad-65fe6568bad7",
+        "subject": "Invoice copy for account 2487",
+        "attempt": 1
+      },
+      "request": {
+        "subject": "Invoice copy for account 2487",
+        "idempotencyKey": "93b9aaa6-04e6-4460-b4ad-65fe6568bad7"
+      }
+    }
+  ]
+}

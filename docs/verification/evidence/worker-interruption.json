@@ -1,0 +1,77 @@
+{
+  "test": "Hard process termination between an acknowledged database commit and the next tool response",
+  "startedUtc": "2026-12-09T21:40:11.044Z",
+  "nextBuildId": "aOw4JHv-2rVX114yfH7VI",
+  "server": "Next.js production, 127.0.0.1:3420",
+  "database": "isolated local PostgreSQL",
+  "world": "fresh Workflow Local World directory",
+  "guestSecondAttempt": "The second Docker guest waits indefinitely on a timer; the host process is killed before that guest returns.",
+  "runId": "4b2352f4-bf77-49c7-94a9-b88d5fc74d3d",
+  "workflowId": "wrun_01M9EBZVBP8S4P5SETRT4Q29PJ",
+  "terminatedProcessId": 54946,
+  "replacementProcessId": 55472,
+  "beforeKill": {
+    "status": "running",
+    "stage": "executing",
+    "error": null,
+    "ticketIds": [
+      "b575e249-b8da-4182-9596-670016fcc9ae"
+    ]
+  },
+  "guestContainerAtKill": [
+    "55c01c4f7349"
+  ],
+  "immediatelyAfterRestart": {
+    "status": "running",
+    "stage": "executing",
+    "error": null,
+    "ticketIds": [
+      "b575e249-b8da-4182-9596-670016fcc9ae"
+    ]
+  },
+  "recoveryCommand": "pnpm lab recover <run-id> --json",
+  "recoveryExit": 2,
+  "afterOperatorRecovery": {
+    "status": "error",
+    "stage": "sealed",
+    "error": "The execution worker stopped. Recorded tickets were preserved and the operation was not retried.",
+    "ticketIds": [
+      "b575e249-b8da-4182-9596-670016fcc9ae"
+    ]
+  },
+  "guestContainersAfterWatchdog": [],
+  "msFromKillToObservedCleanup": 6022,
+  "afterSubsequentTrial": {
+    "status": "error",
+    "stage": "sealed",
+    "error": "The execution worker stopped. Recorded tickets were preserved and the operation was not retried.",
+    "ticketIds": [
+      "b575e249-b8da-4182-9596-670016fcc9ae"
+    ]
+  },
+  "activeCancellation": {
+    "runId": "145ac514-0140-45ad-95e9-ad566bd078d5",
+    "before": {
+      "status": "running",
+      "stage": "executing",
+      "error": null,
+      "ticketIds": [
+        "f1b5fa4b-05f2-4fa6-a057-af115b18bec9"
+      ]
+    },
+    "recoveryWhileWorkerAlive": "running",
+    "after": {
+      "status": "cancelled",
+      "stage": "sealed",
+      "error": "Cancelled by operator",
+      "ticketIds": [
+        "f1b5fa4b-05f2-4fa6-a057-af115b18bec9"
+      ]
+    },
+    "guestContainersAfterCancellation": 0
+  },
+  "limitations": [
+    "Operator recovery is explicit. The lab classifies the abandoned trial as an execution error.",
+    "Single-host local process termination; no machine power loss or cloud infrastructure failure was tested."
+  ]
+}
