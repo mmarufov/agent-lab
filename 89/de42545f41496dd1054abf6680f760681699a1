@@ -1,0 +1,41 @@
+package.json
+  s_08a5995fd5bf9d::t_c05bd027f7837c 8
+examples/support-ticket/recorded-candidate.cjs
+  s_08a5995fd5bf9d::t_da21c594620c80 1-4
+src/app/api/verification/[id]/import/route.ts
+  s_08a5995fd5bf9d::t_fa3746c1ada1f1 1-26
+scripts/lab.ts
+  s_08a5995fd5bf9d::t_2fb8bad3bc7962 60-65
+  s_08a5995fd5bf9d::t_fa3746c1ada1f1 50-59
+  s_08a5995fd5bf9d::t_1380241a7c577c 28,81
+scripts/lib/ticket-verification.test.ts
+  s_08a5995fd5bf9d::t_2fb8bad3bc7962 5,121-139,161
+  s_08a5995fd5bf9d::t_c7c2cbd4a5c3e9 140-160,162
+src/app/api/verification/[id]/recover/route.ts
+  s_08a5995fd5bf9d::t_2fb8bad3bc7962 1-11
+src/verification/core.ts
+  s_08a5995fd5bf9d::t_2fb8bad3bc7962 101-121
+  s_08a5995fd5bf9d::t_74778c282c1aaa 6,148
+src/components/verification/repair.tsx
+  s_08a5995fd5bf9d::t_700326c16f2372 56,337,339,341-345
+src/components/verification/run.tsx
+  s_08a5995fd5bf9d::t_030d303c00b329 153,158,367-374,403-410
+src/verification/repair.ts
+  s_08a5995fd5bf9d::t_2a4367ab9c2336 87-88,94-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "89de42545f41496dd1054abf6680f760681699a1",
+  "prompts": {},
+  "sessions": {
+    "s_08a5995fd5bf9d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ca0-cd42-7ff3-bbc6-9e8deeba509e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
