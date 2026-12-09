@@ -2,19 +2,20 @@ import { setTimeout as delay } from "node:timers/promises";
 import { localHttp } from "../src/verification/local-http";
 import { defaultScenario, type RunDetail } from "../src/verification/types";
 
+type MeasuredRun = RunDetail & {runtimeHash: string | null};
 const request = localHttp();
 async function evaluate(input: unknown) {
   const {id} = await request<{id: string}>("/api/verification", input);
   const signal = AbortSignal.timeout(180_000);
   for (;;) {
-    const {run} = await request<{run: RunDetail}>(`/api/verification/${id}`, undefined, signal);
+    const {run} = await request<{run: MeasuredRun}>(`/api/verification/${id}`, undefined, signal);
     if (run.status !== "running") return run;
     await delay(200, undefined, {signal});
   }
 }
-function observation(run: RunDetail) {
+function observation(run: MeasuredRun) {
   return {id:run.id, status:run.status, sourceHash:run.sourceHash,
-    modelHash:run.modelHash, assertionHash:run.assertionHash, scenarioHash:run.scenarioHash,
+    runtimeHash:run.runtimeHash, modelHash:run.modelHash, assertionHash:run.assertionHash, scenarioHash:run.scenarioHash,
     tickets:run.tickets.map(t=>t.id), durationMs:run.durationMs, attempts:run.attempts,
     faults:run.events.filter(e=>e.kind === "fault").length, error:run.error};
 }

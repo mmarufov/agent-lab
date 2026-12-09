@@ -43,6 +43,7 @@ const ALL_VERSIONS = [
   "013_ticket_verification",
   "014_verification_replays",
   "015_repair_usage",
+  "016_verification_runtime",
 ];
 
 async function versions(pool: Pool) {

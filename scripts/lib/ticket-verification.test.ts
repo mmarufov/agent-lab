@@ -160,3 +160,20 @@ it('keeps historical launches readable and rejects missing or changed runtime id
     expect(trial.tickets).toEqual([]);
   }
 }, 30_000);
+
+it('requires a matching runtime at replay admission, including when reusing a proposal with another baseline', async () => {
+  const { launch } = await import('../../src/verification/launch');
+  const { readBaselineSource } = await import('../../src/verification/guest');
+  const { runtimeFingerprint } = await import('../../src/verification/runtime-identity');
+  const source = await readBaselineSource();
+  const scenario = defaultScenario();
+  const original = await runVerification(pool, {source, scenario});
+  const paired = await runVerification(pool, {source, scenario});
+  const candidateId = randomUUID();
+  await pool.query('INSERT INTO verification_launches(run_id,source,runtime_hash) VALUES($1,$2,NULL),($3,$2,$4)',
+    [original.id, source, paired.id, await runtimeFingerprint(pool)]);
+  await pool.query("INSERT INTO verification_proposals(id,run_id,status,source,diff) VALUES($1,$2,'proposed',$3,'test diff')", [candidateId,original.id,source]);
+  await expect(launch(pool,{candidateId,baselineId:paired.id})).rejects.toThrow('predates runtime fingerprints');
+  await pool.query('UPDATE verification_launches SET runtime_hash=$2 WHERE run_id=$1', [original.id,'f'.repeat(64)]);
+  await expect(launch(pool,{candidateId,baselineId:paired.id})).rejects.toThrow('different ticket service or runtime');
+}, 30_000);
