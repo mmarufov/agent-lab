@@ -6,16 +6,18 @@ import { createPool } from "@agent-lab/lab/database";
 import { migrate } from "@agent-lab/lab/migrate";
 
 async function main() {
+  const port = Number(process.env.PORT ?? (new URL(process.env.LAB_BASE_URL ?? "http://127.0.0.1:3000").port || 3000));
+  const baseUrl = `http://127.0.0.1:${port}`;
   const probe = createServer();
   await new Promise<void>((resolve, reject) => {
     probe.once("error", () =>
       reject(
         new Error(
-          "Port 3000 is in use. Stop your existing pnpm dev first, or run pnpm lab:worker beside it.",
+          `Port ${port} is already in use.`,
         ),
       ),
     );
-    probe.listen(3000, "127.0.0.1", () =>
+    probe.listen(port, "127.0.0.1", () =>
       probe.close((error) => (error ? reject(error) : resolve())),
     );
   });
@@ -44,7 +46,8 @@ async function main() {
       env: {
         ...process.env,
         LAB_LOCAL_EXECUTION: process.env.LAB_LOCAL_EXECUTION ?? "1",
-        LAB_BASE_URL: "http://127.0.0.1:3000",
+        LAB_BASE_URL: baseUrl,
+        ...(args.includes("dev") ? { PORT: String(port), WORKFLOW_TARGET_WORLD: "local", WORKFLOW_LOCAL_BASE_URL: baseUrl } : {}),
         NEXT_TELEMETRY_DISABLED: "1",
       },
     });
@@ -64,11 +67,11 @@ async function main() {
       "--hostname",
       "127.0.0.1",
       "--port",
-      "3000",
+      String(port),
     ]);
     for (let attempt = 0; attempt < 120 && !stopping; attempt++) {
       try {
-        const result = await fetch("http://127.0.0.1:3000/api/runner", {
+        const result = await fetch(`${baseUrl}/api/runner`, {
           signal: AbortSignal.timeout(1_000),
         });
         await result.body?.cancel();

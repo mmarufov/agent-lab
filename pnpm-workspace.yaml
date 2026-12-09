@@ -3,6 +3,28 @@ packages:
   - packages/*
 
 allowBuilds:
+  '@swc/core': true
+  cbor-extract: false
   sharp: false
   unrs-resolver: false
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@workflow/astro@5.0.20'
+  - '@workflow/builders@5.1.11'
+  - '@workflow/cli@5.4.1'
+  - '@workflow/core@5.9.2'
+  - '@workflow/errors@5.2.4'
+  - '@workflow/nest@5.2.2'
+  - '@workflow/next@5.1.11'
+  - '@workflow/nitro@5.0.20'
+  - '@workflow/nuxt@5.0.20'
+  - '@workflow/rollup@5.0.20'
+  - '@workflow/sveltekit@5.0.20'
+  - '@workflow/utils@5.2.1'
+  - '@workflow/vite@5.0.20'
+  - '@workflow/web@5.6.2'
+  - '@workflow/world-local@5.6.4'
+  - '@workflow/world-vercel@5.9.2'
+  - '@workflow/world@5.4.4'
+  - workflow@5.9.2

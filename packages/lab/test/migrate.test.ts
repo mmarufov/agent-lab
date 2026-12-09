@@ -40,6 +40,9 @@ const ALL_VERSIONS = [
   "010_evidence_integrity",
   "011_coverage_assessments",
   "012_coverage_jobs",
+  "013_ticket_verification",
+  "014_verification_replays",
+  "015_repair_usage",
 ];
 
 async function versions(pool: Pool) {

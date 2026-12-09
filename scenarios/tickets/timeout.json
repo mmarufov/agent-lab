@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Tool deadline exceeded",
+  "fault": "timeout",
+  "failures": 1,
+  "maxAttempts": 2,
+  "subject": "Refund request for order 1042"
+}

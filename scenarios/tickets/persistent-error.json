@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Ticket service unavailable",
+  "fault": "persistent-error",
+  "failures": 1,
+  "maxAttempts": 2,
+  "subject": "Refund request for order 1042"
+}

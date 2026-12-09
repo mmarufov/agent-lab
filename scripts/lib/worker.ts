@@ -42,7 +42,7 @@ export async function serveWorker(
     await jobs.recover();
     await jobs.register(owner);
     options.log?.(
-      "Local worker ready. Open http://127.0.0.1:3000/runs. One operation runs at a time.",
+      `Local worker ready. Open ${process.env.LAB_BASE_URL ?? "http://127.0.0.1:3000"}/runs. One operation runs at a time.`,
     );
     heartbeat = (async () => {
       try {

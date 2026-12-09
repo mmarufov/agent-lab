@@ -13,7 +13,7 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:stop": "docker compose stop postgres",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx packages/lab/src/cli.ts migrate",
-    "lab": "node --env-file-if-exists=.env.local --import tsx packages/lab/src/cli.ts",
+    "lab": "node --env-file-if-exists=.env.local --import tsx scripts/lab.ts",
     "lab:logs": "node --env-file-if-exists=.env.local --import tsx scripts/lab-logs.ts",
     "lab:investigate": "node --env-file-if-exists=.env.local --import tsx scripts/lab-investigate.ts",
     "lab:review": "node --env-file-if-exists=.env.local --import tsx scripts/lab-review.ts",
@@ -51,7 +51,12 @@
     "react-dom": "19.2.8",
     "react-resizable-panels": "^4.14.7",
     "server-only": "0.0.1",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.0",
+    "ai": "7.0.127",
+    "libfx": "0.0.19",
+    "workflow": "5.9.2",
+    "zod": "4.5.4",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
@@ -64,7 +69,8 @@
     "tailwindcss": "^4",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vitest": "5.0.3"
+    "vitest": "5.0.3",
+    "@types/pg": "8.23.1"
   },
   "packageManager": "pnpm@12.9.1",
   "engines": {
