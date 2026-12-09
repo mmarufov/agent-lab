@@ -9,13 +9,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="app-header">
         <div className="header-inner">
-          <Link href="/runs" className="wordmark">
+          <Link href="/verification" className="wordmark">
             <ScanLine size={21} strokeWidth={1.7} aria-hidden="true" />
             Agent Lab
             <span className="wordmark-divider" />
-            <span className="workspace-name">Workbench</span>
+            <span className="workspace-name">Workspace</span>
           </Link>
           <div className="header-actions">
+            <Link href="/verification" className="shell-link">
+              Verification
+            </Link>
+            <Link href="/runs" className="shell-link">
+              Investigations
+            </Link>
             <span className="local-label">
               <span className="status-dot" />
               Local workspace

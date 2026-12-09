@@ -1832,3 +1832,15 @@ button.record-id[aria-pressed="true"] {
     flex: none;
   }
 }
+
+.shell-link {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.shell-link:hover { color: var(--foreground); }
+@media (max-width: 700px) {
+  .header-inner { padding-inline: 14px; }
+  .header-actions { gap: 12px; }
+  .header-actions .local-label,.wordmark .workspace-name,.wordmark .wordmark-divider { display: none; }
+  .shell-link { font-size: 11px; }
+}
