@@ -32,7 +32,8 @@
     "daily:stop": "node --import tsx scripts/daily-sandbox.ts stop",
     "daily:reset": "node --import tsx scripts/daily-sandbox.ts reset",
     "daily:capture": "node --import tsx scripts/daily-sandbox.ts capture",
-    "daily:recover": "node --import tsx scripts/daily-sandbox.ts recover"
+    "daily:recover": "node --import tsx scripts/daily-sandbox.ts recover",
+    "benchmark:tickets": "node --env-file-if-exists=.env.local --import tsx scripts/benchmark-tickets.ts"
   },
   "dependencies": {
     "@agent-lab/contracts": "workspace:*",

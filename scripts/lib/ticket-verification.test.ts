@@ -100,3 +100,21 @@ describe("ticket verification", () => {
     expect(run.assertions).toEqual([]);
   }, 30_000);
 });
+
+it('deduplicates two independent database clients delivering the same logical request concurrently', async () => {
+  const { callTicketService } = await import('../../src/verification/service');
+  const scenario = defaultScenario('none');
+  const runId = await allocateVerification(pool, {scenario});
+  await pool.query("UPDATE verification_runs SET stage='executing' WHERE id=$1", [runId]);
+  // Independent leases ensure overlapping calls use distinct database transactions.
+  const clients = await Promise.all([pool.connect(), pool.connect()]);
+  const source = 'module.exports = ({subject,operationId}) => ({subject,idempotencyKey:operationId})';
+  try {
+    const receipts = await Promise.all(clients.map((client, i) =>
+      callTicketService(client, runId, scenario, source, scenario.subject, i + 1, AbortSignal.timeout(15000))));
+    expect(receipts[0].ok).toBe(true);
+    expect(receipts[1]).toEqual(receipts[0]);
+    const records = await pool.query('SELECT id FROM verification_tickets WHERE run_id=$1', [runId]);
+    expect(records.rows).toEqual([{ id: receipts[0].ok && receipts[0].ticketId }]);
+  } finally { for (const client of clients) client.release(); }
+}, 30_000);
