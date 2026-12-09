@@ -53,7 +53,7 @@ function Comparison({
   return (
     <section className="vf-section">
       <div className="vf-section-bar">
-        <h2>Verification comparison</h2>
+        <h2>Observed outcomes</h2>
       </div>
       <div className="vf-compare">
         <div className="vf-compare-head">
@@ -334,17 +334,15 @@ function Workspace({
           <p>{original.scenario.name} · Support agent</p>
         </div>
         {!parent && original.status === "failed" && (
-          <button
-            className="vf-primary"
-            disabled={!!busy || generating}
-            onClick={generate}
-          >
+          <button className="vf-primary" disabled={!!busy} onClick={generate}>
             <GitPullRequest size={14} />
-            {busy === "generate" || generating
+            {busy === "generate"
               ? "Generating repair…"
-              : proposals.length
-                ? "Generate another candidate"
-                : "Generate fx repair"}
+              : generating
+                ? "Retry generation"
+                : proposals.length
+                  ? "Generate another candidate"
+                  : "Generate fx repair"}
           </button>
         )}
       </div>

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPool } from "@agent-lab/lab/database";
 import { migrate } from "@agent-lab/lab/migrate";
-import { allocateVerification, cancelVerification, executeVerification, finishVerification, getVerificationRun, runVerification } from "../../src/verification/core";
+import { allocateVerification, cancelVerification, executeVerification, finishVerification, getVerificationRun, recoverVerification, runVerification } from "../../src/verification/core";
 import { defaultScenario, parseScenario, type FaultKind } from "../../src/verification/types";
 import { verifyTicketOutcome } from "../../src/verification/verifier";
 
@@ -117,4 +117,46 @@ it('deduplicates two independent database clients delivering the same logical re
     const records = await pool.query('SELECT id FROM verification_tickets WHERE run_id=$1', [runId]);
     expect(records.rows).toEqual([{ id: receipts[0].ok && receipts[0].ticketId }]);
   } finally { for (const client of clients) client.release(); }
+}, 30_000);
+
+
+it("recovers an abandoned owner, preserves an active owner and can finish already executed evidence", async () => {
+  const scenario = defaultScenario("none");
+  const runId = await allocateVerification(pool, { scenario });
+  const worker = await pool.connect();
+  try {
+    await worker.query("SELECT pg_advisory_lock(hashtextextended($1, 583))", [runId]);
+    await worker.query("UPDATE verification_runs SET stage='executing' WHERE id=$1", [runId]);
+    expect((await recoverVerification(pool, runId))?.status).toBe("running");
+  } finally {
+    await worker.query("SELECT pg_advisory_unlock(hashtextextended($1, 583))", [runId]);
+    worker.release();
+  }
+  expect(await recoverVerification(pool, runId)).toMatchObject({ status: "error", tickets: [], attempts: 0 });
+  const completed = await allocateVerification(pool, { scenario });
+  await executeVerification(pool, { scenario, runId: completed });
+  expect(await recoverVerification(pool, completed)).toMatchObject({ status: "passed", attempts: 1 });
+  expect(await recoverVerification(pool, completed)).toMatchObject({ status: "passed", attempts: 1 });
+}, 30_000);
+
+it('keeps historical launches readable and rejects missing or changed runtime identity before guest execution', async () => {
+  const { runtimeFingerprint } = await import('../../src/verification/runtime-identity');
+  const { readBaselineSource } = await import('../../src/verification/guest');
+  const source = await readBaselineSource();
+  const current = await runtimeFingerprint(pool);
+  expect(current).toMatch(/^[a-f0-9]{64}$/);
+  expect(await runtimeFingerprint(pool)).toBe(current);
+  for (const digest of [null, '0'.repeat(64), current]) {
+    const scenario = defaultScenario('none');
+    const runId = await allocateVerification(pool, {scenario, source});
+    await pool.query('INSERT INTO verification_launches(run_id,source,runtime_hash) VALUES($1,$2,$3)', [runId, source, digest]);
+    expect((await getVerificationRun(pool,runId))?.status).toBe('running');
+    await executeVerification(pool, {scenario, source, runId});
+    const trial = await finishVerification(pool, runId);
+    if (digest === current) { expect(trial.status).toBe('passed'); continue; }
+    expect(trial.status).toBe('error');
+    expect(trial.error).toContain('fresh baseline');
+    expect(trial.attempts).toBe(0);
+    expect(trial.tickets).toEqual([]);
+  }
 }, 30_000);

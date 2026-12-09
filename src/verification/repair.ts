@@ -84,12 +84,19 @@ export async function proposeRepair({ source, evidence, signal }: {
       'Contract: a CommonJS module exports a function receiving {subject, operationId, attempt}. The operation ID identifies a single logical task. Attempts start at 1.',
       'The mapper is a pure, stateless function in a fresh guest on EACH invocation. Its only inputs are subject, operationId and attempt. There is no database, this binding, shared object, earlier receipt, or state to look up.',
       'It returns {subject, idempotencyKey?}. The ticket service stores requests and deduplicates only when nonempty idempotencyKey strings compare equal.',
+      'If a key is omitted, that request always inserts a new ticket. A later keyed request cannot match or update an earlier unkeyed ticket. A keyed request can match only a stored ticket having exactly that same key.',
+      'The priorAttempts field contains rejected candidates. Consult their observed replay outcomes and avoid repeating their behavior.',
       'Check the proposed request for each recorded attempt. Retries of one task must refer to one receipt, and separate tasks with an identical subject must each create a ticket.',
       'Return exactly one JSON object with one string field named source containing the complete CommonJS replacement. Do not include Markdown fences or prose.',
     ],
   });
   try {
-    const turn = engine.prompt(JSON.stringify({ file: TOOL_PATH, source, evidence }), { signal: deadline });
+    const turn = engine.prompt([
+      `Editable file: ${TOOL_PATH}\n${source}`,
+      `Observed run and earlier failed proposals:\n${evidence}`,
+      'Design a replacement pure mapper that satisfies both service checks: (1) the first delivery and every retry of one logical task carry the same nonempty key, and (2) independent logical tasks have distinct keys even when their subjects match.',
+      'Return the replacement source in the JSON field source.',
+    ].join('\n\n'), { signal: deadline });
     let output = '';
     for await (const event of turn) {
       if (event.type !== 'text_delta') continue;

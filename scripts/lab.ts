@@ -25,7 +25,7 @@ function summary(run: RunDetail) {
 }
 async function main() {
   const command = process.argv[2];
-  if (!["verify","repair","compare"].includes(command)) {
+  if (!["verify","repair","replay","compare","recover"].includes(command)) {
     // Preserve the established investigation and migration commands.
     await import("../packages/lab/src/cli");
     return;
@@ -47,6 +47,22 @@ async function main() {
     return;
   }
   if (values.tool || values.candidate) throw new Error("Tool and candidate options apply to verify only.");
+  if (command === "replay" && positionals.length === 2) {
+    const [baselineId,file] = positionals;
+    const source = await readFile(file,"utf8");
+    const proposal = await request<{id:string}>(`/api/verification/${encodeURIComponent(baselineId)}/import`,{source});
+    const trial = await request<{id:string}>("/api/verification",{candidateId:proposal.id});
+    const run = await wait(trial.id);
+    console.log(values.json ? JSON.stringify(run,null,2) : summary(run));
+    process.exitCode = run.status === "passed" ? 0 : run.status === "failed" ? 1 : 2;
+    return;
+  }
+  if (command === "recover" && positionals.length === 1) {
+    const run = await request<RunDetail>(`/api/verification/${encodeURIComponent(positionals[0])}/recover`, {});
+    console.log(values.json ? JSON.stringify(run, null, 2) : summary(run));
+    process.exitCode = run.status === "passed" ? 0 : run.status === "failed" ? 1 : 2;
+    return;
+  }
   if (command === "repair" && positionals.length === 1) {
     const proposal = await request<Proposal>(`/api/verification/${encodeURIComponent(positionals[0])}/repair`,{});
     console.log(values.json ? JSON.stringify(proposal,null,2) : [proposal.id,proposal.status,proposal.error,proposal.diff].filter(Boolean).join("\n"));
@@ -62,7 +78,7 @@ async function main() {
     process.exitCode = after.status === "passed" ? 0 : after.status === "failed" ? 1 : 2;
     return;
   }
-  throw new Error("Usage: pnpm lab repair <baseline-id> | compare <baseline-id> <candidate-run-id> [--json]");
+  throw new Error("Usage: pnpm lab recover <run-id> | repair <baseline-id> | replay <baseline-id> <candidate.cjs> | compare <baseline-id> <candidate-run-id> [--json]");
 }
 void main().catch(error=>{
   console.error(error instanceof Error ? error.message : "Verification command failed.");

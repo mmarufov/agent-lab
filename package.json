@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --hostname 127.0.0.1 --port 3417",
     "lint": "eslint src packages scripts my-agent/agent my-agent/client my-agent/evals my-agent/test vitest*.config.mts tests playwright.config.ts",
     "typecheck:web": "next typegen && tsc --noEmit",
     "typecheck": "pnpm typecheck:web && pnpm --filter @agent-lab/contracts --filter @agent-lab/lab --filter my-agent typecheck",

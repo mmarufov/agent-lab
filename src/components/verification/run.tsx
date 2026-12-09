@@ -150,10 +150,12 @@ const eventKinds: EventKind[] = [
 ];
 function RunWorkspace({
   run,
+  workflowId,
   refresh,
   loadError,
 }: {
   run: RunDetail;
+  workflowId: string | null;
   refresh: () => void;
   loadError: string;
 }) {
@@ -362,6 +364,14 @@ function RunWorkspace({
             <dl>
               <dt>Run ID</dt>
               <dd>{run.id}</dd>
+              {workflowId && (
+                <>
+                  <dt>Workflow run ID</dt>
+                  <dd>{workflowId}</dd>
+                </>
+              )}
+              <dt>Assertion digest</dt>
+              <dd>{run.assertionHash}</dd>
               <dt>Fault</dt>
               <dd>{faults[run.scenario.fault].label} · simulated</dd>
               <dt>Scenario digest</dt>
@@ -390,5 +400,12 @@ export function RunView({ id }: { id: string }) {
         {!error && <p role="status">Loading run evidence…</p>}
       </>
     );
-  return <RunWorkspace run={data.run} refresh={refresh} loadError={error} />;
+  return (
+    <RunWorkspace
+      run={data.run}
+      workflowId={data.workflowId}
+      refresh={refresh}
+      loadError={error}
+    />
+  );
 }

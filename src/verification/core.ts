@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { transaction } from "@agent-lab/lab/database";
 import { runTicketAgent } from "./agent";
+import { assertRuntimeIdentity } from "./runtime-identity";
 import { readBaselineSource } from "./guest";
 import { callTicketService, event, type Queryable, type VerificationPool } from "./service";
 import { parseScenario, type RunDetail, type RunSummary, type Scenario, type Ticket, type Variant } from "./types";
@@ -97,6 +98,27 @@ async function stop(db: Queryable, id: string, status: "cancelled" | "error", re
 export async function cancelVerification(pool: VerificationPool, runId: string) {
   await transaction(pool, db => stop(db, runId, "cancelled", "Cancelled by operator"));
 }
+// A worker holds the matching session lock throughout its entire side-effecting phase.
+// A disconnected worker cannot write tickets through a new session. Taking the lock
+// here proves that the executing stage has no live owner, even across process crashes.
+export async function recoverVerification(pool: VerificationPool, runId: string): Promise<RunDetail | null> {
+  const stage = await transaction(pool, async db => {
+    const lock = await db.query<{ owned: boolean }>(
+      "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 583)) AS owned", [runId],
+    );
+    if (!lock.rows[0].owned) return "active";
+    const row = (await db.query<Pick<RunRow, "stage">>(
+      "SELECT stage FROM verification_runs WHERE id=$1 FOR UPDATE", [runId],
+    )).rows[0];
+    if (row?.stage === "executing") {
+      await stop(db, runId, "error", "The execution worker stopped. Recorded tickets were preserved and the operation was not retried.");
+    }
+    return row?.stage;
+  });
+  if (stage === "executed") return finishVerification(pool, runId);
+  return getVerificationRun(pool, runId);
+}
+
 export async function failVerification(pool: VerificationPool, runId: string, reason: string) {
   await transaction(pool, db => stop(db, runId, "error", reason));
 }
@@ -123,6 +145,7 @@ export async function executeVerification(pool: VerificationPool, opts: Verifica
     const claimed = await db.query("UPDATE verification_runs SET stage='executing' WHERE id=$1 AND stage='allocated'", [runId]);
     if (!claimed.rowCount) return;
     try {
+      await assertRuntimeIdentity(db, runId);
       await event(db, runId, "run", "Agent execution started", { maxAttempts: spec.scenario.maxAttempts });
       const response = await runTicketAgent(spec.scenario,
         (subject, attempt) => callTicketService(db, runId, spec.scenario, spec.source, subject, attempt, signal),
