@@ -1,0 +1,30 @@
+src/verification/runtime-identity.ts
+  s_08a5995fd5bf9d::t_74778c282c1aaa 1-35
+packages/lab/test/migrate.test.ts
+  s_08a5995fd5bf9d::t_74778c282c1aaa 46
+packages/lab/migrations/016_verification_runtime.sql
+  s_08a5995fd5bf9d::t_74778c282c1aaa 1-3
+src/verification/launch.ts
+  s_08a5995fd5bf9d::t_74778c282c1aaa 9,21,33-41,51-53,86
+  s_08a5995fd5bf9d::t_33c10ff80c4a9b 75-77,87
+scripts/benchmark-tickets.ts
+  s_08a5995fd5bf9d::t_bb53959df90a17 5,11,16,18
+scripts/lib/ticket-verification.test.ts
+  s_08a5995fd5bf9d::t_cbfcba504de4fa 163-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e805990865a0b656bf1900a8bb8a1d021c88d6b9",
+  "prompts": {},
+  "sessions": {
+    "s_08a5995fd5bf9d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ca0-cd42-7ff3-bbc6-9e8deeba509e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
