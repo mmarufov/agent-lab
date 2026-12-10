@@ -40,3 +40,20 @@ The small timing difference does not establish a speedup. The fixture does not r
 
 A production server was killed after the first ticket committed, while its second guest was waiting. Restarting the local server and explicitly recovering the trial retained the original ticket ID and marked the interrupted execution inconclusive. The running container disappeared about six seconds after the kill. A separate cancellation trial retained its single committed row. [Process-interruption evidence](evidence/worker-interruption.json)
 
+
+A second series replayed the archived candidate after adding a fault-service/runtime fingerprint. All 20 fresh baselines failed with two tickets and all 20 candidates passed with one. Every run again recorded two attempts and one fault. All 20 pairs matched runtime, scenario, model and assertion digests. Median baseline and candidate durations were 374.5 ms and 366.5 ms. Each new fingerprint includes the ticket service and guest launcher sources, pinned container reference, Node and PostgreSQL versions, and installed AI SDK, Workflow, Next.js, pg and Zod versions. Original runs remain readable with their originally recorded fields. New replay admission requires a contemporary fingerprint. [Runtime-bound pairs](evidence/runtime-bound-pairs.jsonl)
+
+## Release checks
+
+| Check | Result |
+| --- | --- |
+| Vitest, including SQL migrations, concurrency, runtime fingerprint and Docker isolation | 464 passed across 37 files, zero skips |
+| HTTP API suite and separate HTTP smoke | 23 tests passed, zero skips; smoke passed |
+| Playwright | 25 legacy browser tests and two verification workbench tests passed |
+| Static and build checks | Web, contracts, lab and Eve type checks, ESLint, and the Next.js production build passed |
+| Clean checkout | Frozen install, pinned image, dedicated PostgreSQL volume, migration and local launch passed using pnpm 12.9.1 and Node 24.24.0 |
+| Clean CLI and browser replay | Baseline exited 1 with two tickets, archived candidate exited 0 with one, and compare exited 0. Chrome displayed both receipts and the real diff. The TypeScript integration separately reproduced the failure. |
+
+The full suite used a separate database, Docker tests enabled, and a read-only copy of the archived Daily recording. Real termination and cancellation checks used a separate local production server and Workflow store. No paid model request or cloud deployment was needed.
+
+On a later runtime-bound baseline, three additional live Qwen suggestions failed the same scenario. Each candidate was actually executed. The archived successful change remained reproducible. A new local generation is an experiment and may require another proposal and replay.

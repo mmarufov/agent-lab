@@ -7,7 +7,7 @@ import type { Proposal } from "../src/verification/proposals";
 
 const base = new URL(process.env.LAB_BASE_URL ?? "http://127.0.0.1:3417");
 const request = localHttp(base.href);
-const load = async (id: string) => (await request<{run:RunDetail}>(`/api/verification/${encodeURIComponent(id)}`)).run;
+const load = async (id: string) => (await request<{run:RunDetail & {runtimeHash: string | null}}>(`/api/verification/${encodeURIComponent(id)}`)).run;
 async function wait(id: string) {
   const deadline = Date.now()+180_000;
   for (;;) {
@@ -72,7 +72,7 @@ async function main() {
   if (command === "compare" && positionals.length === 2) {
     const [before,after] = await Promise.all(positionals.map(load));
     const matched = after.parentId === before.id && after.scenarioHash === before.scenarioHash
-      && after.modelHash === before.modelHash && after.assertionHash === before.assertionHash;
+      && after.modelHash === before.modelHash && after.assertionHash === before.assertionHash && after.runtimeHash === before.runtimeHash;
     if (!matched) throw new Error("The candidate must replay that baseline with matching scenario, verifier and model digests.");
     console.log(values.json ? JSON.stringify({before,after},null,2) : summary(before)+"\n\n"+summary(after));
     process.exitCode = after.status === "passed" ? 0 : after.status === "failed" ? 1 : 2;

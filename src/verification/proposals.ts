@@ -48,7 +48,8 @@ export async function generateProposal(pool: Pool, id: string) {
     // model never gets held-out mapper cases, helpers, environment, or SQL access.
     const previous = await pool.query(`SELECT left(p.source,1600) AS proposed_source,
       r.status AS replay_status,left(r.error,500) AS runtime_error,
-      (SELECT count(*)::int FROM verification_tickets t WHERE t.run_id=r.id) AS persisted_tickets
+      (SELECT jsonb_agg(jsonb_build_object('ticketId', t.id, 'receivedKey', t.idempotency_key) ORDER BY t.created_at)
+       FROM verification_tickets t WHERE t.run_id=r.id) AS stored_receipts
       FROM verification_proposals p JOIN verification_launches l ON l.candidate_id=p.id
       JOIN verification_runs r ON r.id=l.run_id
       WHERE p.run_id=$1 AND r.status IN ('failed','error') ORDER BY r.finished_at DESC LIMIT 2`,[id]);

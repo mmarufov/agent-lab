@@ -15,12 +15,13 @@ import { useRouter } from "next/navigation";
 import {
   defaultScenario,
   type FaultKind,
-  type RunDetail,
+  type RunDetail as EngineRunDetail,
   type RunSummary,
   type Scenario,
 } from "@/verification/types";
 
-export type { RunDetail, RunSummary, Scenario };
+export type RunDetail = EngineRunDetail & {runtimeHash?: string | null};
+export type { RunSummary, Scenario };
 export const faults: Record<FaultKind, { label: string; description: string }> =
   {
     "lost-confirmation": {

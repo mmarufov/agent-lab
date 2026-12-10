@@ -53,3 +53,7 @@ Unit tests require a migrated test database; API and UI tests need their own run
 After restarting a server, run `pnpm lab recover <run-id> --json` for a trial left running. Recovery checks the executor's database advisory lock. A live owner keeps the trial; an abandoned execution is marked inconclusive with its original tickets; a finished execution awaiting verification can be graded. The CLI reports active, cancelled or inconclusive as exit 2. Recovery does not repeat an ambiguous write.
 
 For the Docker isolation and mapper tests, run `AGENT_LAB_DOCKER_TESTS=1 pnpm test` after pulling the pinned image. To check a proposed mapper on distinct logical operations that share the same subject, run `pnpm exec tsx scripts/check-ticket-mapper.ts --tool examples/support-ticket/recorded-candidate.cjs` from the repository root.
+
+## What was tested
+
+The recorded runs used local Docker. Hosted Vercel Sandbox execution remains unverified. The UI component license covers those components only. This repository has no project-wide license.

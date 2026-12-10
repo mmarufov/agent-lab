@@ -57,3 +57,5 @@ A missing confirmation is simulated at the service boundary. The persisted rows,
 - Contribute a small AI SDK + Workflow example joining a stable logical operation ID, an independent store, and a lost-confirmation test. The fixture demonstrates the distinction between retrying an orchestration step and retrying a tool call with a fresh call ID.
 - Offer a libfx example showing a local OpenAI-compatible provider, bounded structured source output, provider-reported usage, and a separate execution verdict. Include invalid output and failed replay examples.
 - Add an adapter with a materially different effect next, such as an outbox notification. This will test which parts of the scenario format generalize before expanding harness support.
+
+New trial admission also binds the service and guest runtime through migration 016. A mismatch before guest execution closes the trial inconclusively. Historical runs remain inspectable. Create a new baseline and use `pnpm lab replay` with the archived candidate to repeat a historical comparison on a current runtime.

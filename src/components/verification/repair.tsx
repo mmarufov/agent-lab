@@ -49,7 +49,8 @@ function Comparison({
   const aligned =
     original.scenarioHash === candidate.scenarioHash &&
     original.assertionHash === candidate.assertionHash &&
-    original.modelHash === candidate.modelHash;
+    original.modelHash === candidate.modelHash &&
+    original.runtimeHash === candidate.runtimeHash;
   return (
     <section className="vf-section">
       <div className="vf-section-bar">
@@ -105,7 +106,9 @@ function Comparison({
       <p className="vf-receipt-note">
         {aligned ? <Check size={14} /> : <CodeXml size={14} />}
         {aligned
-          ? "Scenario, model and assertion digests match."
+          ? candidate.runtimeHash
+            ? "Scenario, model, assertion and runtime digests match."
+            : "Scenario, model and assertion digests match."
           : "Execution digests differ. Inspect both runs before interpreting changes."}
       </p>
       <details className="vf-panel vf-disclosure">
@@ -333,7 +336,7 @@ function Workspace({
           <h1>{parent ? "Repair comparison" : "Review a repair"}</h1>
           <p>{original.scenario.name} · Support agent</p>
         </div>
-        {!parent && original.status === "failed" && (
+        {!parent && original.runtimeHash && original.status === "failed" && (
           <button className="vf-primary" disabled={!!busy} onClick={generate}>
             <GitPullRequest size={14} />
             {busy === "generate"
@@ -347,6 +350,12 @@ function Workspace({
         )}
       </div>
       <Alert message={error} />
+      {!parent && !original.runtimeHash && (
+        <p className="vf-placeholder">
+          This historical run predates runtime fingerprints. Start a fresh baseline in the{" "}
+          <Link href="/verification/scenarios">scenario builder</Link> to generate or replay a repair.
+        </p>
+      )}
       {parent ? (
         <Comparison original={original} candidate={run} />
       ) : (
@@ -402,7 +411,7 @@ function Workspace({
                   : "Run the original scenario and assertions against this change."}
               </p>
             </div>
-            {!parent && selected.status === "proposed" && (
+            {!parent && original.runtimeHash && selected.status === "proposed" && (
               <button className="vf-primary" disabled={!!busy} onClick={replay}>
                 <Play size={13} />
                 {busy === "replay" ? "Starting replay…" : "Replay candidate"}
