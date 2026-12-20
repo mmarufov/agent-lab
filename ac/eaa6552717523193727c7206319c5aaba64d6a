@@ -1,0 +1,50 @@
+my-agent/package.json
+  s_2c050de743149a::t_37426e0bc3cfa1 22
+package.json
+  s_2c050de743149a::t_37426e0bc3cfa1 61
+packages/contracts/package.json
+  s_2c050de743149a::t_37426e0bc3cfa1 15
+packages/cli/package.json
+  s_2c050de743149a::t_37426e0bc3cfa1 16
+  s_2c050de743149a::t_5e80b346b46231 15
+.github/workflows/verification.yml
+  s_96bfbe12fb9bfa::t_bdfa90f77c09c5 44-52,87-88,104-112,117-118
+CONTRIBUTING.md
+  s_96bfbe12fb9bfa::t_a4f21078848350 21-25
+README.md
+  s_96bfbe12fb9bfa::t_53663cd6646bbc 30,33-34
+docs/experiments/cli.md
+  s_96bfbe12fb9bfa::t_cf425075ba8c6c 11-20
+packages/cli/README.md
+  s_96bfbe12fb9bfa::t_1ca4cc7a66ac0e 5-17
+packages/cli/build.mjs
+  s_96bfbe12fb9bfa::t_cef7904925999d 17-31,39,62-64
+packages/cli/package-lock.json
+  s_2c050de743149a::t_76bd218b53e04c 1-516
+pnpm-lock.yaml
+  s_2c050de743149a::t_ed02785e052a67 202,249-250,299,302,305,307-308,328-330,335-336,4905,4908,4910,4912,4919,6666,6670-6671,6978,6980,6982-6983,7623-7624,7724,7726,9398,9400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aceaa6552717523193727c7206319c5aaba64d6a",
+  "prompts": {},
+  "sessions": {
+    "s_2c050de743149a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a293a1-3b71-7e81-b5ec-0cfcd440bb11",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    },
+    "s_96bfbe12fb9bfa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aed-236b-7d63-a79e-f578b2ec3611",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
