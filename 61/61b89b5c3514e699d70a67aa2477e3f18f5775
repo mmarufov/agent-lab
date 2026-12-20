@@ -1,0 +1,19 @@
+scripts/lib/daily-investigation.test.ts
+  s_96bfbe12fb9bfa::t_49e481060b06b9 7,349-358,362-368,371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6161b89b5c3514e699d70a67aa2477e3f18f5775",
+  "prompts": {},
+  "sessions": {
+    "s_96bfbe12fb9bfa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aed-236b-7d63-a79e-f578b2ec3611",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
