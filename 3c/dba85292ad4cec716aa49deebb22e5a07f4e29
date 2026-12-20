@@ -1,0 +1,60 @@
+docs/verification/operations.md
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 5
+README.md
+  s_96bfbe12fb9bfa::t_9142a79590b13a 22
+  s_96bfbe12fb9bfa::t_3b5db18aaecd30 3,9,13,21,25,43,46,65
+  s_96bfbe12fb9bfa::t_e709f08fccbc5c 5,7,11,16-18,23,28-30,33,35,37-39,42,48,50,52,54-61,63,66-67,69,71
+  s_96bfbe12fb9bfa::t_3aa2f2f95bf50f 12,24
+docs/history/investigator.md
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 1-431
+.github/workflows/verification.yml
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 2-11,36,39,42-44,61,74-75,85,88,91-93
+  s_96bfbe12fb9bfa::t_0e815f8fc46879 97-113
+  s_96bfbe12fb9bfa::t_b97c42a94ff1d5 1,12-13,15,17,35,37-38,40-41,45,57-59,77-79
+  s_96bfbe12fb9bfa::t_edab5820ee41a4 14,16,18-34,46-56,80-84,86-87,89-90,94-96
+  s_96bfbe12fb9bfa::t_24153f18eab223 70
+  s_96bfbe12fb9bfa::t_b63e30d9bae205 60,62-69,71-73,76
+.gitignore
+  s_96bfbe12fb9bfa::t_bb01d96461e429 53-54
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 31,55-57
+docs/history/brief.md
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 1-94
+docs/verification/README.md
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 1-66
+CONTRIBUTING.md
+  s_96bfbe12fb9bfa::t_901ed4a9c45067 1-54
+docs/assets/calendar.svg
+  s_96bfbe12fb9bfa::t_567d8ad6d1f8e0 1-8,11-128
+  s_96bfbe12fb9bfa::t_3b5db18aaecd30 9-10
+.github/ISSUE_TEMPLATE/feature_request.yml
+  s_96bfbe12fb9bfa::t_901ed4a9c45067 1-24
+docs/PROJECT_DIRECTION.md
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 8,33,36,38-42,44-47
+.github/pull_request_template.md
+  s_96bfbe12fb9bfa::t_901ed4a9c45067 1-9
+AGENTS.md
+  s_96bfbe12fb9bfa::t_98c71f446bcc83 24-25
+examples/README.md
+  s_96bfbe12fb9bfa::t_adc4fe83553b00 1-23
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_96bfbe12fb9bfa::t_901ed4a9c45067 1-38
+docs/README.md
+  s_96bfbe12fb9bfa::t_3b5db18aaecd30 26
+  s_96bfbe12fb9bfa::t_1bb0e69db4155e 1-25,27-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3cdba85292ad4cec716aa49deebb22e5a07f4e29",
+  "prompts": {},
+  "sessions": {
+    "s_96bfbe12fb9bfa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aed-236b-7d63-a79e-f578b2ec3611",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
