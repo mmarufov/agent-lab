@@ -1,0 +1,33 @@
+docs/verification/design.md
+  s_d58edc382e3df5::t_aa9ee3dadbb160 60-61
+docs/verification/evidence/runtime-bound-pairs.jsonl
+  s_d58edc382e3df5::t_eecdaeba5414f9 1-20
+docs/verification/operations.md
+  s_d58edc382e3df5::t_c76f6c0c45e29d 56-59
+docs/verification/results.md
+  s_d58edc382e3df5::t_85481eaf15a0b6 43-59
+scripts/lab.ts
+  s_d58edc382e3df5::t_7af9a946ea292d 10,75
+src/components/verification/repair.tsx
+  s_d58edc382e3df5::t_f3ae0527a0ea63 52-53,109-111,339,353-358,414
+src/components/verification/shared.tsx
+  s_d58edc382e3df5::t_36d6a15b999f47 18,23-24
+src/verification/proposals.ts
+  s_d58edc382e3df5::t_0f9a2ea837ec3f 51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc079778ba2000b157f1ae8b55f4dd5b93bd928c",
+  "prompts": {},
+  "sessions": {
+    "s_d58edc382e3df5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2608d-647c-72e2-9398-86026ffaf4f8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}

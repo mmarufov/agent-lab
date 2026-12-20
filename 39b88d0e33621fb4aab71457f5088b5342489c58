@@ -1,0 +1,39 @@
+README.md
+  s_d58edc382e3df5::t_92a8305e46bff1 3,5,7,9,11,15-27,30,32,34,37-54,57,59,61-64,66
+docs/verification/design.md
+  s_d58edc382e3df5::t_ce8ddabebbd9f2 1-59
+docs/verification/evidence/baseline.json
+  s_d58edc382e3df5::t_255b5c42862d19 1-336
+docs/verification/evidence/candidate.json
+  s_d58edc382e3df5::t_ffd9465405944e 1-329
+docs/verification/evidence/held-out.json
+  s_d58edc382e3df5::t_aa47760247ae67 1-54
+docs/verification/evidence/pairs.jsonl
+  s_d58edc382e3df5::t_e469f894eb5505 1-20
+docs/verification/evidence/proposal.json
+  s_d58edc382e3df5::t_dc19246473a925 1-15
+docs/verification/evidence/worker-interruption.json
+  s_d58edc382e3df5::t_93fad38e41e475 1-77
+docs/verification/launch.md
+  s_d58edc382e3df5::t_855f44b11f7b44 1-9
+docs/verification/operations.md
+  s_d58edc382e3df5::t_638780b2e82cbf 1-55
+docs/verification/results.md
+  s_d58edc382e3df5::t_0d9b8c5aa2b7f3 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "39b88d0e33621fb4aab71457f5088b5342489c58",
+  "prompts": {},
+  "sessions": {
+    "s_d58edc382e3df5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2608d-647c-72e2-9398-86026ffaf4f8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
