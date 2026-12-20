@@ -2,9 +2,14 @@
 
 A local CLI for testing changes to AI agents. Run two versions on the same tasks, verify what happened, and see exactly which cases improved or broke.
 
-[Quickstart](#quickstart) · [Use with Codex or Claude Code](#use-with-codex-or-claude-code) · [Examples](examples/) · [Docs](docs/) · [Contributing](CONTRIBUTING.md)
+[Quickstart](#quickstart) · [Coding agents](#use-with-codex-or-claude-code) · [Examples](examples/) · [Docs](docs/) · [Contributing](CONTRIBUTING.md)
 
-[![OpenClaw calendar experiment. An overlap check improved verified attempts from 32 of 48 to 46 of 48, with no lost successes and two remaining failures.](docs/assets/calendar.svg)](docs/experiments/openclaw/)
+<a href="docs/experiments/openclaw/">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/calendar-small.svg">
+    <img src="docs/assets/calendar.svg" alt="OpenClaw calendar comparison. Verified attempts rose from 32 of 48 to 46 of 48, with no lost successes and two remaining failures.">
+  </picture>
+</a>
 
 In our [OpenClaw calendar experiment](docs/experiments/openclaw/), the model proposed the same moves in all 48 pairs. Adding an overlap check to the tool prevented **14 double bookings**. Agent Lab kept the fix as the new local baseline and flagged two remaining unauthorized writes.
 
@@ -18,7 +23,7 @@ cd agent-lab
 node docs/experiments/openclaw/replay.mjs
 ```
 
-Expect **32 → 46 verified** across 24 requests run twice. [See the two failures](docs/experiments/openclaw/#why-the-release-check-still-failed) or [run a new experiment](docs/experiments/openclaw.md).
+Expect **32 → 46 verified** across 24 requests run twice. [See why two attempts still failed](docs/experiments/openclaw/README.md#why-the-release-check-still-failed).
 
 ### Try the CLI
 
@@ -27,27 +32,27 @@ From the same checkout on macOS or Linux, build the standalone CLI and generate 
 ```sh
 npx --yes pnpm@12.9.1 install --frozen-lockfile
 npx --yes pnpm@12.9.1 build:cli
-node packages/cli/dist/agent-lab.mjs demo --out demo.html
+lab="$PWD/packages/cli/dist/agent-lab.mjs"
+node "$lab" demo --out demo.html
 ```
 
 Open `demo.html` and select **return**. In this recorded example, a shorter input dropped a citation and broke a previously correct answer. The demo uses synthetic token counts and makes no model calls.
 
-For a fresh run, [try the SQLite outbox](docs/experiments/effects.md). Both versions return the same reply. Only one queues each receipt exactly once.
+For a fresh run, [try the SQLite outbox](docs/experiments/effects.md) or [connect OpenClaw](docs/experiments/openclaw.md). In the guides, replace `agent-lab` with `node "$lab"`. The absolute path works across directories in this shell. You can also [install the local package](docs/experiments/cli.md).
 
 ## Use with Codex or Claude Code
 
-From the checkout, point the installer at your own project. Replace the path below with a trusted directory.
+In the same shell, install the CLI in a trusted project. Replace the example path.
 
 ```sh
-lab="$PWD/packages/cli/dist/agent-lab.mjs"
 cd /path/to/your/project && node "$lab" install
 ```
 
-This adds skills for [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](.claude/skills/agent-lab/SKILL.md), along with `.agent-lab/bin/agent-lab.mjs` to that project. Try this prompt in a new session.
+The installer adds [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](.claude/skills/agent-lab/SKILL.md) skills and saves a project copy at `.agent-lab/bin/agent-lab.mjs`. Try this prompt in a new session.
 
 > Use Agent Lab to find one failing case. Test a small fix against the original on the same inputs. Show me every regression, the token and time costs, and the report. Leave my source untouched.
 
-Start with [reviewed examples and expected outcomes](docs/experiments/cases.md). Without labels, Agent Lab can inspect a run but cannot score it. For commands in the guides, use `node .agent-lab/bin/agent-lab.mjs` in place of `agent-lab` or [install the local package](docs/experiments/cli.md).
+Start with [reviewed examples and expected outcomes](docs/experiments/cases.md). Without labels, Agent Lab can inspect a run but cannot score it.
 
 ## What happens to a change?
 
