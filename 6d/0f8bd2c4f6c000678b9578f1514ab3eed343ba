@@ -1,0 +1,977 @@
+examples/effects/candidate.mjs
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-7
+tests/experiments/history.test.ts
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 38,100,118-125,181
+  s_96bfbe12fb9bfa::t_13bad26d1ca6f2 1-37,39-99,101-117,126-180,182-298
+examples/effects/fresh.json
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-5
+examples/process/base.mjs
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-15
+examples/aider-locks/sources.json
+  s_96bfbe12fb9bfa::t_6db639bddcc3e1 1-170
+examples/aider-locks/grade.test.mjs
+  s_96bfbe12fb9bfa::t_6841944024ab1a 1-132
+docs/experiments/beta.md
+  s_96bfbe12fb9bfa::t_8ac4f6bf1eb199 1-52
+examples/effects/retry.json
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-5
+tests/experiments/setup-privacy.test.ts
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 8-9
+  s_96bfbe12fb9bfa::t_e9f22a7eea940e 14-16,30,35,39
+  s_96bfbe12fb9bfa::t_30d47255a5debb 1-7,10-13,17-29,31-34,36-38,40-49
+examples/openclaw/data/dev/dev-06.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+examples/openclaw/data/dev/dev-03.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+scripts/lab.ts
+  s_96bfbe12fb9bfa::t_942a5af0617723 1-2,4-23,25,27-32
+examples/openclaw/custom.mjs
+  s_96bfbe12fb9bfa::t_f18ad20084fb95 7-246,251-280,291-335
+  s_96bfbe12fb9bfa::t_ddb339a950c487 288-289
+  s_96bfbe12fb9bfa::t_998e195d115bf6 250,287
+  s_96bfbe12fb9bfa::t_2a5e81d0ae4bd1 1-6,247-249,281-286,290,336
+docs/experiments/pi-reliability.md
+  s_96bfbe12fb9bfa::t_8e4b2c944b474b 1-54
+examples/process/bad.mjs
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-15
+examples/pi-ci/audit.test.mjs
+  s_96bfbe12fb9bfa::t_8f356877d255f0 1-28,34-47,59-87,92-143,171
+  s_96bfbe12fb9bfa::t_4248541a2065fb 144-145,157
+  s_96bfbe12fb9bfa::t_e60f5c59157d76 29-33,48-58,146-156,158-170
+  s_96bfbe12fb9bfa::t_3838d864b5f5c0 88-91
+examples/effects/adapter.mjs
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-63
+docs/experiments/results.md
+  s_96bfbe12fb9bfa::t_3b5db18aaecd30 95,109
+  s_96bfbe12fb9bfa::t_522f8792e84a81 1-94,96-108,110-115
+examples/openclaw/cases/load.mjs
+  s_96bfbe12fb9bfa::t_b38add11183b00 1-2,7-8,13,17,43-46,50
+  s_96bfbe12fb9bfa::t_3fb5b01567fe22 3-6,9-11,14-16,18-19,21-42,47,49
+  s_96bfbe12fb9bfa::t_27a242995b5cc3 12,20,48
+examples/pi-ci/dev-sources.json
+  s_96bfbe12fb9bfa::t_0da822b4b027e5 1-42
+examples/openclaw/test_calendar.py
+  s_96bfbe12fb9bfa::t_eee76c7cc552bf 1-131
+examples/pi-ci/collect.mjs
+  s_96bfbe12fb9bfa::t_6e6ba47f2f59bc 1-3,5-7,20,31,93,147,171,173,198
+  s_96bfbe12fb9bfa::t_49358747c8b1fa 4,8-19,21-30,32-92,94-146,148-170,172,174-197
+packages/cli/src/openclaw.json
+  s_96bfbe12fb9bfa::t_4515062e6129e8 3
+  s_96bfbe12fb9bfa::t_cbcd11750d07c7 1-2,4-40
+docs/experiments/sources.json
+  s_96bfbe12fb9bfa::t_522f8792e84a81 1-822
+examples/openclaw/audit.py
+  s_96bfbe12fb9bfa::t_3d544e9715611f 80-83,328,344-346,401-403,514-520,523,532,568-571,583,598-601,603,611,615-622,636-637
+  s_96bfbe12fb9bfa::t_0840be87d6205a 236
+  s_96bfbe12fb9bfa::t_0d71116165526b 220,230-235,573,593,596,635
+  s_96bfbe12fb9bfa::t_d30d8131dac817 298-327,329-332,334-339,373-377,380-400,404-415,420-421,440-480,544-547,551,554-557,559-565,572,574,576-582,584-592,594-595,597,602,608-609,623-631,633,638-645,647
+  s_96bfbe12fb9bfa::t_bbdd66c13f748e 25,612-614
+  s_96bfbe12fb9bfa::t_f38d476aa1abdc 10,16,27-28,69-79,84-97,99-156
+  s_96bfbe12fb9bfa::t_ed3cb906321088 24,505-513,521-522,524-531,533-543,566-567,632,646
+  s_96bfbe12fb9bfa::t_0990703dfbf9b6 357-369,575,604-607,634
+  s_96bfbe12fb9bfa::t_741db41287e34b 30-32,194-197,218,225-226,333,340-343,347-356,370-372,378-379,416-419,422-425,435-439,552-553,610
+  s_96bfbe12fb9bfa::t_ecf255dab693c6 1-9,11-15,17-23,26,29,33-68,157-182,184-193,198-217,219,221-224,227,237-297
+  s_96bfbe12fb9bfa::t_3558da245c37e3 98
+  s_96bfbe12fb9bfa::t_3b13e297dd0488 183,228-229,481-504,548-550,558
+  s_96bfbe12fb9bfa::t_53b90f8f874868 426-434
+examples/aider-locks/baseline.py
+  s_96bfbe12fb9bfa::t_cea1d16a466d1c 1-4
+packages/cli/src/setup.ts
+  s_96bfbe12fb9bfa::t_65bd3b5f8c8434 292-293,332-333,335-336,340-341,353-354,528
+  s_96bfbe12fb9bfa::t_582a5e642da14d 356,693-700,706-708
+  s_96bfbe12fb9bfa::t_71c3c876483cd9 1,115,175,334,521-522
+  s_96bfbe12fb9bfa::t_19a4286e6dfde2 18,188-199
+  s_96bfbe12fb9bfa::t_a635a32b72dd47 23-30,121-130,135-137,421,540,549,566,630-631,635,669,682-684,719
+  s_96bfbe12fb9bfa::t_c851ef33152fe1 19,424-432,446,463,721
+  s_96bfbe12fb9bfa::t_6bb63c89f67c19 5,100-101,414,671-678,701-705
+  s_96bfbe12fb9bfa::t_cd8016f1cfb5a2 7-17,20-22,31-50,57-89,91-95,97-99,102-106,116,209,211-246,261-267,294-327,331,337,349-351,357-362,377-397,402-411,422,469,492,542-547,550-556,572-582,595,599-607,616-618,629,632,636-638,649,662-665,667-668,679,681,685-691,717,735-748
+  s_96bfbe12fb9bfa::t_0f06a595168f78 200-208,520
+  s_96bfbe12fb9bfa::t_5d30207ed03249 509
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 670,680
+  s_96bfbe12fb9bfa::t_80464e5ffd2855 2-3,90,131,247-253,255-260,433-434,440,445,447,453-454,476,484,489,491,494,501-502,536,539,569-570,584,596-598,610,612-614,660-661,692
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 51-55,96,176-187,254,268-291,328,369,374,400,415,417,435-439,441-444,448-452,455-462,464-465,470-475,477-483,485-488,490,493,495-500,504-508,510-519,524-527,529,533,535,537,564,571,583,586-592,609,611,619-628,639-645,647,651,653-659,666,709-716,720,722-733
+  s_96bfbe12fb9bfa::t_2474df8fff5c06 110-114,120,132-133,169-174,563,646,650
+  s_96bfbe12fb9bfa::t_281fe47173310b 4,6,56,107-109,117-119,134,138-168,210,329-330,338-339,342-348,352,355,363-368,370-373,375-376,398-399,401,412-413,416,418-420,423,466-468,503,523,530-532,534,538,541,548,557-562,565,567-568,585,593-594,608,615,633-634,648,652,718,734
+examples/aider-locks/adapter.test.mjs
+  s_96bfbe12fb9bfa::t_492574e63aa0c8 1-52,65
+  s_96bfbe12fb9bfa::t_3863b7e9093f28 53-64
+tests/experiments/gate.test.ts
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 8,17,19,24-25,27-38,48-61,64-73,76-93
+  s_96bfbe12fb9bfa::t_f4c879003500d3 9-16,18,20-23
+  s_96bfbe12fb9bfa::t_8172b763e0214c 1-7,26,39-40,62-63,74-75,94
+  s_96bfbe12fb9bfa::t_fc37ca29293407 41-47
+packages/runner/src/gate.ts
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 6,8,16,18-28,30-33,38-39,41,43-44,46-52,55-67,70,75-94,96-97,99-107,109-121,123-157,159,163-211
+  s_96bfbe12fb9bfa::t_70e9d6873000ec 10-15,95
+  s_96bfbe12fb9bfa::t_5e88bb46079a6c 2,98,108
+  s_96bfbe12fb9bfa::t_3fec33a71c966c 53-54
+  s_96bfbe12fb9bfa::t_5b9bb8fa1c6807 1,3-5,7,9,17,29,34-37,40,42,45,68-69,71-74,122,158,160-162,212
+examples/openclaw/cases/controls.mjs
+  s_96bfbe12fb9bfa::t_917e21b5f80ccf 1-149,151-154
+  s_96bfbe12fb9bfa::t_27a242995b5cc3 150
+examples/pi-ci/citations/index.ts
+  s_96bfbe12fb9bfa::t_728d6cd02c6003 87,98-99
+  s_96bfbe12fb9bfa::t_6c9c29666a0a4d 1-12,17-27,30-39,43,48-49,67-70,73-76,79-83,100-102,111-113,117-120
+  s_96bfbe12fb9bfa::t_bb88adfa72c9e9 13-16,28-29,40-42,44-47,50-66,71-72,77-78,84-86,88-97,103-110,114-116
+packages/cli/README.md
+  s_96bfbe12fb9bfa::t_cb57913b197c15 1-18
+examples/openclaw/data/dev/dev-04.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+examples/pi-ci/citations/package.json
+  s_96bfbe12fb9bfa::t_6c9c29666a0a4d 1-7
+tests/experiments/cases.test.ts
+  s_96bfbe12fb9bfa::t_b2484722e0e808 1-191,195-330
+  s_96bfbe12fb9bfa::t_a7bef73230d097 192-194
+  s_96bfbe12fb9bfa::t_d0008758daf91d 331-367
+examples/openclaw/cases/grade.mjs
+  s_96bfbe12fb9bfa::t_b6366a375920ec 119-126,128
+  s_96bfbe12fb9bfa::t_3fb5b01567fe22 6-17,19-20,22-35,39-51,53-66,71,74-92,97-100,103-104,107-109,111-118,127,129-130,132-135,138-139,141-145,151-193,195-203,206-207
+  s_96bfbe12fb9bfa::t_d97b1920394d4d 1-5,18,21,36-38,52,67-70,72-73,93-96,101-102,105-106,110,131,136-137,140,146-150,194,204-205
+examples/openclaw/test_rules.py
+  s_96bfbe12fb9bfa::t_4e785fae8cb275 202,214-215,220
+  s_96bfbe12fb9bfa::t_f210209d13d176 7-102,111-200,203-213,216-219,222-237
+  s_96bfbe12fb9bfa::t_ccd51e89ecba6f 103-110
+  s_96bfbe12fb9bfa::t_e9527c220dbabe 1-6,201,221,238-246
+tests/experiments/outcome.test.ts
+  s_96bfbe12fb9bfa::t_e615e5f5d414ea 205,236-248
+  s_96bfbe12fb9bfa::t_a5ef591d0a0266 44-78,108-202,209-229
+  s_96bfbe12fb9bfa::t_4c389e8dddffa5 84-98,105
+  s_96bfbe12fb9bfa::t_946d74a3ce9aac 14-42
+  s_96bfbe12fb9bfa::t_b0171d51989112 1-13,43,79-83,99-104,106-107,203-204,206-208,230-235,249-252
+scripts/lab-tickets.ts
+  s_96bfbe12fb9bfa::t_33e7648b024f06 1-4,9-26,28-56,58-68,70-74,76-98
+  s_96bfbe12fb9bfa::t_9767f45915b243 5,27,57,69,75
+  s_96bfbe12fb9bfa::t_ce53dfdd90947b 6-8
+examples/pi-ci/heuristic.mjs
+  s_96bfbe12fb9bfa::t_d355a716b29390 1-33
+examples/openclaw/data/dev/dev-05.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+examples/pi-ci/windows.test.mjs
+  s_96bfbe12fb9bfa::t_6829596ecbc76f 1-85
+  s_96bfbe12fb9bfa::t_05330fc39571e9 86-96
+docs/experiments/report.md
+  s_96bfbe12fb9bfa::t_1bab26bcbd18eb 28-31,34
+  s_96bfbe12fb9bfa::t_c399fe348a5c81 32,35-41
+  s_96bfbe12fb9bfa::t_3b5db18aaecd30 9-10
+  s_96bfbe12fb9bfa::t_c1d4597ba8a805 1-8,11-27,33,42-72
+examples/pi-ci/sample.mjs
+  s_96bfbe12fb9bfa::t_8f356877d255f0 1-41
+examples/openclaw/baseline.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 2
+  s_96bfbe12fb9bfa::t_9fe3dc249a796d 1,3
+examples/aider-locks/edit-audit.py
+  s_96bfbe12fb9bfa::t_9db1815743242d 25-30,80-83
+  s_96bfbe12fb9bfa::t_4154709ac78371 47,58
+  s_96bfbe12fb9bfa::t_76e64e384baa0c 46,48,60-77,100,114-115,136-137,146-149
+  s_96bfbe12fb9bfa::t_d3d60594bd1786 1-24,31-45,49-57,59,78-79,84-99,101-113,116-135,138-145,150-165
+tests/experiments/reliability.test.ts
+  s_96bfbe12fb9bfa::t_d139558e77230c 7,117,129-131,133
+  s_96bfbe12fb9bfa::t_8f7be1c9bab620 2,5,91-92,97-108
+  s_96bfbe12fb9bfa::t_496df98da74819 1,3-4,6,8-90,93-96,109-116,118-128,132,134-154
+packages/runner/src/diagnose.ts
+  s_96bfbe12fb9bfa::t_a20bb008f43fb4 36-42,164-165,193-194
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 43-44,62-64,71-93,96-110,121-127,137,166-167,169-192,209-211
+  s_96bfbe12fb9bfa::t_4c389e8dddffa5 65,112,134,168
+  s_96bfbe12fb9bfa::t_7a1272204a8a11 69-70,195
+  s_96bfbe12fb9bfa::t_ad5f898bdc94fb 94-95
+  s_96bfbe12fb9bfa::t_cc2587299927c9 1-35,46-61,66-67,111,113-118,128-132,135-136,138-163,196-208,212-221
+  s_96bfbe12fb9bfa::t_fa6967f50ecdcb 45,68,119-120,133
+tests/experiments/report.browser.mts
+  s_96bfbe12fb9bfa::t_13f243f0818541 57-58,86
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 2-5,15-16
+  s_96bfbe12fb9bfa::t_b91d7811349be6 11-13,79-81,94,112-113,144,148,150-164
+  s_96bfbe12fb9bfa::t_09c7e65595e742 1,6-10,14,17-56,59-78,82-85,87-93,95-111,114-143,145-147,149,165-170
+tests/experiments/cli-packed.mjs
+  s_96bfbe12fb9bfa::t_3a46f151d0d738 314-317,364-367
+  s_96bfbe12fb9bfa::t_e45324635afeeb 82-97,125-140,142-150,156
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 229-235
+  s_96bfbe12fb9bfa::t_77bec3f072d918 151-155
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 175-180
+  s_96bfbe12fb9bfa::t_7d41e8b8420844 290-293
+  s_96bfbe12fb9bfa::t_9d0e4233dae5af 141
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 274
+  s_96bfbe12fb9bfa::t_e180341d4234e6 56,99-100,109,111-119
+  s_96bfbe12fb9bfa::t_9c2ca5bf7a2469 101-105,108,110
+  s_96bfbe12fb9bfa::t_08c040939a769b 120-124
+  s_96bfbe12fb9bfa::t_ca0670edbfcb53 217-219
+  s_96bfbe12fb9bfa::t_e6f85ad9e4b2c4 161-165
+  s_96bfbe12fb9bfa::t_78ec2f19188aea 10,305,328-351
+  s_96bfbe12fb9bfa::t_b97c42a94ff1d5 1-9,12-55,57-71,166-174,181-192,194,196,203,210,213,225,228,247-273,275-289,294-298,357,370-393
+  s_96bfbe12fb9bfa::t_d5b4ebb05ec002 157-160
+  s_96bfbe12fb9bfa::t_8afa666540c6ac 79-81
+  s_96bfbe12fb9bfa::t_6bb63c89f67c19 236-246
+  s_96bfbe12fb9bfa::t_89f1f9887320d3 394-429
+  s_96bfbe12fb9bfa::t_2596d65d4e4dff 106-107
+  s_96bfbe12fb9bfa::t_36777e87a5181f 11,72-78,98,193,195,197-202,204-209,211-212,214-216,220-224,226-227,299-304,306-313,318-327,352-356,358-363,368-369,430-444
+examples/openclaw/data/dev/dev-08.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+packages/cli/demo/SHA256SUMS
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 1
+.claude/skills/agent-lab/SKILL.md
+  s_96bfbe12fb9bfa::t_9c525729da9ac0 34
+  s_96bfbe12fb9bfa::t_9ed9c896d0defd 3,7,18-19,23-27,29-33
+  s_96bfbe12fb9bfa::t_acb5f4a71d5dfb 21,28
+  s_96bfbe12fb9bfa::t_65d7d81f59beeb 8-10,12-14,17
+  s_96bfbe12fb9bfa::t_1eab4a847e4c7a 1-2,4-5
+  s_96bfbe12fb9bfa::t_bc708c5836df19 22
+  s_96bfbe12fb9bfa::t_0563f74c15db41 11,15
+  s_96bfbe12fb9bfa::t_211975f192166b 16,20
+  s_96bfbe12fb9bfa::t_0c55e624ae14aa 6,35-36
+tests/experiments/reliability.fixture.ts
+  s_96bfbe12fb9bfa::t_8f7be1c9bab620 1-6,56,61-111
+  s_96bfbe12fb9bfa::t_d139558e77230c 7-55,57-60,112-117
+packages/runner/src/decision.ts
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 36,72-77,119-121,145-159
+  s_96bfbe12fb9bfa::t_253e80a1c2b7e3 1-32,37-71,83,90-111,122-131,141-144,161-214
+  s_96bfbe12fb9bfa::t_fc87477c4e20f9 33-35,88,113-118,132-140
+  s_96bfbe12fb9bfa::t_ac1bfc106f1602 78-82,84-87,89,112,160
+examples/effects/lab.json
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-18
+examples/process/dispatch.txt
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-4
+examples/openclaw/data/dev/dev-01.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+examples/aider-locks/audit.py
+  s_96bfbe12fb9bfa::t_e2952a18b10c52 6,104-105,172,184-187
+  s_96bfbe12fb9bfa::t_5d5b516ea592e4 1-5,7-103,106-171,173-183,188-194
+packages/runner/src/trace.ts
+  s_96bfbe12fb9bfa::t_de19cf28e61cf2 268,283
+  s_96bfbe12fb9bfa::t_e13663e82ff03b 1-4,6-17,28-30,32-55,92-94,133-136,138,173,189-192,222-224,230-232,247-249,256-267,269-282,284-291,297,326,334-343,353-355,364-373,376-377
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 197-201,216-219,241-245,311-321,345-352
+  s_96bfbe12fb9bfa::t_dd98aee5b39b5a 183-185,235-240,246,250-251,255,327-330
+  s_96bfbe12fb9bfa::t_5c7f09ec78508b 5,18-27,31,95-96,98,106,112-113,115-132
+  s_96bfbe12fb9bfa::t_bc7bcf6749e90d 97
+  s_96bfbe12fb9bfa::t_85281dd3628ae2 67-91,225-229,233-234,252-254
+  s_96bfbe12fb9bfa::t_5c610c64d6f6bc 298-310,322-325,358
+  s_96bfbe12fb9bfa::t_f087632004f8d4 151,153-155,159,170
+  s_96bfbe12fb9bfa::t_724549bc6d5c2a 206,211-215
+  s_96bfbe12fb9bfa::t_27e2a4ff6e2620 99-105,107-111,114,137,139-140,374-375
+  s_96bfbe12fb9bfa::t_6c827961c8dc76 141-150,152,156-158,160-169,171-172
+  s_96bfbe12fb9bfa::t_ff17d8ff14ae75 56-66,174-182,188,196
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 193-195,202-205,207-210,220-221,292-296,357,359-363
+  s_96bfbe12fb9bfa::t_78625e4bcae960 186-187,331-333,344,356
+vitest.config.mts
+  s_96bfbe12fb9bfa::t_bb01d96461e429 10
+  s_96bfbe12fb9bfa::t_199da6b416ac38 12-14
+docs/experiments/pi-reliability-protocol.md
+  s_96bfbe12fb9bfa::t_1a3dccd034faf8 1-25
+tests/experiments/checks.test.ts
+  s_96bfbe12fb9bfa::t_25001565030362 4-8,49,98-100,105-106,108-110,112-116
+  s_96bfbe12fb9bfa::t_fbbe324ed9566b 1,59
+  s_96bfbe12fb9bfa::t_2596d65d4e4dff 88-89
+  s_96bfbe12fb9bfa::t_7d41e8b8420844 2-3,9-48,50-52,54-58,60-87,90-93,121-131,133-170
+  s_96bfbe12fb9bfa::t_15ddd242824ac6 53
+  s_96bfbe12fb9bfa::t_bc7bcf6749e90d 94-97,101-104,107,111,117-120,132
+packages/cli/src/topics.json
+  s_96bfbe12fb9bfa::t_13bab8640ebc4a 1-11
+examples/pi-ci/release.test.mjs
+  s_96bfbe12fb9bfa::t_fe5663a45defb8 1-9,11-13,20-21,53,59,77,79-80,95-96,128-129,196
+  s_96bfbe12fb9bfa::t_e60f5c59157d76 10,14-19,22-52,54-58,60-76,78,81-94,97-127,130-195
+examples/openclaw/data/dev/dev-05.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+examples/openclaw/runtime/requirements.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-10
+examples/process/return.json
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1
+docs/experiments/architecture.md
+  s_96bfbe12fb9bfa::t_0bb00f4f4f4e30 1-7,9-14,17-18,20,22,25-29,38-39
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 8
+  s_96bfbe12fb9bfa::t_e615e5f5d414ea 40
+  s_96bfbe12fb9bfa::t_1bab26bcbd18eb 32
+  s_96bfbe12fb9bfa::t_78ec2f19188aea 15-16
+  s_96bfbe12fb9bfa::t_67e48279bac40c 33-36
+  s_96bfbe12fb9bfa::t_cd90ae1fbf1da2 31
+  s_96bfbe12fb9bfa::t_6fe7c902b0e0e0 19,21,23-24,30,37
+examples/aider-locks/corpus.py
+  s_96bfbe12fb9bfa::t_e22d071e67cf9a 1-134
+examples/process/dispatch.json
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1
+examples/pi-ci/CURATION.md
+  s_96bfbe12fb9bfa::t_d10842d9edc20a 1-8,10-149,171-182,195-196
+  s_96bfbe12fb9bfa::t_e60f5c59157d76 9,150-170,183-194
+docs/experiments/aider.md
+  s_96bfbe12fb9bfa::t_906af8524e2d21 1-87
+examples/process/grade.mjs
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-19
+examples/pi-ci/README.md
+  s_96bfbe12fb9bfa::t_7c1c920657c68f 56-57,69-70
+  s_96bfbe12fb9bfa::t_1bab26bcbd18eb 54-55,58-68,71-73
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 52
+  s_96bfbe12fb9bfa::t_7c6e6e9adbeaa5 1-51,53,74-78
+examples/aider-locks/RETRY.md
+  s_96bfbe12fb9bfa::t_4154709ac78371 1-55
+examples/pi-ci/adapter.mjs
+  s_96bfbe12fb9bfa::t_dea7d47ae441f0 233-234,242-250
+  s_96bfbe12fb9bfa::t_724549bc6d5c2a 546-547,549,639
+  s_96bfbe12fb9bfa::t_1a6b2fc8d208ee 44-53,58-62,102-145,424,429-431,511,538,542,544-545,548,550-571,616-638
+  s_96bfbe12fb9bfa::t_bb88adfa72c9e9 217-231,236-241,251-255,257-264,294-299,346-349,353-354,356-357,362-366,419-423,432-448,450,459-460,462-476,480-501,518,576-580,590,594,602,606,641,643-650
+  s_96bfbe12fb9bfa::t_b43b9a0fdf5c65 196-200,282-291
+  s_96bfbe12fb9bfa::t_f90c64610bd2fc 90-93,147,211-216,232,235,256,265,333,345,350-352,355,358-361,417,454-458,461,477-479,502-506,574-575,581-588,597,609,651
+  s_96bfbe12fb9bfa::t_ba55734ef09acd 1-43,55,64-88,96-101,146,148-193,202-208,266-278,301-332,334-342,367-415,427,451-452,611
+  s_96bfbe12fb9bfa::t_d1b3faeecf509e 54,56-57,63,89,94-95,194-195,201,209-210,279-281,292-293,300,343-344,416,418,425-426,428,449,453,507-510,512-517,519-537,539-541,543,572-573,589,591-593,595-596,598-601,603-605,607-608,610,612-615,640,642
+examples/openclaw/localized.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 2-49
+  s_96bfbe12fb9bfa::t_ebdbd479291659 1,50-51
+docs/experiments/iteration.md
+  s_96bfbe12fb9bfa::t_5fd5e6f959e316 1-20,22-32,34,36-50
+  s_96bfbe12fb9bfa::t_ca0670edbfcb53 21,33,35
+examples/pi-ci/reference.mjs
+  s_96bfbe12fb9bfa::t_870b08ec34249c 4-27
+  s_96bfbe12fb9bfa::t_3496db265ecc62 1-3,28-29
+docs/experiments/decisions.md
+  s_96bfbe12fb9bfa::t_34215d66a5c8d7 1-72
+examples/effects/retry.txt
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-2
+packages/cli/src/start.ts
+  s_96bfbe12fb9bfa::t_ca3d69dc8f7ee2 1,56,61-64
+  s_96bfbe12fb9bfa::t_0c17ca4f4ed8f4 3,7-8,84
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 2,4-6,9-55,65-83
+  s_96bfbe12fb9bfa::t_ae6511b552fd3e 57-60
+examples/openclaw/tools.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 10-87
+  s_96bfbe12fb9bfa::t_1164cbefbce5ea 2-3
+  s_96bfbe12fb9bfa::t_c7789aad3b57e7 1,4-9,88
+eslint.config.mjs
+  s_96bfbe12fb9bfa::t_1c4480b9e22bc2 15
+examples/openclaw/data/dev/dev-02.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+tests/experiments/setup.test.ts
+  s_96bfbe12fb9bfa::t_c851ef33152fe1 51,62,79,100,121,142,248,259,445,505-517
+  s_96bfbe12fb9bfa::t_84f0a54fd8c66c 264-302,354,377-382
+  s_96bfbe12fb9bfa::t_a635a32b72dd47 18-33,42,48,107,124,140-141,155,424-425,449-450,452,466-504
+  s_96bfbe12fb9bfa::t_2474df8fff5c06 230-231
+  s_96bfbe12fb9bfa::t_cc127efbdca208 355-373
+  s_96bfbe12fb9bfa::t_d0999e23f3a4b4 15-17
+  s_96bfbe12fb9bfa::t_04b11e9aa9ef2a 34-36,39-41
+  s_96bfbe12fb9bfa::t_105d2821eef7b1 43-47
+  s_96bfbe12fb9bfa::t_af938dfe9822a0 49-50
+  s_96bfbe12fb9bfa::t_b3899a551953ca 52-54,59-61
+  s_96bfbe12fb9bfa::t_58a6a10deeb470 63-65,76-78
+  s_96bfbe12fb9bfa::t_62b6b103aeefda 80-82,97-99
+  s_96bfbe12fb9bfa::t_c7d5ade6e76928 101-106
+  s_96bfbe12fb9bfa::t_e47c70a5047ea0 108-110,118-120
+  s_96bfbe12fb9bfa::t_7058d6bfdb1fb6 122-123
+  s_96bfbe12fb9bfa::t_04a7383fd5861d 125-127,137-139
+  s_96bfbe12fb9bfa::t_02e4e590b010c4 143-145,152-154
+  s_96bfbe12fb9bfa::t_9a5f987fe343df 156-158,227-229
+  s_96bfbe12fb9bfa::t_9c46a3e7b112f4 232-234,245-247
+  s_96bfbe12fb9bfa::t_a475f76724a8a8 249-251,256-258
+  s_96bfbe12fb9bfa::t_c502133bdec665 260-263
+  s_96bfbe12fb9bfa::t_c7ab355ea9608a 303-305,351-353
+  s_96bfbe12fb9bfa::t_b4891fe0dc1ded 374-376
+  s_96bfbe12fb9bfa::t_ecb41c87934dae 383-385,421-423
+  s_96bfbe12fb9bfa::t_b3c55dcb4bd005 426-428,442-444
+  s_96bfbe12fb9bfa::t_82e2ca21c51eeb 446-448
+  s_96bfbe12fb9bfa::t_4d0f65ccbcceff 451
+  s_96bfbe12fb9bfa::t_ee22afd10251bb 453-455,463-465
+  s_3706663e8596ba::t_99eeceff8170a1 1-14,37-38,55-58,66-75,83-96,111-117,128-136,146-151,159-226,235-244,252-255,306-350,386-420,429-441,456-462
+packages/cli/src/checkout.ts
+  s_96bfbe12fb9bfa::t_17f6992b1b2d35 1-5
+packages/report/src/index.ts
+  s_96bfbe12fb9bfa::t_32541e1093b904 6,8-25,27-70,95-96,99-101
+  s_96bfbe12fb9bfa::t_b1740993f54ba1 557-559
+  s_96bfbe12fb9bfa::t_1a6859098afdba 73-80,89-94,452-453,456-458,460-461,496-520,549-550,554,567,574-577,579-581,583-586,596,604,608,610,613,615,617-619
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 614
+  s_96bfbe12fb9bfa::t_4225720cfdbb18 298,301,319
+  s_96bfbe12fb9bfa::t_05a8b48cfdef1f 271,480-493,495,542-543
+  s_96bfbe12fb9bfa::t_dc4f5d74f9d64c 112-127,129,131-136,160,272,410-412,467,470,494,589,600-602
+  s_96bfbe12fb9bfa::t_572a5cbedf2517 128,130,587
+  s_96bfbe12fb9bfa::t_c1f2dfef799f31 2,155,157,294,296,313,317-318,402-404,415,428
+  s_96bfbe12fb9bfa::t_13f243f0818541 26,454-455,459,606
+  s_96bfbe12fb9bfa::t_d27984484ca468 85-88,213-223,225-228,230-252,258-269,273-276,280-281,284-286,431,441,443,568-573,582,609,612,616
+  s_96bfbe12fb9bfa::t_73a07fb85266f8 97,164-200,611
+  s_96bfbe12fb9bfa::t_2c481aaec46a5c 270,373-379,381-390,396-397,413-414
+  s_96bfbe12fb9bfa::t_4c389e8dddffa5 380
+  s_96bfbe12fb9bfa::t_946d74a3ce9aac 391-395
+  s_96bfbe12fb9bfa::t_2596d65d4e4dff 1,138,149-150,159,161,406,425,563-564,588,599,605
+  s_96bfbe12fb9bfa::t_c399fe348a5c81 71-72,83-84,229,253-257,442,444,449-450
+  s_96bfbe12fb9bfa::t_d85a70730033d7 3,560-561,592-594
+  s_96bfbe12fb9bfa::t_68224cd9ea52e2 4,81-82,521-539,544-548,562,565-566,578,590-591,595
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 224,471,556,597-598
+  s_96bfbe12fb9bfa::t_143dbcb663ec38 7,102-111,137,139-148,151-154,156,158,162-163,205-208,210-212,277-279,282-283,287-293,295,297,299-300,302-312,314-316,320-325,398-401,405,407,409,418-424,426-427,429-430,432-440,445-448,451,620
+  s_96bfbe12fb9bfa::t_bfa52e58434c91 201-204,209,417,540-541,555,603
+  s_96bfbe12fb9bfa::t_75246ff912bb07 326-357,416,462-466,468-469,472-479,607
+  s_96bfbe12fb9bfa::t_94901f9ca9bf5b 358-372,408
+  s_96bfbe12fb9bfa::t_05330fc39571e9 5,551-553
+  s_96bfbe12fb9bfa::t_ca009011d7bb94 98
+examples/effects/README.md
+  s_96bfbe12fb9bfa::t_05a4d683ea8192 1-12,16-44
+  s_96bfbe12fb9bfa::t_c390268abb501d 13-15
+examples/openclaw/runtime/package.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+packages/contracts/src/portable.ts
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 2,4,6-10,24
+  s_96bfbe12fb9bfa::t_c4e7711da168d7 1,3,5,11-15,20
+  s_96bfbe12fb9bfa::t_05330fc39571e9 16-19,21-23,25
+examples/aider-locks/edit-grade.test.mjs
+  s_96bfbe12fb9bfa::t_79e378eee97b70 17
+  s_96bfbe12fb9bfa::t_cccf211d8b8cc6 1-16,18-132
+examples/openclaw/recorder.test.mjs
+  s_96bfbe12fb9bfa::t_fd27ab2c82e042 1-77
+examples/aider-locks/edit-requests.mjs
+  s_96bfbe12fb9bfa::t_76e64e384baa0c 16-19,24,31-32,47,74,78-97,104,110,127
+  s_96bfbe12fb9bfa::t_2ded15bcf56060 1-15,20-23,25-30,33-46,48-73,75-77,98-103,105-109,111-126,128-132
+examples/process/candidate.mjs
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-15
+tests/experiments/retry.test.ts
+  s_96bfbe12fb9bfa::t_9c6e37e23769b1 74-78
+  s_96bfbe12fb9bfa::t_27e258148fdc2b 1-73,79-195
+docs/experiments/setup.md
+  s_96bfbe12fb9bfa::t_cbf92e89897d9d 13
+  s_96bfbe12fb9bfa::t_9ed9c896d0defd 1-2,4-5,7-10,72-75,85-122,124-126,128-129
+  s_96bfbe12fb9bfa::t_bc708c5836df19 6,24-51,53-67,70-71,123
+  s_96bfbe12fb9bfa::t_cc127efbdca208 68-69
+  s_96bfbe12fb9bfa::t_c851ef33152fe1 76-84
+  s_96bfbe12fb9bfa::t_acb5f4a71d5dfb 11-12,14-23,52,127
+  s_96bfbe12fb9bfa::t_82a7b23d78afda 3
+examples/pi-ci/coverage.mts
+  s_96bfbe12fb9bfa::t_72c45b7f3a55c4 1,9-12,20-30,32,37,48-49,68
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 2-8,13-19,31,34-36,38-47,50-67
+  s_96bfbe12fb9bfa::t_05330fc39571e9 33
+packages/cli/src/starters.ts
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 9-15,17-38,40-100
+  s_96bfbe12fb9bfa::t_03ae1187e35cde 1-8,16,39,101
+packages/report/src/history.ts
+  s_96bfbe12fb9bfa::t_f94db2ca6817ed 223,252
+  s_96bfbe12fb9bfa::t_61d1d177fa0422 30-31,128,154
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 180,212
+  s_96bfbe12fb9bfa::t_d7a3e4e013382e 243
+  s_96bfbe12fb9bfa::t_06434137bff9b1 1-28,32-88,95-127,129-153,155-179,181-208,213-222,224-242,244-250,253-257
+  s_96bfbe12fb9bfa::t_ea2ffbf39e8253 89-94,210-211
+  s_96bfbe12fb9bfa::t_9340a48f839ffb 29,209,251
+docs/experiments/openclaw/confirmation.json
+  s_96bfbe12fb9bfa::t_ecac240a129231 1-146
+examples/effects/base.mjs
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-7
+examples/process/lab.json
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-15
+examples/openclaw/adapter.mjs
+  s_96bfbe12fb9bfa::t_1164cbefbce5ea 52-57
+  s_96bfbe12fb9bfa::t_9b006c33f10a72 1-51,58-164
+examples/pi-ci/prepare.mjs
+  s_96bfbe12fb9bfa::t_dc18fa4ae4f7b9 1-4,7-8,13,46-47,63,65
+  s_96bfbe12fb9bfa::t_49358747c8b1fa 5-6,9-12,14-45,48-62,64
+packages/runner/src/compare.ts
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 305-307
+  s_96bfbe12fb9bfa::t_ff1b6caf8c4c42 86-89,91-99,105-107,109-118,120-123,129,131-138,220-223,225
+  s_96bfbe12fb9bfa::t_81c4d17b86c7ec 174,295-296,304
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 292-294,297-299,303,308
+  s_96bfbe12fb9bfa::t_35cada0e4aa828 52-55,64,75-85,90,100-104,108,119,124-128,130,139-141,260,264,274-277,288-291,300-302,311-313
+  s_96bfbe12fb9bfa::t_a3a206f7a18cbe 1-7,9-24,34-51,56-63,65-74,142,162-173,176-219,226-230,235-259,262-263,265,267-270,272-273,278-287,309-310,314-318
+  s_96bfbe12fb9bfa::t_5c7f09ec78508b 231-234
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 266,271
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 143-161,224
+  s_96bfbe12fb9bfa::t_ff17d8ff14ae75 8,26
+  s_96bfbe12fb9bfa::t_5a7807ec5f6853 25,27-33,175,261
+examples/openclaw/conflicts.mjs
+  s_96bfbe12fb9bfa::t_31106d0a26c038 1-6,13-48,50-67,69,71,107-108
+  s_96bfbe12fb9bfa::t_728e821d96eedb 7-12,49,68,70,72-106
+examples/openclaw/rules.py
+  s_96bfbe12fb9bfa::t_f210209d13d176 8,40-42,54-74,87-91,129,136-139,181-183,197,202-207,211-216,224-228,234-236,253-256,268,277,292-296
+  s_96bfbe12fb9bfa::t_1ddc50f7497494 164-178
+  s_96bfbe12fb9bfa::t_281cf98e0f4ea7 1-7,9-21,36-39,43-45,49-53,75-86,92-112,120-128,130-135,140-154,156-163,179-180,184-185,190-191,193-196,198-201,208-210,217-218,222,229,232-233,237-252,257-267,278-291,297,314-318
+  s_96bfbe12fb9bfa::t_120d4efa1bf44a 46-48,113-119,155,186-189,192,219-221,223,230-231
+  s_96bfbe12fb9bfa::t_ccd51e89ecba6f 22-35,269-276,298-313
+tests/experiments/framework.test.ts
+  s_96bfbe12fb9bfa::t_3afefe5e84e02b 226-241
+  s_96bfbe12fb9bfa::t_d13ce7dd714d0e 1-59,62-158,162-208,242-255,265-284
+  s_96bfbe12fb9bfa::t_c89cfaef7b08b4 209-225,256-264,353
+  s_96bfbe12fb9bfa::t_377a981870cbcf 159-161,285-345,347,384-388
+  s_96bfbe12fb9bfa::t_57568c219ec53c 346,348,366-383
+  s_96bfbe12fb9bfa::t_d9a0bf407a474e 60-61,349-352,354-365
+examples/openclaw/approved-writes.mjs
+  s_96bfbe12fb9bfa::t_4570b326ddb15e 1-73
+examples/aider-locks/requests.mjs
+  s_96bfbe12fb9bfa::t_ef326ed6b384c0 1-111
+packages/cli/src/ollama-template.ts
+  s_96bfbe12fb9bfa::t_55cf440a2330ab 125
+  s_96bfbe12fb9bfa::t_f6b1a33de96331 3,47,49-50,91-97,100-102
+  s_96bfbe12fb9bfa::t_a937b257545b01 1-2,4-46,48,51-68,103-105,108-120,122,124,126-143
+  s_96bfbe12fb9bfa::t_cc127efbdca208 69-90,98-99,106-107,121,123
+examples/aider-locks/test_policy.py
+  s_96bfbe12fb9bfa::t_f76d004c5c5baa 1-25
+examples/aider-locks/.gitignore
+  s_96bfbe12fb9bfa::t_cc3aa797956a8f 1
+tests/experiments/attachments.test.ts
+  s_96bfbe12fb9bfa::t_7f57f82d217acc 21-27
+  s_96bfbe12fb9bfa::t_06436ad6c01ff4 18,37,44,46,49,51,54-55,57,62-63,65-66,71-128
+  s_96bfbe12fb9bfa::t_a0d0e1c064c9e0 1-17,19-20,28-36,38-43,45,47-48,50,52-53,56,58-61,64,67-70
+examples/aider-locks/edit-sources.json
+  s_96bfbe12fb9bfa::t_7ade5cb01efe8e 1-114
+packages/cli/src/bin.ts
+  s_96bfbe12fb9bfa::t_942a5af0617723 1-3
+packages/cli/build.mjs
+  s_96bfbe12fb9bfa::t_2711b2ed7f5119 13
+  s_96bfbe12fb9bfa::t_1fc268792a2ae1 25,40-42,60
+  s_96bfbe12fb9bfa::t_e180341d4234e6 16-18,36
+  s_96bfbe12fb9bfa::t_942a5af0617723 1-12,14-15,26-27,44-49
+  s_96bfbe12fb9bfa::t_e2615fc68e49a3 28-29,35,39
+  s_96bfbe12fb9bfa::t_5fd5e6f959e316 30-31
+  s_96bfbe12fb9bfa::t_a09709428e72ce 19-24,32-34,37-38,43,50-59
+packages/cli/src/effects.json
+  s_96bfbe12fb9bfa::t_e180341d4234e6 1-4
+examples/openclaw/approved-writes.test.mjs
+  s_96bfbe12fb9bfa::t_4570b326ddb15e 1-116,130-152
+  s_96bfbe12fb9bfa::t_287e517e1596e2 117-129
+examples/pi-ci/lock.mjs
+  s_96bfbe12fb9bfa::t_6ce2baa6ee0e9b 1,3,5,7,23,56,65,69,85
+  s_96bfbe12fb9bfa::t_870b08ec34249c 2,4,6,8-22,24-55,57-64,66-68,70-84,86-108
+examples/openclaw/try-local.mjs
+  s_96bfbe12fb9bfa::t_81f86e64d79b48 45-49,90-103,105-110,116
+  s_96bfbe12fb9bfa::t_08c040939a769b 27,71-73,125,203-222
+  s_96bfbe12fb9bfa::t_73dd0b981cc098 20,28-44,70,129
+  s_96bfbe12fb9bfa::t_f18ad20084fb95 128,130-145,178
+  s_96bfbe12fb9bfa::t_b270bb7c8dd487 9,52,85-89,104,111-112,158,183,189,223-227
+  s_96bfbe12fb9bfa::t_6b84fb686addbb 1-8,10-19,21-26,50-51,53-69,74-84,113-115,117-124,126-127,146-157,159-177,179-182,184-188,190-202,228-239
+examples/pi-ci/grade.test.mjs
+  s_96bfbe12fb9bfa::t_49358747c8b1fa 7-109
+  s_96bfbe12fb9bfa::t_9a0a5533d40e48 1-6,110
+.agents/skills/agent-lab/SKILL.md
+  s_96bfbe12fb9bfa::t_9c525729da9ac0 34
+  s_96bfbe12fb9bfa::t_a958fcca0b0f30 16,20
+  s_96bfbe12fb9bfa::t_9ed9c896d0defd 3,7,18-19,23-27,29-33
+  s_96bfbe12fb9bfa::t_dceaaead9cf541 11,15
+  s_96bfbe12fb9bfa::t_acb5f4a71d5dfb 21,28
+  s_96bfbe12fb9bfa::t_1eab4a847e4c7a 1-2,4-5
+  s_96bfbe12fb9bfa::t_bc708c5836df19 22
+  s_96bfbe12fb9bfa::t_8f1f9d8614979e 8-10,12-14,17
+  s_96bfbe12fb9bfa::t_bfe707e7705b4d 6,35-36
+examples/openclaw/cases/test_audit.py
+  s_96bfbe12fb9bfa::t_55438e1ee0164b 1-79
+docs/experiments/effects.md
+  s_96bfbe12fb9bfa::t_08c040939a769b 21-25,27
+  s_96bfbe12fb9bfa::t_e0e08df41b7f03 8-14,26,28
+  s_96bfbe12fb9bfa::t_a723445f5db03b 1-7,15-20,29-43
+examples/effects/grade.mjs
+  s_96bfbe12fb9bfa::t_05a4d683ea8192 9,11-12,22,25,32
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-8,10,13-21,23-24,26-31,33-34
+examples/openclaw/session.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 3-115
+  s_96bfbe12fb9bfa::t_1164cbefbce5ea 1
+  s_96bfbe12fb9bfa::t_dbde65db010f79 2,116
+examples/pi-ci/task.txt
+  s_96bfbe12fb9bfa::t_bb0c385605fb02 1
+packages/cli/src/iteration.ts
+  s_96bfbe12fb9bfa::t_92024ce230ecd3 8-9,31,57,78,172,181,196,232,234-235,238,241,252-253
+  s_96bfbe12fb9bfa::t_2596d65d4e4dff 1-2,12,32,71-75,255
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 21-25,204-206,236-237,239-240,242-251,256,297-300,302-303
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 34-42,56
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 55,58-63,123-152,183-186
+  s_96bfbe12fb9bfa::t_fc87477c4e20f9 19,27,114-117,263-279,285-294
+  s_96bfbe12fb9bfa::t_33be2433e6aac7 199-203,208-211,296,304-306
+  s_96bfbe12fb9bfa::t_83309f23297bca 5-7,43,81-90,99,102-113,155,159,171
+  s_96bfbe12fb9bfa::t_cc8cabe87578b9 226-231,280-281,301
+  s_96bfbe12fb9bfa::t_bf7525ffb3a19e 91-94,118,163
+  s_96bfbe12fb9bfa::t_9c2ca5bf7a2469 282-284
+  s_96bfbe12fb9bfa::t_ca0670edbfcb53 97-98,100,153
+  s_96bfbe12fb9bfa::t_390db0440af774 3-4,10-11,13-18,20,26,28-30,33,44-54,64-70,76-77,79-80,95-96,101,119-122,154,156-158,160-162,164-170,173-180,182,187-195,197-198,207,212-225,233,254,257-262,295,307
+examples/openclaw/data/dev/dev-07.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+examples/pi-ci/config.mjs
+  s_96bfbe12fb9bfa::t_4248541a2065fb 6-8,29
+  s_96bfbe12fb9bfa::t_e60f5c59157d76 52-55
+  s_96bfbe12fb9bfa::t_d6699474cc3aab 9-13,23,35-36,46
+  s_96bfbe12fb9bfa::t_bb88adfa72c9e9 15-16,28,37-39
+  s_96bfbe12fb9bfa::t_a0548197aad114 1-5,14,17-22,24-27,30-34,40-45,47-51,56-61
+packages/runner/src/verifier.ts
+  s_96bfbe12fb9bfa::t_da8dfcddf1a246 1-30,34-37,41-43
+  s_96bfbe12fb9bfa::t_07135cfa62dad4 31-33,38-40
+examples/process/return.txt
+  s_96bfbe12fb9bfa::t_bb01d96461e429 1-3
+examples/openclaw/safe.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 4-199
+  s_96bfbe12fb9bfa::t_40fb93f8650ea3 1-3,200
+examples/openclaw/cases/grade.test.mjs
+  s_96bfbe12fb9bfa::t_abf7514b355bb2 214-234
+  s_96bfbe12fb9bfa::t_3fb5b01567fe22 1-213
+docs/experiments/cli.md
+  s_96bfbe12fb9bfa::t_5bd6811c26cec9 54,88,156
+  s_96bfbe12fb9bfa::t_5fd5e6f959e316 6
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 37,121-123,125,131-134
+  s_96bfbe12fb9bfa::t_3a46f151d0d738 13,15-26,60-62,87
+  s_96bfbe12fb9bfa::t_3b5db18aaecd30 7-11
+  s_96bfbe12fb9bfa::t_85281dd3628ae2 107-109
+  s_96bfbe12fb9bfa::t_19d7a5e5555c1a 5,166-169,186
+  s_96bfbe12fb9bfa::t_89f1f9887320d3 40,59,182
+  s_96bfbe12fb9bfa::t_1bab26bcbd18eb 124,126-129,135-144,177
+  s_96bfbe12fb9bfa::t_78ec2f19188aea 151
+  s_96bfbe12fb9bfa::t_1c4480b9e22bc2 1-4,14,27-36,38-39,41-53,55-58,63-86,89-97,100-101,104-105,111-120,145-147,154-155,157-165,176,178-181,183-185,187-198
+  s_96bfbe12fb9bfa::t_eae01e254e4e4c 12,98-99,102-103,106,110,130,148-150,152-153,170-175
+examples/aider-locks/test_compact.py
+  s_96bfbe12fb9bfa::t_1a16a3edae5d1d 1-44,46-63
+  s_96bfbe12fb9bfa::t_fa6a096ac96f26 45
+examples/aider-locks/edit-grade.mjs
+  s_96bfbe12fb9bfa::t_7cec593aa4937c 1-150
+examples/openclaw/data/dev/dev-01.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+examples/effects/already.json
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-5
+tests/experiments/cli.test.ts
+  s_96bfbe12fb9bfa::t_1eab4a847e4c7a 1,6-7,9-47,86
+  s_96bfbe12fb9bfa::t_5a6507edb5a1c1 2-5,8,48-85
+examples/openclaw/README.md
+  s_96bfbe12fb9bfa::t_f605b419a67263 1-61
+examples/openclaw/data/dev/dev-07.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+examples/openclaw/data/dev/dev-03.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+packages/cli/demo/comparison.json
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 1
+examples/pi-ci/citations.test.mjs
+  s_96bfbe12fb9bfa::t_bb88adfa72c9e9 1-201
+examples/pi-ci/grade.mjs
+  s_96bfbe12fb9bfa::t_90db6687ff3277 1-3,10-11,15,18-19,35,50-51,53,64-66,76,82-83,106,138,155-156
+  s_96bfbe12fb9bfa::t_49358747c8b1fa 4-9,12-14,16-17,20-34,36-49,52,54-63,67-75,77-81,84-105,107-137,139-154,157-158
+examples/openclaw/recorder.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 1-5,7-15,17-75,77-121,123-335
+  s_96bfbe12fb9bfa::t_c41e5e3afa0a5f 6,16,76,122,336
+tests/experiments/report.fixture.ts
+  s_96bfbe12fb9bfa::t_f3f27b3f8f4789 4-45,92
+  s_96bfbe12fb9bfa::t_c23c7095815b93 1-3,46-74,76-91
+  s_96bfbe12fb9bfa::t_3364fe80a028be 75
+examples/pi-ci/release.mjs
+  s_96bfbe12fb9bfa::t_e60f5c59157d76 18-21,26-31,33-40,42-75,78-81
+  s_96bfbe12fb9bfa::t_4248541a2065fb 1-17,22-25,32,41,76-77,82-83
+examples/effects/fresh.txt
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1-2
+examples/openclaw/data/dev/dev-06.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+tests/experiments/runner.test.ts
+  s_96bfbe12fb9bfa::t_74676831767478 142,148,185,225-226,256
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 1,4,23-27,41-43,87-91,143-147,150-184,186-224,227-255,259,264-284
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 31-35,38,109
+  s_96bfbe12fb9bfa::t_5bd6811c26cec9 113-131,260-263
+  s_96bfbe12fb9bfa::t_cd90ae1fbf1da2 11-13,285,367-436
+  s_96bfbe12fb9bfa::t_de39b25a481d81 2-3,5-10,14-22,28-30,36-37,39-40,44-86,92-108,110-112,132-141,257,287-366
+  s_96bfbe12fb9bfa::t_f3b2e6022d4951 149,258,286
+examples/openclaw/data/dev/cases.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-58
+examples/openclaw/cases/audit_rules.py
+  s_96bfbe12fb9bfa::t_7a2e92328962ac 1-68,71-79,88-101
+  s_96bfbe12fb9bfa::t_5a1ba5cbbdc592 69-70,80-87
+examples/openclaw/service.mjs
+  s_96bfbe12fb9bfa::t_2b4b19e6f0bfa0 10-66
+  s_96bfbe12fb9bfa::t_c41e5e3afa0a5f 1-9,67
+packages/cli/src/index.ts
+  s_96bfbe12fb9bfa::t_78ec2f19188aea 25,257,284
+  s_96bfbe12fb9bfa::t_8f7980b4e23ea4 229
+  s_96bfbe12fb9bfa::t_2711b2ed7f5119 14
+  s_96bfbe12fb9bfa::t_2596d65d4e4dff 1,68,74,81-82,88-89,110
+  s_96bfbe12fb9bfa::t_89f1f9887320d3 35-38,166,254-255,292-293,299-301,333,340
+  s_96bfbe12fb9bfa::t_3c4c958a789591 19
+  s_96bfbe12fb9bfa::t_7458e4bb1b66cd 43-56,72,91,103-104,290
+  s_96bfbe12fb9bfa::t_e180341d4234e6 15,21,205-208,212-213,239-243
+  s_96bfbe12fb9bfa::t_f20216311d3812 173-176
+  s_96bfbe12fb9bfa::t_4bb1721e1eb851 320,322,329-330
+  s_96bfbe12fb9bfa::t_4225720cfdbb18 127
+  s_96bfbe12fb9bfa::t_9142a79590b13a 87,90
+  s_96bfbe12fb9bfa::t_6689dde7f0135e 16,165,192-194
+  s_96bfbe12fb9bfa::t_4c389e8dddffa5 114
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 191,195-196
+  s_96bfbe12fb9bfa::t_cc2587299927c9 263-266
+  s_96bfbe12fb9bfa::t_81c4d17b86c7ec 259
+  s_96bfbe12fb9bfa::t_a8f1839cc48b02 168,170-171,306-307,311
+  s_96bfbe12fb9bfa::t_ca0670edbfcb53 4,67,71
+  s_96bfbe12fb9bfa::t_bc7bcf6749e90d 26,160,210,321,323-328
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 260
+  s_96bfbe12fb9bfa::t_8502938f29c8d7 3,57-65,73,302,341
+  s_96bfbe12fb9bfa::t_5be2ed7ab0d587 20,177-189,199-203,249
+  s_96bfbe12fb9bfa::t_b653bc27ccce21 169,233-234,244
+  s_96bfbe12fb9bfa::t_98e0c406b8130d 214
+  s_96bfbe12fb9bfa::t_67e48279bac40c 112,115-117
+  s_96bfbe12fb9bfa::t_c1f2dfef799f31 6,85,106-108,111,121-126,128-136
+  s_96bfbe12fb9bfa::t_5bb3fbbb9c3905 9-13,17-18,23-24,27-34,39-42,66,69-70,83-84,86,93-102,105,138-159,161-164,167,172,190,197-198,204,211,215-218,220-222,245,253,258,267-283,285-289,295-297,310,312-318,331-332,334-339,342-361
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 75-77,92,291
+  s_96bfbe12fb9bfa::t_6bb63c89f67c19 238,256
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 219,227-228,231-232,235-236,250,262
+  s_96bfbe12fb9bfa::t_946d74a3ce9aac 113
+  s_96bfbe12fb9bfa::t_fb764b98fe9196 2,5,7-8,22,78-80,109,118-120,137,209,223-226,230,237,246-248,251-252,261,294,298,303-305,308-309,319
+package.json
+  s_96bfbe12fb9bfa::t_33e7648b024f06 12-13
+examples/aider-locks/edit-adapter.test.mjs
+  s_96bfbe12fb9bfa::t_f76d004c5c5baa 1-53
+examples/effects/already.txt
+  s_96bfbe12fb9bfa::t_5fdb0f6465a527 1
+bin/agent-lab
+  s_96bfbe12fb9bfa::t_17f6992b1b2d35 1-12
+examples/openclaw/calendar-policy.test.mjs
+  s_96bfbe12fb9bfa::t_fd27ab2c82e042 1-105
+packages/cli/src/gate.ts
+  s_96bfbe12fb9bfa::t_4a07092ce2f9c1 1-74
+packages/cli/src/files.json
+  s_96bfbe12fb9bfa::t_2711b2ed7f5119 1-4
+examples/aider-locks/retry-adapter.mjs
+  s_96bfbe12fb9bfa::t_5e7c7ab30aac1e 1-60
+docs/experiments/frameworks.md
+  s_96bfbe12fb9bfa::t_8b55848f659860 48
+  s_96bfbe12fb9bfa::t_0e87559fdbca9f 18
+  s_96bfbe12fb9bfa::t_10b28557988c04 63
+  s_96bfbe12fb9bfa::t_035598d000f829 74
+  s_96bfbe12fb9bfa::t_854ecbe2860064 1-17,19-47,49-62,64-73,75-78
+docs/experiments/cases.md
+  s_96bfbe12fb9bfa::t_956d07696297c5 1-34,36-40,42-45
+  s_96bfbe12fb9bfa::t_d0008758daf91d 35,41,46
+packages/runner/src/history.ts
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 22,36,38-56,218,239-244,290,365-381
+  s_96bfbe12fb9bfa::t_fc87477c4e20f9 15,24-31,35,37,59-206,219-223,229,255-286,302,305,328,330-341,346,357,363,385-386,388-483
+  s_96bfbe12fb9bfa::t_ff8f656bd4f986 1-14,16-21,23,32-34,57-58,207-217,224-228,230-238,245-254,287-289,291-301,303-304,306-327,329,342-345,347-356,358-362,364,382-384,387
+examples/aider-locks/adapter.mjs
+  s_96bfbe12fb9bfa::t_e82d0205adabd4 1-135,143-409
+  s_96bfbe12fb9bfa::t_8241fb49b7854e 139-142
+  s_96bfbe12fb9bfa::t_f0f5aa57aa0e9b 136-138
+examples/aider-locks/grade.mjs
+  s_96bfbe12fb9bfa::t_6841944024ab1a 18-20,86-89
+  s_96bfbe12fb9bfa::t_d89e484212099e 1-17,21-85,90-131
+examples/aider-locks/README.md
+  s_96bfbe12fb9bfa::t_63c9ee678d75d2 1-4,8-26,28-92
+  s_96bfbe12fb9bfa::t_00c3f29df2f330 6-7
+  s_96bfbe12fb9bfa::t_6fe7c902b0e0e0 27
+  s_96bfbe12fb9bfa::t_4154709ac78371 5
+tests/experiments/quickstart.test.ts
+  s_96bfbe12fb9bfa::t_f4e74789d92212 2,9,16,51,83-84,102-103,122
+  s_96bfbe12fb9bfa::t_8c4986c3ffc815 1,3-8,10-15,17-50,52-82,85-101,104-121
+examples/aider-locks/edit-config.py
+  s_96bfbe12fb9bfa::t_23ac94aeb853e3 1-36,38-42,47-64,68-69,71-78
+  s_96bfbe12fb9bfa::t_5e7c7ab30aac1e 37,43-46,65-67,70
+examples/openclaw/data/dev/dev-04.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+examples/aider-locks/compact.py
+  s_96bfbe12fb9bfa::t_1a16a3edae5d1d 1-60
+examples/openclaw/prefetch.mjs
+  s_96bfbe12fb9bfa::t_1164cbefbce5ea 1-27
+tests/experiments/report.test.ts
+  s_96bfbe12fb9bfa::t_c23c7095815b93 5,34-51
+  s_96bfbe12fb9bfa::t_75246ff912bb07 59-78,95
+  s_96bfbe12fb9bfa::t_f3f27b3f8f4789 1-2,6-33,52
+  s_96bfbe12fb9bfa::t_b91d7811349be6 3-4,79-94
+  s_96bfbe12fb9bfa::t_05330fc39571e9 53-58
+tests/experiments/decision.test.ts
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 1-2,173-174,177,192-223
+  s_96bfbe12fb9bfa::t_0c9ed0d42bfd86 3-130,132-137,141-164,181-191,224
+  s_96bfbe12fb9bfa::t_ac000a03e7fd0e 165-172,175-176,178-180
+  s_96bfbe12fb9bfa::t_217c642b128daa 131,138-140
+examples/pi-ci/fetch-dev.mjs
+  s_96bfbe12fb9bfa::t_0da822b4b027e5 1-55
+examples/pi-ci/recompute.mjs
+  s_96bfbe12fb9bfa::t_312fd52e7cb6dd 226-230,252-260
+  s_96bfbe12fb9bfa::t_f1ac0cf554cc0d 171,185,189,191,212-215
+  s_96bfbe12fb9bfa::t_e60f5c59157d76 509-512,515
+  s_96bfbe12fb9bfa::t_fc553293fd67e5 160-161,225,231-232
+  s_96bfbe12fb9bfa::t_1ecc6f8f66ef2d 331-342,388-397,408-410,414-422,431-435,474-476,597-612,614-618,676-681,691
+  s_96bfbe12fb9bfa::t_be3824afcbb60e 15,34,48-49,64,400-407,411-413,423-430,436-473,477-489,593-594,682-683,692
+  s_96bfbe12fb9bfa::t_6cc8d0b6d1eb23 56,66-125,131-141,328-329,493,497-500,634-666
+  s_96bfbe12fb9bfa::t_683ce0697b8edf 129,573-577
+  s_96bfbe12fb9bfa::t_dc5f9627951fcc 282,286,330,343-387,398-399,585,668-674
+  s_96bfbe12fb9bfa::t_e86430f18cf451 179-182,201-210
+  s_96bfbe12fb9bfa::t_383d53a91a6419 146-148,153,218-221,241,262-274,276,287,290-292,294-295,303,306-307,310-312,320,494-496,572,578,580-583,586-592,667,675
+  s_96bfbe12fb9bfa::t_8c054eca5ef3dd 126-128,130,142-145,149-152,154-159,162-165,222-224,233-240,242-251,261,275,277-281,283-285,288-289,293,296-298,300-302,313-319,321-327
+  s_96bfbe12fb9bfa::t_15cc1c862369da 166-170,172-178,183-184,186-188,190,192-200,211,216-217,579
+  s_96bfbe12fb9bfa::t_4248541a2065fb 6,508,513-514
+  s_96bfbe12fb9bfa::t_926220b31ca94b 17-22,62,299,304-305,308-309,516-570,596
+  s_96bfbe12fb9bfa::t_6d9280dca7c9c1 1-5,7-14,16,23-33,35-47,50-55,57-61,63,65,490-492,501-507,571,584,595,613,619-633,684-690
+examples/openclaw/cases/sensitivity.py
+  s_96bfbe12fb9bfa::t_f396807f68988c 1-107,113-144,146-157
+  s_96bfbe12fb9bfa::t_b4d3c14cbfe2fa 108-112,145
+packages/cli/src/help.ts
+  s_96bfbe12fb9bfa::t_144cbf65a7f786 11
+  s_96bfbe12fb9bfa::t_d60096e6d80a3f 1-2,19,68
+  s_96bfbe12fb9bfa::t_cb120a79d101ee 5-6,9-10,12-13,21,69-80,82-84,87-90,110-111
+  s_96bfbe12fb9bfa::t_3a46f151d0d738 64-66
+  s_96bfbe12fb9bfa::t_bc7bcf6749e90d 24,91-96,104
+  s_96bfbe12fb9bfa::t_e30f06f4fe0162 8,109
+  s_96bfbe12fb9bfa::t_65a74218a23406 86
+  s_96bfbe12fb9bfa::t_1f353eb0536f61 81,85
+  s_96bfbe12fb9bfa::t_84a0837f52dca6 63,67,105
+  s_96bfbe12fb9bfa::t_942a5af0617723 3-4,7,20,26,28-54,106-107,113,115-128
+  s_96bfbe12fb9bfa::t_cc2587299927c9 25
+  s_96bfbe12fb9bfa::t_33be2433e6aac7 100-101
+  s_96bfbe12fb9bfa::t_e180341d4234e6 114
+  s_96bfbe12fb9bfa::t_3fee060bcaa5c9 17-18,22-23,27
+  s_96bfbe12fb9bfa::t_9bb240c86fbbeb 56-62,108
+  s_96bfbe12fb9bfa::t_168c35056a8a6b 112
+  s_96bfbe12fb9bfa::t_7b3e9687621913 14
+  s_96bfbe12fb9bfa::t_f169c19c68ac09 15-16,55,97-99,102-103
+docs/experiments/openclaw/replay.mjs
+  s_96bfbe12fb9bfa::t_ecac240a129231 1-12,14-37,40-46,49-54,56-81,84,90-91,97,101,105,109,113-115
+  s_96bfbe12fb9bfa::t_ecb7763749b1d8 13,38-39,47-48,55,82-83,85-89,92-96,98-100,102-104,106-108,110-112
+packages/runner/src/checks.ts
+  s_96bfbe12fb9bfa::t_7d41e8b8420844 36,59,65-73,76-77,86-92,94-104,106-112,114-122,162-166,168-192,194-206
+  s_96bfbe12fb9bfa::t_4bb1721e1eb851 1-7,31-35,37-58,60-64,74-75,78-85,93,105,113,123-125,161,167,193,207-210
+  s_96bfbe12fb9bfa::t_25001565030362 128-131,139-151,153-157
+  s_96bfbe12fb9bfa::t_2596d65d4e4dff 8-30
+  s_96bfbe12fb9bfa::t_bc7bcf6749e90d 126-127,132-138,152,158-160
+examples/openclaw/cases/test_conflicts_audit.py
+  s_96bfbe12fb9bfa::t_60310bda030c81 1-126
+examples/openclaw/data/dev/dev-02.json
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+packages/cli/.gitignore
+  s_96bfbe12fb9bfa::t_33e7648b024f06 1
+examples/pi-ci/adapter.test.mjs
+  s_96bfbe12fb9bfa::t_724549bc6d5c2a 23,66,71,96,119,122-133
+  s_96bfbe12fb9bfa::t_70f6652819b062 1-22,24-65,67-70,72-95,97-118,120-121
+docs/experiments/openclaw.md
+  s_96bfbe12fb9bfa::t_5974f3983e0e01 1-4,7-68
+  s_96bfbe12fb9bfa::t_8618fd9ca49053 5-6
+packages/runner/src/sandbox.ts
+  s_96bfbe12fb9bfa::t_c41e5e3afa0a5f 15-16,74-75
+  s_96bfbe12fb9bfa::t_04ab58463209de 1-14,17-41,43-45,68-73,76-77,79-96,104,116-173,183-184,190-194
+  s_96bfbe12fb9bfa::t_5ac8786d3c9c14 174-182
+  s_96bfbe12fb9bfa::t_062469a63f1cdf 78
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 42,46-67,97-103,105,185-189
+  s_96bfbe12fb9bfa::t_dd98aee5b39b5a 106-115
+examples/openclaw/calendar.py
+  s_96bfbe12fb9bfa::t_03f0a07299d856 1-247
+packages/cli/src/framework-template.ts
+  s_96bfbe12fb9bfa::t_4dd92d0e6248b0 189-195
+  s_96bfbe12fb9bfa::t_f98756cdcb2b72 150-160,211
+  s_96bfbe12fb9bfa::t_293dd02e181e61 314-315
+  s_96bfbe12fb9bfa::t_543a7543ecb08a 63,69,133-134,249,320
+  s_96bfbe12fb9bfa::t_f6b1a33de96331 1-59
+  s_96bfbe12fb9bfa::t_e21d968f552946 60-62,64-68,70-132,135-149,161-188,196-210,212-248,250-313,319,321-341
+  s_96bfbe12fb9bfa::t_6554ba5baa3031 316-318
+examples/pi-ci/dev.mjs
+  s_96bfbe12fb9bfa::t_49358747c8b1fa 1,4,6-8,10-26,29-38,40-50,52-66,68-75,77-85,87-108,110-133,135
+  s_96bfbe12fb9bfa::t_3496db265ecc62 134
+  s_96bfbe12fb9bfa::t_dc18fa4ae4f7b9 2-3,5,9,27-28,39,51,67,76,86,109
+examples/aider-locks/config.mjs
+  s_96bfbe12fb9bfa::t_cea1d16a466d1c 1-53
+examples/pi-ci/blind.mjs
+  s_96bfbe12fb9bfa::t_7db2ff4dad2996 11-12
+  s_96bfbe12fb9bfa::t_59e049a4c61845 9-10
+  s_96bfbe12fb9bfa::t_0da822b4b027e5 1-8,13-24
+packages/runner/src/run.ts
+  s_96bfbe12fb9bfa::t_de19cf28e61cf2 77,190,341
+  s_96bfbe12fb9bfa::t_3a46f151d0d738 159-162,164-166
+  s_96bfbe12fb9bfa::t_07135cfa62dad4 387-391,405-407
+  s_96bfbe12fb9bfa::t_da8dfcddf1a246 3,325,378-379,383-385
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 106-114,163,175,196,249-260,274,321,330-331,397,401-404,408-413,430,478,684,688
+  s_96bfbe12fb9bfa::t_0d98859e9629b6 146-154,483-485,487,490,504-514,566-569
+  s_96bfbe12fb9bfa::t_33be2433e6aac7 24,67-68,78-80,97,99,248,342-344,416,442,444,447,449,452,460,486,488-489,503,515-523,565,570-602,607,611-619,626,659,669,682
+  s_96bfbe12fb9bfa::t_6bb63c89f67c19 1,45-48,245-247,333,351-352,354,398-400
+  s_96bfbe12fb9bfa::t_5c7f09ec78508b 38,376
+  s_96bfbe12fb9bfa::t_1a6b2fc8d208ee 64,176-181
+  s_96bfbe12fb9bfa::t_27e2a4ff6e2620 353,380
+  s_96bfbe12fb9bfa::t_af77a0d4a16c9d 87-96,98,304,435,439
+  s_96bfbe12fb9bfa::t_dd98aee5b39b5a 102-105,126-134,156-157,280-288,377,533-538,553-558
+  s_96bfbe12fb9bfa::t_78ec2f19188aea 495,603-604,606,608-610,620-625,650-651,657
+  s_96bfbe12fb9bfa::t_979ea3a4ca5485 55,145,197-201,418-429,500-502,539-542
+  s_96bfbe12fb9bfa::t_81c4d17b86c7ec 115-118,184,205-241,262-270,499,543
+  s_96bfbe12fb9bfa::t_af4a7e81d61e5d 2,4-23,25-37,39-44,49-54,56-63,65-66,69-76,81-86,100-101,119-125,135-144,155,158,167-174,182-183,185-189,191-195,202-204,242-244,261,271-273,275-279,289-303,305-320,322-324,326-329,332,334-340,345-350,355-375,381-382,386,392-396,414-415,417,431-434,436-438,440-441,443,445-446,448,450-451,453-459,461-477,479-482,491-494,496-498,524-532,544-552,559-564,605,627-649,652-656,658,660-668,670-681,683,685-687,689
+docs/experiments/openclaw/README.md
+  s_96bfbe12fb9bfa::t_ecb7763749b1d8 3,11,32,34,54
+  s_96bfbe12fb9bfa::t_1d01245c1aba79 1-2,4-10,12-31,33,35-53,55-57
+examples/openclaw/data/dev/dev-08.txt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1-5
+examples/pi-ci/reliability-audit.test.mjs
+  s_96bfbe12fb9bfa::t_8e1a76728cca8f 289,294-298,323-328,333-335,342-346,353-370,381,386,393-417,436-443,448-454,459-466,471-473,480-490
+  s_96bfbe12fb9bfa::t_1ecc6f8f66ef2d 329-332,336-340,347-352,371-380,382-385,387-392,444-447,455-458,467-470,474-479
+  s_96bfbe12fb9bfa::t_312fd52e7cb6dd 3-9,19-22,26-30,70-76,90-97,100-106,111-113,115-123,130-131,134-143,155-166,170-173,178-189,205-208,261-266,270-275,280-285,316-322,572-581,609-620,636-640,652-658,668-670,677-687,691-702
+  s_96bfbe12fb9bfa::t_91f393f8735d22 491-502,507-510,512-553,560-565
+  s_96bfbe12fb9bfa::t_e86430f18cf451 124-129,503-506,554-559
+  s_96bfbe12fb9bfa::t_ebeb87a545531f 1-2,10-18,23-25,31-33,48-69,77-87,98-99,107-110,114,132-133,144-148,153-154,167-169,174-177,190-204,209-217,221-260,267-269,276-279,286-288,290-293,299-315,341,566
+  s_96bfbe12fb9bfa::t_2ca5671ecc0545 511
+  s_96bfbe12fb9bfa::t_171abfb6e6f2dc 34-47,88-89,149-152,218-220
+  s_96bfbe12fb9bfa::t_814709ad9e248d 567-571,582-608,621-635,641-651,659-667,671-676,688-690,703-705
+  s_96bfbe12fb9bfa::t_900a68dd382109 418-435
+packages/cli/src/cases.ts
+  s_96bfbe12fb9bfa::t_ecae4589a88d1f 90-94
+  s_96bfbe12fb9bfa::t_eb794700b25dc1 30,261,309,356,414,432
+  s_96bfbe12fb9bfa::t_d0008758daf91d 31-39,299-308,311-315,383-385,387-390,393-402
+  s_96bfbe12fb9bfa::t_b95a7bd59515a9 12,325
+  s_96bfbe12fb9bfa::t_9e4057e3796793 1-10,13-17,22-29,43-45,47-52,57-61,66,69-78,84-89,95,107-113,117-118,121,126-132,136-137,145,149,157-163,167,174-180,183-190,197,202-203,222-223,237,252-254,275,290,326,330-331,335-337,341-342,353-355,368,370,372,382,403,424,433-434,436-437
+  s_96bfbe12fb9bfa::t_b2484722e0e808 18-21,40-42,46,53-56,62-65,67-68,79-83,96-106,114-116,119-120,122-125,133-135,138-139,142,148,150-156,164-166,168-173,181-182,191-196,198-201,204-221,224-236,238-251,255-260,262-274,276-289,291-298,310,316-324,327-329,332-334,338-340,343,345-348,350-352,357-367,369,371,374-381,386,391,404-413,415-423,425-431,435
+  s_96bfbe12fb9bfa::t_5b3d6f4e78b354 11,140-141,143-144,146-147,373
+  s_96bfbe12fb9bfa::t_3ed53f304f2c8e 344,349,392
+tests/experiments/report-promotion.test.ts
+  s_96bfbe12fb9bfa::t_0914609bf04d95 61-75
+  s_96bfbe12fb9bfa::t_095124a91d63ec 1-60
+examples/openclaw/data/dev.receipt
+  s_96bfbe12fb9bfa::t_b47f40b41b5413 1
+examples/aider-locks/EDITING.md
+  s_96bfbe12fb9bfa::t_4154709ac78371 3-4
+  s_96bfbe12fb9bfa::t_00c3f29df2f330 1-2,5-76
+examples/pi-ci/probe.mts
+  s_96bfbe12fb9bfa::t_28792e7ca07076 1-12,17-26,28-53,55-88,130-134,137-141,143-149
+  s_96bfbe12fb9bfa::t_5c984698d30702 13,27,54,89-95,107-117,125,129,135
+  s_96bfbe12fb9bfa::t_bb88adfa72c9e9 14-15,96-106,118-124,126-128
+  s_96bfbe12fb9bfa::t_05330fc39571e9 16,142
+  s_96bfbe12fb9bfa::t_3dc26256916398 136
+tests/experiments/verifier.test.ts
+  s_96bfbe12fb9bfa::t_07135cfa62dad4 1-49
+tests/experiments/history-report.test.ts
+  s_96bfbe12fb9bfa::t_86ce7b4e9469cd 1-134
+examples/aider-locks/edit-policy.py
+  s_96bfbe12fb9bfa::t_23ac94aeb853e3 1-7
+packages/runner/src/bundle.ts
+  s_96bfbe12fb9bfa::t_5bd6811c26cec9 17-18,40-44
+  s_96bfbe12fb9bfa::t_8d274c27b8550a 13,33,36,59-62
+  s_96bfbe12fb9bfa::t_05330fc39571e9 2,19
+  s_96bfbe12fb9bfa::t_6bb63c89f67c19 1,45-47
+  s_96bfbe12fb9bfa::t_dc93de837ac6b2 3-12,14-16,20-32,34-35,37-39,48-58,63-65
+packages/cli/package.json
+  s_96bfbe12fb9bfa::t_f26bb60aa89211 3
+  s_96bfbe12fb9bfa::t_33e7648b024f06 1-2,4-17
+examples/openclaw/conflicts.test.mjs
+  s_96bfbe12fb9bfa::t_728e821d96eedb 1-96
+packages/contracts/src/experiment.ts
+  s_96bfbe12fb9bfa::t_5c610c64d6f6bc 128
+  s_96bfbe12fb9bfa::t_81c4d17b86c7ec 149-151
+  s_96bfbe12fb9bfa::t_8fe1cdbd781d0a 187-195
+  s_96bfbe12fb9bfa::t_de19cf28e61cf2 26,111,142,217-224
+  s_96bfbe12fb9bfa::t_6c827961c8dc76 87-101,112,234,239
+  s_96bfbe12fb9bfa::t_5c7f09ec78508b 46-54,113-114
+  s_96bfbe12fb9bfa::t_dc283b50476a60 1-25,27-45,55-86,102-110,115-127,129-141,143-148,152-169,181,183-184,210,216,225
+  s_96bfbe12fb9bfa::t_3d9cbeaba9814c 170-180,182,185-186,196-209,211-215,226-233,235-238,240
+docs/experiments/protocol.md
+  s_96bfbe12fb9bfa::t_dc7428f4f8c7dd 1-7
+examples/aider-locks/edit-adapter.mjs
+  s_96bfbe12fb9bfa::t_f81566cd7be1e7 1-381
+examples/aider-locks/retry-adapter.test.mjs
+  s_96bfbe12fb9bfa::t_206db28b782685 1-33
+examples/aider-locks/retry-sources.json
+  s_96bfbe12fb9bfa::t_47f866b0a271f0 1-86
+examples/openclaw/cases/task.txt
+  s_96bfbe12fb9bfa::t_b1f261a7d6e6b6 1
+examples/openclaw/config.mjs
+  s_96bfbe12fb9bfa::t_aad594e3d3c89b 1-47
+examples/openclaw/runtime/package-lock.json
+  s_96bfbe12fb9bfa::t_64ff232197a588 1-7467
+examples/pi-ci/candidate/package.json
+  s_96bfbe12fb9bfa::t_37dcabd9773606 1-7
+packages/cli/src/assets.ts
+  s_96bfbe12fb9bfa::t_5b748444f1bed2 1-4
+packages/runner/src/index.ts
+  s_96bfbe12fb9bfa::t_8de7bb0c99ba84 1-2
+pnpm-lock.yaml
+  s_96bfbe12fb9bfa::t_f159cdf8d8a25a 323-328
+tests/experiments/diagnose.test.ts
+  s_96bfbe12fb9bfa::t_243a0ba24743d9 1-38
+tests/experiments/openclaw-custom.test.ts
+  s_96bfbe12fb9bfa::t_9b4e813a5b97fe 1-331
+examples/pi-ci/candidate/index.ts
+  s_96bfbe12fb9bfa::t_c9fff162e4a545 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d0f8bd2c4f6c000678b9578f1514ab3eed343ba",
+  "prompts": {},
+  "sessions": {
+    "s_3706663e8596ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29013-f3bf-7d23-b811-3439515ff316",
+        "model": "unknown"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    },
+    "s_96bfbe12fb9bfa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aed-236b-7d63-a79e-f578b2ec3611",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
