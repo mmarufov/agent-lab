@@ -41,6 +41,15 @@ jobs:
           node-version: 24.24.0
       - name: Replay the published calendar comparison without dependencies
         run: node docs/experiments/openclaw/replay.mjs
+      - name: Build the CLI from a clean checkout with npm only
+        run: |
+          mkdir "$RUNNER_TEMP/standalone"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/standalone"
+          cd "$RUNNER_TEMP/standalone"
+          npm ci --prefix packages/cli --ignore-scripts
+          npm run --prefix packages/cli build
+          node packages/cli/dist/agent-lab.mjs demo --out demo.html
+          test -s demo.html
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
@@ -75,6 +84,8 @@ jobs:
       - run: pnpm test
       - run: python3 -B -m unittest discover -s examples/aider-locks -p 'test_*.py'
       - run: pnpm test:cli
+      - name: Check that both builds ship the same executable
+        run: cmp packages/cli/dist/agent-lab.mjs "$RUNNER_TEMP/standalone/packages/cli/dist/agent-lab.mjs"
       - run: node --import tsx tests/experiments/report.browser.mts
       - run: pnpm build
 
@@ -90,10 +101,21 @@ jobs:
           node-version: 24.24.0
       - name: Replay the published calendar comparison without dependencies
         run: node docs/experiments/openclaw/replay.mjs
+      - name: Build the CLI from a clean checkout with npm only
+        run: |
+          mkdir "$RUNNER_TEMP/standalone"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/standalone"
+          cd "$RUNNER_TEMP/standalone"
+          npm ci --prefix packages/cli --ignore-scripts
+          npm run --prefix packages/cli build
+          node packages/cli/dist/agent-lab.mjs demo --out demo.html
+          test -s demo.html
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm test tests/experiments
       - run: pnpm test:cli
+      - name: Check that both builds ship the same executable
+        run: cmp packages/cli/dist/agent-lab.mjs "$RUNNER_TEMP/standalone/packages/cli/dist/agent-lab.mjs"
       - name: Verify the installed SDKs with a loopback model double
         shell: bash
         run: |

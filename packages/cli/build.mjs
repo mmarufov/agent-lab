@@ -1,8 +1,5 @@
 import { build } from "esbuild";
 import { z } from "zod";
-import {
-  cliEnvelopeSchema, comparisonSchema, configSchema, runSchema, gradeSchema,
-} from "../contracts/src/experiment.ts";
 import { chmodSync, copyFileSync, cpSync, readFileSync, rmSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 
 const skill = "../../.agents/skills/agent-lab/SKILL.md";
@@ -17,6 +14,21 @@ for (const file of JSON.parse(readFileSync("src/effects.json", "utf8"))) {
   cpSync("../../examples/effects/" + file, "dist/effects/" + file);
 }
 for (const name of ["comparison.json", "SHA256SUMS"]) cpSync("demo/" + name, "dist/demo/" + name);
+// A CLI-only install has no dependencies at the workspace root. Compile the
+// shared schemas here so their Zod import resolves from the CLI package.
+await build({
+  entryPoints: ["../contracts/src/experiment.ts"],
+  platform: "node",
+  target: "node24",
+  format: "esm",
+  bundle: true,
+  packages: "external",
+  outfile: "dist/contracts.mjs",
+});
+const {
+  cliEnvelopeSchema, comparisonSchema, configSchema, runSchema, gradeSchema,
+} = await import("./dist/contracts.mjs");
+rmSync("dist/contracts.mjs");
 mkdirSync("dist/schema");
 const schemas = { config: configSchema, grade: gradeSchema, run: runSchema, comparison: comparisonSchema, envelope: cliEnvelopeSchema };
 for (const [name, schema] of Object.entries(schemas)) {
@@ -24,7 +36,7 @@ for (const [name, schema] of Object.entries(schemas)) {
   writeFileSync("dist/schema/" + name + ".json", JSON.stringify(json, null, 2) + "\n");
 }
 copyFileSync(skill, "dist/SKILL.md");
-copyFileSync("../../node_modules/zod/LICENSE", "dist/ZOD-LICENSE.txt");
+copyFileSync("node_modules/zod/LICENSE", "dist/ZOD-LICENSE.txt");
 const topics = JSON.parse(readFileSync("src/topics.json", "utf8"));
 const guide = topics
   .map(page => readFileSync("../../docs/experiments/" + page + ".md", "utf8")).join("\n");
@@ -47,6 +59,9 @@ await build({
   platform: "node",
   target: "node24",
   format: "esm",
+  // Use one copy of Zod for every workspace and stable paths under npm and pnpm.
+  alias: { zod: "./node_modules/zod" },
+  preserveSymlinks: true,
   define: { __AGENT_LAB_ASSETS__: JSON.stringify(embedded) },
   banner: { js: "#!/usr/bin/env node\n/*! Zod\n" + license + "*/" },
   outfile: "dist/agent-lab.mjs",

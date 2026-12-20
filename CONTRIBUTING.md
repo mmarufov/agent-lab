@@ -18,6 +18,11 @@ pnpm test tests/experiments/decision.test.ts tests/experiments/gate.test.ts
 The demo replays a recorded fixture. Look for `Verified 2/2 → 1/2` and the lost
 `return` case. These checks need no model, credentials, database or Docker.
 
+The [CLI-only quickstart](README.md#try-the-cli) uses npm in `packages/cli` so a
+first run can skip the web app. If you change CLI build dependencies, update
+both `pnpm-lock.yaml` and `packages/cli/package-lock.json`. CI compares the
+standalone executable from both builds byte for byte.
+
 ## Find the right code
 
 | Change | Start here |

@@ -8,7 +8,16 @@ From a checkout, run `pnpm install --frozen-lockfile` with pnpm 12.9.1. To use t
 
 ## Use a single file
 
-Run `pnpm build:cli` in the checkout. Copy the trusted `packages/cli/dist/agent-lab.mjs` executable to the target directory, then run `node ./agent-lab.mjs install`. The same file includes the demo, guide, skills and example files. It needs Node 24. There is no npm install or account step. Substitute `node ./agent-lab.mjs` for `agent-lab` in the examples below. After installation, the project copy is available as `node .agent-lab/bin/agent-lab.mjs`.
+For a CLI-only build in a fresh checkout, use Node 24 and npm at the repository root.
+
+```sh
+npm ci --prefix packages/cli --ignore-scripts
+npm run --prefix packages/cli build
+lab="$PWD/packages/cli/dist/agent-lab.mjs"
+node "$lab" --version
+```
+
+In a full pnpm workspace, use `pnpm build:cli` instead. Copy the trusted `packages/cli/dist/agent-lab.mjs` executable to the target directory, then run `node ./agent-lab.mjs install`. The same file includes the demo, guide, skills and example files. It needs Node 24. There is no npm install or account step. Substitute `node ./agent-lab.mjs` for `agent-lab` in the examples below. After installation, the project copy is available as `node .agent-lab/bin/agent-lab.mjs`.
 
 ## Start from the local package
 

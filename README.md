@@ -27,11 +27,11 @@ Expect **32 → 46 verified** across 24 requests run twice. [See why two attempt
 
 ### Try the CLI
 
-From the same checkout on macOS or Linux, build the standalone CLI and generate a report.
+From the same checkout on macOS or Linux, build just the CLI with Node.js 24 and npm. This skips the web app, database and model setup.
 
 ```sh
-npx --yes pnpm@12.9.1 install --frozen-lockfile
-npx --yes pnpm@12.9.1 build:cli
+npm ci --prefix packages/cli --ignore-scripts
+npm run --prefix packages/cli build
 lab="$PWD/packages/cli/dist/agent-lab.mjs"
 node "$lab" demo --out demo.html
 ```

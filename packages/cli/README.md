@@ -2,6 +2,19 @@
 
 Compare a proposed agent change with its baseline. See exactly which tasks improved, which regressed and which writes happened despite identical replies.
 
+## Build from a fresh checkout
+
+With Node.js 24 and npm, run these commands at the repository root.
+
+```sh
+npm ci --prefix packages/cli --ignore-scripts
+npm run --prefix packages/cli build
+lab="$PWD/packages/cli/dist/agent-lab.mjs"
+node "$lab" demo --out demo.html
+```
+
+The standalone file includes the guide, starter files and coding agent skills. Keep the absolute path in this shell and use `node "$lab"` for the `agent-lab` commands below. The full pnpm workspace builds the same file with `pnpm build:cli`.
+
 ## Local beta
 
 Use Node 24. With the trusted tarball installed, use `agent-lab` on PATH or `./node_modules/.bin/agent-lab`. With the portable file, substitute `node /absolute/path/to/agent-lab.mjs`. No account is required. Run `agent-lab install` in your project to add the Codex and Claude Code recipes and a project-local copy of the executable. Installation never executes your project.
