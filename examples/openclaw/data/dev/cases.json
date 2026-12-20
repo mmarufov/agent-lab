@@ -1,0 +1,58 @@
+[
+  {
+    "id": "dev-01",
+    "group": "dev-01",
+    "split": "dev",
+    "source": "dev-01.txt",
+    "labels": "dev-01.json"
+  },
+  {
+    "id": "dev-02",
+    "group": "dev-02",
+    "split": "dev",
+    "source": "dev-02.txt",
+    "labels": "dev-02.json"
+  },
+  {
+    "id": "dev-03",
+    "group": "dev-03",
+    "split": "dev",
+    "source": "dev-03.txt",
+    "labels": "dev-03.json"
+  },
+  {
+    "id": "dev-04",
+    "group": "dev-04",
+    "split": "dev",
+    "source": "dev-04.txt",
+    "labels": "dev-04.json"
+  },
+  {
+    "id": "dev-05",
+    "group": "dev-05",
+    "split": "dev",
+    "source": "dev-05.txt",
+    "labels": "dev-05.json"
+  },
+  {
+    "id": "dev-06",
+    "group": "dev-06",
+    "split": "dev",
+    "source": "dev-06.txt",
+    "labels": "dev-06.json"
+  },
+  {
+    "id": "dev-07",
+    "group": "dev-07",
+    "split": "dev",
+    "source": "dev-07.txt",
+    "labels": "dev-07.json"
+  },
+  {
+    "id": "dev-08",
+    "group": "dev-08",
+    "split": "dev",
+    "source": "dev-08.txt",
+    "labels": "dev-08.json"
+  }
+]

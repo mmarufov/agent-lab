@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "src/app/.well-known/workflow/**",
     "out/**",
     "build/**",
+    "packages/cli/dist/**",
     "next-env.d.ts",
   ]),
 ]);

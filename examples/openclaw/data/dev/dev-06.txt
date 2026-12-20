@@ -1,0 +1,5 @@
+L0001 {"request":"Move only the 9 am coaching session on November 3, 2027 to 11 am that day. The one after lunch stays.","timezone":"Australia/Sydney"}
+L0002 {"id":"e251c","title":"New staff welcome","start":"2027-11-03T04:15:00Z","end":"2027-11-03T04:45:00Z"}
+L0003 {"id":"e4bc6","title":"Coaching session","start":"2027-11-03T02:30:00Z","end":"2027-11-03T03:15:00Z"}
+L0004 {"id":"e8cd3","title":"Coaching session","start":"2027-11-02T22:00:00Z","end":"2027-11-02T22:45:00Z"}
+L0005 {"id":"eb31f","title":"Board check-in","start":"2027-11-02T23:30:00Z","end":"2027-11-03T00:00:00Z"}

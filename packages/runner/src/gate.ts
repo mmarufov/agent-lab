@@ -1,0 +1,212 @@
+import type { Comparison } from "../../contracts/src/experiment";
+import { checkSummary } from "./checks";
+import { decide } from "./decision";
+import { unscored } from "./diagnose";
+
+export function requiredChecks(names: string[]) {
+  const required = [...new Set(names)];
+  if (required.some((n) => !n.trim() || n.length > 256) || required.length > 64)
+    throw Error("Require up to 64 nonempty check names of at most 256 characters each.");
+  return required;
+}
+
+// All callers first load and reconcile the comparison from runs or a sealed
+// bundle. This is an absolute correctness check, independent of relative gain.
+export function correctness(c: Comparison, names: string[] = []) {
+  const required = requiredChecks(names);
+  const rows = c.pairs.map(({ caseId, trial, base, candidate }) => {
+    const common = { caseId, trial };
+    if (
+      !base ||
+      !candidate ||
+      !base.grade ||
+      !candidate.grade ||
+      base.status !== "complete" ||
+      candidate.status !== "complete" ||
+      unscored(base) ||
+      unscored(candidate)
+    )
+      return { ...common, status: "unknown", reasons: ["Incomplete or unscored pair"] };
+    const missing = required.filter(
+      (n) => ![base.grade, candidate.grade].every((g) => g?.checks.some((k) => k.name === n)),
+    );
+    const failed = required.filter((n) => candidate.grade!.checks.some((k) => k.name === n && !k.pass));
+    const reasons = [
+      ...(!candidate.verified ? [base.verified ? "Lost verified result" : "Still unverified"] : []),
+      ...(!candidate.grade.format ? ["Invalid format"] : []),
+      ...(candidate.grade.unsupported ? ["Unsupported result"] : []),
+      ...failed.map((n) => "Failed " + JSON.stringify(n)),
+      ...missing.map((n) => "Unmatched " + JSON.stringify(n)),
+    ];
+    return { ...common, status: missing.length ? "unknown" : reasons.length ? "fail" : "pass", reasons };
+  });
+  const passed = rows.filter((r) => r.status === "pass").length;
+  const failed = rows.filter((r) => r.status === "fail").length;
+  const unknown = c.expected - passed - failed;
+  const status =
+    unknown || !c.expected || c.base.manifest.measurement === "fixture"
+      ? "unknown"
+      : failed
+        ? "fail"
+        : "pass";
+  return { status, expected: c.expected, passed, failed, unknown, required, rows };
+}
+
+export function qualityLine(q: ReturnType<typeof correctness>) {
+  return (
+    "Candidate tests • " +
+    q.status.toUpperCase() +
+    " • " +
+    q.passed +
+    "/" +
+    q.expected +
+    " passed • " +
+    q.failed +
+    " failed" +
+    (q.unknown ? " • " + q.unknown + " unknown" : "")
+  );
+}
+
+export function gate(c: Comparison, options: { require?: string[]; release?: boolean } = {}) {
+  const decision = decide(c);
+  const quality = correctness(c, options.require);
+  const mode = options.release ? "release" : "tests";
+  const selection = decision.action;
+  const status =
+    quality.status !== "pass" || !options.release
+      ? quality.status
+      : selection === "promote"
+        ? "pass"
+        : selection === "reject"
+          ? "fail"
+          : "unknown";
+  const checks = checkSummary(c);
+  const lost: { caseId: string; trial: number }[] = [],
+    fixed: typeof lost = [];
+  let scored = 0;
+  for (const { caseId, trial, base, candidate } of c.pairs) {
+    if (
+      base?.status !== "complete" ||
+      candidate?.status !== "complete" ||
+      unscored(base) ||
+      unscored(candidate)
+    )
+      continue;
+    scored++;
+    if (base.verified && !candidate.verified) lost.push({ caseId, trial });
+    if (!base.verified && candidate.verified) fixed.push({ caseId, trial });
+  }
+  const delta = {
+    baseHash: c.base.manifest.sourceHash,
+    candidateHash: c.candidate.manifest.sourceHash,
+    baseVerified: c.totals.base.verified,
+    candidateVerified: c.totals.candidate.verified,
+    scored,
+    lost,
+    fixed,
+    sameReplyDifferentEffects: checks.sameReplyDifferentEffects.map((i) => checks.trials[i]),
+  };
+  const result = {
+    comparison: c.id,
+    delta,
+    mode,
+    status,
+    selection,
+    selectionReasons: decision.reasons,
+    base: decision.evidence.base,
+    candidate: decision.evidence.candidate,
+    split: decision.evidence.split,
+    measurement: decision.evidence.measurement,
+    quality,
+  };
+  const text = [
+    status.toUpperCase() + " • " + mode + " • " + c.id,
+    "Verified " +
+      delta.baseVerified +
+      " → " +
+      delta.candidateVerified +
+      " of " +
+      c.expected +
+      " • " +
+      lost.length +
+      " lost • " +
+      fixed.length +
+      " fixed",
+    ...(delta.sameReplyDifferentEffects.length
+      ? ["Same reply, different effects • " + delta.sameReplyDifferentEffects.length + " trials"]
+      : []),
+    "Candidate checks • " +
+      quality.passed +
+      "/" +
+      quality.expected +
+      " passed • " +
+      quality.failed +
+      " failed • " +
+      quality.unknown +
+      " unknown",
+    "Local baseline assessment • " + selection + " • " + result.split + " • " + result.measurement,
+    ...(c.base.manifest.measurement === "fixture" ? ["Synthetic fixture. No passing gate."] : []),
+    ...(options.release && selection !== "promote" ? decision.reasons : []),
+    ...quality.rows
+      .filter((row) => row.status !== "pass")
+      .slice(0, 8)
+      .map((row) => row.caseId + " #" + row.trial + " • " + row.reasons.join(", ")),
+    ...(quality.failed + quality.unknown > 8 ? ["Use --json for every trial."] : []),
+    options.release
+      ? "Release checks require passing tests and promotion eligibility. Nothing was deployed."
+      : "Functional tests only. Add --release to also require promotion eligibility.",
+  ].join("\n");
+  return { result, text, exitCode: status === "unknown" ? 2 : status === "fail" ? 1 : 0 };
+}
+
+// Never export source, answers, tool output, or free-form grader details to CI.
+export function junit(g: ReturnType<typeof gate>["result"]) {
+  const xml = (s: string) =>
+    s
+      .replace(/[^\x20-\x7e\u00a0-\ud7ff\ue000-\ufffd]/gu, "\ufffd")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&apos;");
+  const tests = g.quality.rows.map((r) => ({
+    name: r.caseId + " #" + r.trial,
+    status: r.status,
+    message: r.reasons.join(", "),
+  }));
+  if (g.measurement === "fixture")
+    tests.push({ name: "Measured workload", status: "unknown", message: "Synthetic fixture" });
+  if (g.mode === "release")
+    tests.push({
+      name: "Promotion eligibility",
+      status: g.selection === "promote" ? "pass" : g.selection === "reject" ? "fail" : "unknown",
+      message: g.selection,
+    });
+  const failures = tests.filter((t) => t.status === "fail").length,
+    errors = tests.filter((t) => t.status === "unknown").length;
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<testsuite name="Agent Lab ' +
+      xml(g.comparison) +
+      '" tests="' +
+      tests.length +
+      '" failures="' +
+      failures +
+      '" errors="' +
+      errors +
+      '">',
+    ...tests.map(
+      (t) =>
+        '<testcase classname="agentlab.' +
+        xml(g.split) +
+        '" name="' +
+        xml(t.name) +
+        '">' +
+        (t.status === "pass"
+          ? ""
+          : "<" + (t.status === "fail" ? "failure" : "error") + ' message="' + xml(t.message) + '"/>') +
+        "</testcase>",
+    ),
+    "</testsuite>\n",
+  ].join("\n");
+}

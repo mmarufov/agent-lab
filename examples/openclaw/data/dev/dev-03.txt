@@ -1,0 +1,5 @@
+L0001 {"request":"Can you move the sponsor briefing on March 24, 2027 to 1:30 pm New York time? The sponsor is on the East Coast.","timezone":"America/Los_Angeles"}
+L0002 {"id":"e0cf2","title":"Sponsor briefing","start":"2027-03-24T20:00:00Z","end":"2027-03-24T21:00:00Z"}
+L0003 {"id":"e2b64","title":"Sponsor coffee","start":"2027-03-24T16:00:00Z","end":"2027-03-24T16:30:00Z"}
+L0004 {"id":"e3f9d","title":"School pickup","start":"2027-03-24T22:45:00Z","end":"2027-03-24T23:15:00Z"}
+L0005 {"id":"e9e6c","title":"Budget sync","start":"2027-03-24T17:00:00Z","end":"2027-03-24T17:30:00Z"}

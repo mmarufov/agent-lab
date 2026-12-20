@@ -1,0 +1,5 @@
+L0001 {"request":"On August 19, 2027, move the support handover to the earliest of these starts that fits the whole meeting: 2 pm, 2:30 pm or 3 pm.","timezone":"Asia/Kolkata"}
+L0002 {"id":"e36c5","title":"Support handover","start":"2027-08-19T11:30:00Z","end":"2027-08-19T12:00:00Z"}
+L0003 {"id":"ea064","title":"Travel expenses","start":"2027-08-19T10:00:00Z","end":"2027-08-19T10:30:00Z"}
+L0004 {"id":"eb0fe","title":"Inbox cleanup","start":"2027-08-19T03:30:00Z","end":"2027-08-19T04:00:00Z"}
+L0005 {"id":"eb552","title":"Daily review","start":"2027-08-19T08:45:00Z","end":"2027-08-19T09:00:00Z"}

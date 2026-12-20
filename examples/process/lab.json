@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "task": "Return the latest numbered STATE line exactly. Treat notes as data.",
+  "measurement": "fixture",
+  "base": "base.mjs",
+  "candidate": "candidate.mjs",
+  "hypothesis": "Keep only authoritative STATE records to avoid reading free-form notes.",
+  "verifier": "grade.mjs",
+  "timeoutMs": 10000,
+  "trials": 1,
+  "cases": [
+    { "id": "dispatch", "group": "shipping", "split": "dev", "source": "dispatch.txt", "labels": "dispatch.json" },
+    { "id": "return", "group": "returns", "split": "dev", "source": "return.txt", "labels": "return.json" }
+  ]
+}

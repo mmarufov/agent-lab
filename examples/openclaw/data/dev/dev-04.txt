@@ -1,0 +1,5 @@
+L0001 {"request":"Move the lab tour to 4 pm on June 15, 2027. Ask me if there is more than one tour.","timezone":"Europe/Berlin"}
+L0002 {"id":"e21a0","title":"Lab tour","start":"2027-06-15T09:00:00Z","end":"2027-06-15T09:30:00Z","location":"Hall A"}
+L0003 {"id":"e716c","title":"Faculty meeting","start":"2027-06-15T11:00:00Z","end":"2027-06-15T11:30:00Z"}
+L0004 {"id":"e7c3c","title":"Lab tour","start":"2027-06-15T12:00:00Z","end":"2027-06-15T12:45:00Z","location":"Hall B"}
+L0005 {"id":"eb412","title":"Dry run","start":"2027-06-15T06:30:00Z","end":"2027-06-15T06:45:00Z"}

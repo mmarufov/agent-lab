@@ -1,0 +1,18 @@
+# Agent Lab CLI
+
+Compare a proposed agent change with its baseline. See exactly which tasks improved, which regressed and which writes happened despite identical replies.
+
+## Local beta
+
+Use Node 24. With the trusted tarball installed, use `agent-lab` on PATH or `./node_modules/.bin/agent-lab`. With the portable file, substitute `node /absolute/path/to/agent-lab.mjs`. No account is required. Run `agent-lab install` in your project to add the Codex and Claude Code recipes and a project-local copy of the executable. Installation never executes your project.
+
+```sh
+agent-lab guide beta
+agent-lab init --effects outbox
+cd outbox
+agent-lab iterate --out review.html --bundle evidence
+```
+
+Expect rejection and exit 1. Open `review.html` and inspect the two duplicate writes. Use `agent-lab gate evidence --require journal --junit checks.xml` for CI. A bundle can verify correctly while the candidate fails its checks. The SQLite starter needs a macOS sandbox or Docker on Linux. No model is involved.
+
+Use `agent-lab guide --help` for short offline sections. Start with `guide cases` to import examples, `guide frameworks` for JavaScript SDKs with local Ollama or `guide openclaw` for isolated calendar servers. Only run reviewed host adapters and verifiers. Keep reports and evidence private until you have checked their contents.

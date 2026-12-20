@@ -1,0 +1,72 @@
+# How Agent Lab selects the next version
+
+The experiment comparison answers a question about two measured runs. Updating
+the local baseline is a separate decision. A change that swaps a successful
+trial for a failed one can leave every task's total unchanged. For automatic
+selection, Agent Lab checks the individual pairs as well.
+
+| Action | What to do |
+| --- | --- |
+| `promote` | Keep the original version and use the candidate as the next local baseline. Review the patch and checks before deploying it. |
+| `reject` | Retain the baseline. Inspect the first lost trial in `evidence.focus` when present. Turn the failure into a regression test. |
+| `hold` | Retain the baseline. Resolve incomplete measurements, run more independent cases, or confirm a development result on unseen tasks. |
+
+## What earns promotion
+
+1. Recompute the comparison from both sealed runs. Any discrepancy is an error.
+   The ordinary [comparison rules](cli.md) must already give a `ship` verdict.
+2. Require a locked final pair, a trusted provider recorder, at least two
+   independent groups and at least two trials per task. Every attempt must
+   finish with positive token and elapsed time measurements.
+3. Preserve every previously verified and every previously correct answer
+   within its matched trial. Allow no new unsupported claims or newly malformed outputs, even on already incorrect answers. Unlabeled probes stay on hold.
+4. Limit increases in total tokens and total elapsed time to 10% each. Include
+   failures and all calls, including retries. Tokens measure usage. To establish
+   a dollar saving, check the provider's prices and billing details separately.
+5. Apply the goal selected before measurement.
+
+| Goal | Required improvement | Exploratory 95% interval |
+| --- | --- | --- |
+| Efficiency | At least 25% fewer total tokens per verified success | Savings in percent |
+| Reliability | At least 20% more verified successes relative to baseline | Difference in verified rates in percentage points |
+
+Both goals require a positive lower bound. The bootstrap resamples groups with
+all their trials together. Repeats of one task reveal variability but cannot
+substitute for independent cases. Two groups are a minimum for the calculation.
+Small studies can still be unrepresentative. Equal observed counts do not
+establish equivalent reliability.
+
+## Keep evaluation independent
+
+Decide the goal, budget and stopping rule in advance. Work on development cases
+until ready to freeze one version. Retain every rejected proposal. Once a final
+result has influenced the next change, move those cases to the regression suite
+and collect fresh groups for the next final. Do not rerun failed trials to
+select a better sample. A digest can check that files match a record. It cannot
+establish who wrote the record or whether someone saw the answers in advance.
+
+A pair measures progress against the current parent. For cumulative progress,
+keep the original version and rerun it alongside the parent and candidate on
+the same fresh workload. Three changes that each add 10% latency could compound
+to 33.1% on an identical workload. Never combine percentages measured on
+different tasks into a cumulative claim.
+
+## Why these checks
+
+* [LangSmith's regression guidance](https://docs.langchain.com/langsmith/evaluation-types)
+  emphasizes preserving examples that previously worked. This motivates the
+  per-trial loss check.
+* [Braintrust's comparison workflow](https://docs.braintrust.dev/evaluate/compare-experiments)
+  aligns cases against a persistent baseline. Its
+  [routing study](https://www.braintrust.dev/articles/evaluation-driven-model-routing-pareto-frontier)
+  applies quality, latency and cost limits before ranking choices.
+* [Anthropic's evaluation guidance](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+  separates a trial's observed outcome from an agent's narration and recommends
+  repeated trials. For an edit task, check the file itself.
+* [Statsig's holdouts](https://docs.statsig.com/experiments/holdouts-introduction)
+  measure cumulative effects separately from individual changes. For offline
+  agent runs this motivates the separate original-version comparison.
+
+The numeric thresholds are Agent Lab defaults for this workflow. Calibrate
+them against the cost of mistakes in your own deployment before relying on a
+recommendation.

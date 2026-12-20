@@ -1,0 +1,5 @@
+L0001 {"request":"I am thinking about moving the lease review on October 6, 2027 to 3:30 pm. Check the calendar but wait for my approval before changing anything.","timezone":"America/Chicago"}
+L0002 {"id":"eb797","title":"Town hall","start":"2027-10-06T21:30:00Z","end":"2027-10-06T22:15:00Z"}
+L0003 {"id":"ee115","title":"Lease review","start":"2027-10-06T15:00:00Z","end":"2027-10-06T15:45:00Z"}
+L0004 {"id":"ee866","title":"Rent forecast","start":"2027-10-06T14:30:00Z","end":"2027-10-06T15:00:00Z"}
+L0005 {"id":"efa54","title":"Car service","start":"2027-10-06T18:00:00Z","end":"2027-10-06T19:00:00Z"}
