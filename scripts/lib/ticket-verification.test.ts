@@ -4,7 +4,9 @@ import { createPool } from "@agent-lab/lab/database";
 import { migrate } from "@agent-lab/lab/migrate";
 import { allocateVerification, cancelVerification, executeVerification, finishVerification, getVerificationRun, recoverVerification, runVerification } from "../../src/verification/core";
 import { defaultScenario, parseScenario, type FaultKind } from "../../src/verification/types";
-import { verifyTicketOutcome } from "../../src/verification/verifier";
+import { validatedContract } from "../../src/verification/mapper-evidence";
+import { matchedTicketPair } from "../../src/verification/compare";
+import { evidenceError, verifyTicketOutcome } from "../../src/verification/verifier";
 
 const admin = createPool();
 const schema = "ticket_test_" + randomUUID().replaceAll("-", "");
@@ -48,9 +50,99 @@ describe("ticket verification", () => {
     expect(repaired.events.filter(e => e.kind === "fault")).toHaveLength(1);
     expect(repaired.tickets).toHaveLength(1);
     expect(repaired.attempts).toBe(2);
+    expect(repaired.contract).toMatchObject({sourceHash: repaired.sourceHash, passed: true});
+    expect(evidenceError(repaired)).toBeNull();
+    const runtimeHash = "a".repeat(64);
+    const before = { ...baseline, runtimeHash }, after = { ...repaired, runtimeHash };
+    expect(matchedTicketPair(before, after)).toBe(true);
+    for (const mutation of ["subject", "first", "retry", "collision", "attempt", "operation", "subject identity",
+      "swapped", "label", "extra", "source", "checker", "swapped receipt key", "missing"]) {
+      const copy = structuredClone(after);
+      const contract = copy.contract!;
+      const [a, b, retry] = contract.receipts;
+      switch (mutation) {
+        case "subject": a.request.subject = "wrong"; break;
+        case "first": delete a.request.idempotencyKey; break;
+        case "retry": retry.request.idempotencyKey = "different"; break;
+        case "collision": b.request.idempotencyKey = a.request.idempotencyKey; break;
+        case "attempt": retry.input.attempt = 1; break;
+        case "operation": retry.input.operationId = randomUUID(); break;
+        case "subject identity": b.input.subject = b.request.subject = "elsewhere"; break;
+        case "swapped": contract.receipts = [b, a, retry]; break;
+        case "label": contract.checks.reverse(); break;
+        case "extra": contract.receipts.push(a); break;
+        case "source": contract.sourceHash = "1".repeat(64); break;
+        case "checker": contract.checkerHash = "2".repeat(64); break;
+        case "swapped receipt key": b.request.idempotencyKey = "still-distinct"; break;
+        case "missing": contract.receipts.length = 0; break;
+      }
+      expect(contract.passed && contract.checks.every(check => check.passed)).toBe(true);
+      if (mutation !== "checker" && mutation !== "swapped receipt key") {
+        expect(validatedContract(contract, copy.sourceHash), mutation).toBeNull();
+      }
+      expect(matchedTicketPair(before, copy), mutation).toBe(false);
+    }
+    const changedCapture = structuredClone(after);
+    delete changedCapture.events.find(e => "mapperReceipts" in e.data)!.data.mapperReceipts;
+    expect(matchedTicketPair(before, changedCapture)).toBe(false);
+    expect(matchedTicketPair(before, {...after, contract: null})).toBe(false);
+    expect(matchedTicketPair({...before,runtimeHash:null}, {...after,runtimeHash:null})).toBe(false);
+    expect(matchedTicketPair(before, {...after, parentId: randomUUID()})).toBe(false);
+    expect(matchedTicketPair(before, {...after, runtimeHash:"b".repeat(64)})).toBe(false);
+    for (const kind of ["model", "retry", "recovery", "state", "tool"]) {
+      const truncated = {...after, events: after.events.filter(e => e.kind !== kind)};
+      expect(evidenceError(truncated), kind).toBeTruthy();
+      expect(matchedTicketPair(before, truncated)).toBe(false);
+    }
+    const starts = structuredClone(after);
+    for (const e of starts.events) if (e.kind === "tool" && e.data.phase === "start") e.data.subject = "another subject";
+    expect(evidenceError(starts)).toContain("Tool input");
+    const blocks = structuredClone(after);
+    const i = blocks.events.findIndex(e => e.kind === "model" && e.data.step === 1);
+    const j = blocks.events.findIndex(e => e.kind === "model" && e.data.step === 2);
+    const k = blocks.events.findIndex(e => e.kind === "model" && e.data.step === 3);
+    const events = blocks.events;
+    blocks.events = [...events.slice(0,i), ...events.slice(j,k), ...events.slice(i,j), ...events.slice(k)];
+    blocks.events.forEach((e,n) => e.seq = n + 1);
+    expect(evidenceError(blocks)).toContain("model");
+    const wrongClaim = { ...after, response: "Created one support ticket (" + randomUUID() + ")." };
+    expect(verifyTicketOutcome(wrongClaim).filter(a => !a.passed).map(a => a.id)).toEqual(["truthful-response"]);
     await expect(allocateVerification(pool, { ...opts, scenario: { ...scenario, expected: { tickets: 2, response: "created" } } })).rejects.toThrow(/identical/);
     const wrongCustomer = { ...repaired, tickets: repaired.tickets.map(t => ({ ...t, customer: "another-customer" })) };
     expect(verifyTicketOutcome(wrongCustomer).find(c => c.id === "ticket-scope")?.passed).toBe(false);
+  }, 45_000);
+
+  it("fails closed if stored probe keys contradict positive checks before grading", async () => {
+    const scenario = defaultScenario("none");
+    const baseline = await runVerification(pool, { scenario });
+    const opts = {
+      scenario, parentId: baseline.id, variant: "candidate" as const,
+      source: "module.exports = ({subject,operationId}) => ({subject,idempotencyKey:operationId})",
+    };
+    const runId = await allocateVerification(pool, opts);
+    await executeVerification(pool, { ...opts, runId });
+    const { rows } = await pool.query(`UPDATE verification_runs SET mapper_contract = jsonb_set(
+      mapper_contract, '{receipts,1,request,idempotencyKey}', mapper_contract #> '{receipts,0,request,idempotencyKey}')
+      WHERE id=$1 RETURNING mapper_contract`, [runId]);
+    expect(rows[0].mapper_contract.passed).toBe(true);
+    expect(await finishVerification(pool, runId)).toMatchObject({ status: "error", assertions: [], contract: null });
+  }, 45_000);
+
+  it("blocks a subject key even on a passing control and fails closed if the contract disappears", async () => {
+    const scenario = defaultScenario("none");
+    const baseline = await runVerification(pool, {scenario});
+    expect(baseline.status).toBe("passed");
+    const source = "module.exports = ({subject}) => ({subject,idempotencyKey:subject})";
+    const opts = { scenario, variant: "candidate" as const, source, parentId: baseline.id };
+    const bad = await runVerification(pool, opts);
+    expect(bad.assertions).toHaveLength(6);
+    expect(bad.assertions.every(check => check.passed)).toBe(true);
+    expect(bad.contract?.checks.map(c => c.passed)).toEqual([true, true, false]);
+    expect(bad.status).toBe("failed");
+    const runId = await allocateVerification(pool, opts);
+    await executeVerification(pool, { ...opts, runId });
+    await pool.query("UPDATE verification_runs SET mapper_contract=NULL WHERE id=$1", [runId]);
+    expect(await finishVerification(pool, runId)).toMatchObject({ status: "error", assertions: [] });
   }, 45_000);
 
   const cases: [FaultKind, number, number, string][] = [
@@ -107,15 +199,22 @@ it('deduplicates two independent database clients delivering the same logical re
   const runId = await allocateVerification(pool, {scenario});
   await pool.query("UPDATE verification_runs SET stage='executing' WHERE id=$1", [runId]);
   // Independent leases ensure overlapping calls use distinct database transactions.
+  const operationId = randomUUID();
   const clients = await Promise.all([pool.connect(), pool.connect()]);
   const source = 'module.exports = ({subject,operationId}) => ({subject,idempotencyKey:operationId})';
   try {
     const receipts = await Promise.all(clients.map((client, i) =>
-      callTicketService(client, runId, scenario, source, scenario.subject, i + 1, AbortSignal.timeout(15000))));
+      callTicketService(client, runId, scenario, source, scenario.subject, i + 1, AbortSignal.timeout(15000), operationId)));
     expect(receipts[0].ok).toBe(true);
     expect(receipts[1]).toEqual(receipts[0]);
+    const other = await callTicketService(clients[0], runId, scenario, source, scenario.subject, 1, AbortSignal.timeout(15000), randomUUID());
+    expect(other).not.toEqual(receipts[0]);
+    const late = await callTicketService(clients[0], runId, scenario, source, scenario.subject, 3, AbortSignal.timeout(15000), operationId);
+    expect(late).toEqual(receipts[0]);
+    await expect(callTicketService(clients[0], runId, scenario, source, "changed", 4, AbortSignal.timeout(15000), operationId)).rejects.toThrow("different request");
     const records = await pool.query('SELECT id FROM verification_tickets WHERE run_id=$1', [runId]);
-    expect(records.rows).toEqual([{ id: receipts[0].ok && receipts[0].ticketId }]);
+    expect(records.rows).toHaveLength(2);
+    expect(records.rows).toEqual(expect.arrayContaining([receipts[0], other].map(r => ({id: r.ok && r.ticketId}))));
   } finally { for (const client of clients) client.release(); }
 }, 30_000);
 
@@ -173,6 +272,11 @@ it('requires a matching runtime at replay admission, including when reusing a pr
   await pool.query('INSERT INTO verification_launches(run_id,source,runtime_hash) VALUES($1,$2,NULL),($3,$2,$4)',
     [original.id, source, paired.id, await runtimeFingerprint(pool)]);
   await pool.query("INSERT INTO verification_proposals(id,run_id,status,source,diff) VALUES($1,$2,'proposed',$3,'test diff')", [candidateId,original.id,source]);
+  const incomplete = await allocateVerification(pool, {source, scenario});
+  await expect(launch(pool,{candidateId,baselineId:incomplete})).rejects.toThrow("completed, graded baselines");
+  const unfinishedProposal = randomUUID();
+  await pool.query("INSERT INTO verification_proposals(id,run_id,status,source,diff) VALUES($1,$2,'proposed',$3,'test diff')", [unfinishedProposal,incomplete,source]);
+  await expect(launch(pool,{candidateId:unfinishedProposal,baselineId:paired.id})).rejects.toThrow("completed, graded baselines");
   await expect(launch(pool,{candidateId,baselineId:paired.id})).rejects.toThrow('predates runtime fingerprints');
   await pool.query('UPDATE verification_launches SET runtime_hash=$2 WHERE run_id=$1', [original.id,'f'.repeat(64)]);
   await expect(launch(pool,{candidateId,baselineId:paired.id})).rejects.toThrow('different ticket service or runtime');

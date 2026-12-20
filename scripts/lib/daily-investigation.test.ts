@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { appendFile, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DAILY_ANSWER_SCHEMA_VERSION } from "@agent-lab/contracts/daily-investigation";
 import { createPool } from "@agent-lab/lab/database";
 import { describeDailyEvent } from "@agent-lab/lab/daily-trace";
@@ -346,13 +346,29 @@ describe("an interrupted investigation", () => {
     expect(await lockIsFree()).toBe(true);
   }, 90_000);
 
-  it("fails at its deadline with the evidence saved so far", async () => {
+  it("fails at its deadline with the evidence saved so far", async ({ onTestFinished }) => {
+    // A cold Eve startup can consume the entire deadline. Control only this
+    // deadline and let startup, HTTP and cleanup use their real timeouts.
+    const timeoutMs = 8_000;
+    const deadline = new AbortController();
+    const realTimeout = AbortSignal.timeout;
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) =>
+      ms === timeoutMs ? deadline.signal : realTimeout(ms),
+    );
+    onTestFinished(() => { timeout.mockRestore(); });
     fixture.reply((_call, index) =>
       index === 0 ? { toolCalls: [{ name: "get_daily_logs", input: { limit: 1 } }] } : new Promise(() => undefined),
     );
-    const { saved } = await investigate(CLEAN_CAPTURE_ID, { timeoutMs: 8_000 });
+    const { saved } = await investigate(CLEAN_CAPTURE_ID, {
+      timeoutMs,
+      onEvent: (event) => {
+        if (event.type === "action.result") deadline.abort(new DOMException("Deadline reached", "TimeoutError"));
+      },
+    });
+    expect(timeout).toHaveBeenCalledWith(timeoutMs);
     expect(saved).toMatchObject({ status: "failed", error: "Investigation exceeded its 8-second limit." });
     expect(saved.events.some((event) => event.type === "action.result")).toBe(true);
+    expect(saved.evidenceReport?.checks.retrieval.status).toBe("pass");
     expect(saved.grantRevokedAt).not.toBeNull();
   }, 90_000);
 

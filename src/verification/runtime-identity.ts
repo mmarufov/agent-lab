@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Queryable } from './service';
 
-const components = ['service.ts', 'guest.ts'] as const;
+const components = ['service.ts', 'guest.ts', 'core.ts', 'launch.ts', 'mapper-contract.ts', 'mapper-evidence.ts',
+  'runtime-identity.ts', '../workflows/ticket.ts', '../../packages/lab/migrations/017_ticket_contract.sql'] as const;
 const packages = ['ai', 'workflow', 'pg', 'zod', 'next'] as const;
 export const freshBaselineMessage = 'Create a fresh baseline and import the reviewed candidate source for that baseline.';
 
@@ -18,7 +19,7 @@ export async function runtimeFingerprint(db: Queryable): Promise<string> {
     db.query<{server_version_num:string}>('SHOW server_version_num'),
   ]);
   // guest.ts includes the immutable Docker image reference and launch limits.
-  return createHash('sha256').update(JSON.stringify({ version: 1, source, versions,
+  return createHash('sha256').update(JSON.stringify({ version: 2, source, versions,
     node: process.versions.node, postgres: server.rows[0].server_version_num })).digest('hex');
 }
 

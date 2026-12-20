@@ -2,7 +2,7 @@
 
 ## Local deployment
 
-Build and serve from the full checkout. The CLI, server and worker expect the repository root as their working directory. Keep the editable fixture and the model/verifier source alongside the build: run identity includes source digests. After the README's install, image pull and database setup:
+Build and serve from the full checkout. The CLI, server and worker expect the repository root as their working directory. Keep the editable fixture and the model/verifier source alongside the build: run identity includes source digests. First [install the dependencies, pull the guest image and start the database](README.md#reproduce-the-failure-and-replay-the-repair). Then run the following commands.
 
 ```sh
 pnpm db:migrate

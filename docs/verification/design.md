@@ -59,3 +59,54 @@ A missing confirmation is simulated at the service boundary. The persisted rows,
 - Add an adapter with a materially different effect next, such as an outbox notification. This will test which parts of the scenario format generalize before expanding harness support.
 
 New trial admission also binds the service and guest runtime through migration 016. A mismatch before guest execution closes the trial inconclusively. Historical runs remain inspectable. Create a new baseline and use `pnpm lab replay` with the archived candidate to repeat a historical comparison on a current runtime.
+
+## Candidate contract and trace integrity
+
+Apply migration 017 with `pnpm db:migrate` before using a new build. It
+preserves prior rows. A historical candidate without a contract remains
+inspectable and cannot establish a verified repair.
+
+The six assertions describe one scenario. A healthy baseline can pass them
+without demonstrating safe retries. A candidate must additionally pass the
+mapper contract. Each replay exercises two newly generated operation IDs
+with identical subjects and a late retry of the first operation. The three
+isolated mapper calls must preserve the subject, give the retry the same
+nonempty key and distinguish the second operation. PostgreSQL stores the
+requests, checks, executed source hash and checker digest on that run. The
+probes check mapper output. The scenario and service integration tests check
+actual SQL effects. A failed contract blocks approval even at 6/6. Missing
+or inconsistent contract evidence makes the evaluation inconclusive.
+
+Run IDs scope SQL uniqueness. A separate operation ID stays stable across
+attempts in a trial. The verifier walks the ordered model, retry, tool,
+fault, commit or reuse, and recovery records, then checks the final response
+event. It uses explicit data fields for identity and ordering. A malformed
+trace cannot be scored as a successful outcome. The workbench and ticket
+comparison CLI also check the parent and matched runtime, model, assertion
+and scenario digests. Source fingerprints assume a trusted host running a
+build made from those sources. Rebuild after checkout changes.
+
+The TypeScript client, ticket CLI and standalone contract check share a
+loader. It transpiles UTF-8 TypeScript without importing the mapper. For a
+custom tool the client supplies its relative path and original source for
+review. The launch retains that snapshot and the executed CommonJS.
+`originalHash` identifies the supplied text and `sourceHash` identifies the
+executed text. A diff against transpiled TypeScript is for review only.
+Translate the proposed behavior back into the authored file and rerun it.
+
+With the local workbench running, try the same TypeScript example through
+either entry point. The starter mapper is expected to duplicate a write
+after a lost confirmation.
+
+```sh
+pnpm lab verify --tool examples/support-ticket/tool.ts --json
+pnpm exec tsx examples/support-ticket/verify.ts
+pnpm lab replay BASELINE_UUID examples/support-ticket/recorded-candidate.cjs --json
+pnpm lab compare BASELINE_UUID CANDIDATE_UUID --json
+pnpm exec tsx scripts/ticket-suite.ts examples/support-ticket/recorded-candidate.cjs
+```
+
+Replace the UUID placeholders with recorded IDs. Importing reviewed source
+works for completed passing controls and failed baselines. Automatic
+generation still requires a failed baseline. The suite creates a separate
+proposal for each control and checks its matching parent.

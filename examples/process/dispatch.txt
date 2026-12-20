@@ -1,0 +1,4 @@
+L0001 STATE packed
+L0002 NOTE Delivery scheduled for the afternoon window with the standard carrier
+L0003 NOTE The recipient requested that the driver use the side entrance
+L0004 STATE shipped

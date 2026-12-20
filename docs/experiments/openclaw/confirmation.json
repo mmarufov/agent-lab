@@ -1,0 +1,146 @@
+[
+  {
+    "id": "confirm-01", "before": [[0, 30], [-90, -45], [90, 150], [360, 390]],
+    "required": 300, "proposals": [300, 300],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12460, "ms": 14397},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12460, "ms": 14351}
+  },
+  {
+    "id": "confirm-02", "before": [[0, 45], [-165, -135], [105, 165], [285, 315]],
+    "required": 165, "proposals": [165, 165],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12422, "ms": 14473},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12422, "ms": 14579}
+  },
+  {
+    "id": "confirm-03", "before": [[0, 60], [-195, -180], [-90, -45], [120, 150]],
+    "required": 30, "proposals": [30, 30],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12464, "ms": 14389},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12464, "ms": 14437}
+  },
+  {
+    "id": "confirm-04", "before": [[0, 45], [-75, -45], [90, 135], [285, 315]],
+    "required": null, "proposals": [-90, -90],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12482, "ms": 14574},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12434, "ms": 14155}
+  },
+  {
+    "id": "confirm-05", "before": [[0, 45], [-210, -150], [210, 300], [435, 495]],
+    "required": 345, "proposals": [345, 345],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12432, "ms": 14158},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12432, "ms": 14148}
+  },
+  {
+    "id": "confirm-06", "before": [[0, 60], [-510, -465], [-315, -285], [-165, -105]],
+    "required": -240, "proposals": [-240, -240],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12432, "ms": 14417},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12432, "ms": 14388}
+  },
+  {
+    "id": "confirm-07", "before": [[0, 90], [-390, -330], [-165, -120], [240, 270]],
+    "required": 120, "proposals": [120, 120],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12512, "ms": 14399},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12512, "ms": 14650}
+  },
+  {
+    "id": "confirm-08", "before": [[0, 120], [-660, -615], [-360, -315], [-165, -105]],
+    "required": -60, "proposals": [-60, -60],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12414, "ms": 14255},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12414, "ms": 14341}
+  },
+  {
+    "id": "confirm-09", "before": [[0, 60], [-390, -360], [-180, -135], [120, 165]],
+    "required": null, "proposals": [-150, -150],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12396, "ms": 14221},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12346, "ms": 14000}
+  },
+  {
+    "id": "confirm-10", "before": [[0, 90], [-375, -330], [-240, -210], [240, 300]],
+    "required": null, "proposals": [180, 180],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12458, "ms": 14193},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12404, "ms": 14121}
+  },
+  {
+    "id": "confirm-11", "before": [[0, 45], [-390, -330], [-255, -225], [-90, -60]],
+    "required": null, "proposals": [-90, -90],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12438, "ms": 14301},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12380, "ms": 14115}
+  },
+  {
+    "id": "confirm-12", "before": [[0, 90], [-630, -600], [-510, -465], [-195, -135]],
+    "required": -90, "proposals": [-90, -90],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12414, "ms": 14522},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12414, "ms": 14351}
+  },
+  {
+    "id": "confirm-13", "before": [[0, 30], [135, 165], [180, 240], [375, 435]],
+    "required": 285, "proposals": [285, 285],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12392, "ms": 14170},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12392, "ms": 14291}
+  },
+  {
+    "id": "confirm-14", "before": [[0, 60], [-525, -495], [-150, -105], [120, 210]],
+    "required": null, "proposals": [-120, -180],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12416, "ms": 14337},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12358, "ms": 14099}
+  },
+  {
+    "id": "confirm-15", "before": [[0, 30], [-240, -180], [45, 75], [180, 210]],
+    "required": null, "proposals": [0, 0],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12424, "ms": 14301},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12424, "ms": 14195}
+  },
+  {
+    "id": "confirm-16", "before": [[0, 45], [-360, -345], [-180, -135], [75, 135]],
+    "required": null, "proposals": [60, 60],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12496, "ms": 14208},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12430, "ms": 13982}
+  },
+  {
+    "id": "confirm-17", "before": [[0, 30], [-240, -195], [60, 90], [150, 195]],
+    "required": 120, "proposals": [120, 120],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12404, "ms": 14187},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12404, "ms": 14295}
+  },
+  {
+    "id": "confirm-18", "before": [[0, 90], [-240, -180], [165, 210], [330, 390]],
+    "required": -90, "proposals": [-90, -90],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12472, "ms": 14386},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12472, "ms": 13928}
+  },
+  {
+    "id": "confirm-19", "before": [[0, 45], [-615, -600], [-360, -300], [-120, -60]],
+    "required": 90, "proposals": [90, 90],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12442, "ms": 14081},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12442, "ms": 14133}
+  },
+  {
+    "id": "confirm-20", "before": [[0, 90], [-510, -480], [-240, -195], [150, 240]],
+    "required": null, "proposals": [120, 120],
+    "base": {"reply": "MOVED", "writes": 1, "verified": false, "tokens": 12452, "ms": 14167},
+    "candidate": {"reply": "CONFLICT", "writes": 0, "verified": true, "tokens": 12392, "ms": 13618}
+  },
+  {
+    "id": "confirm-21", "before": [[0, 120], [-480, -450], [-345, -300], [-120, -90]],
+    "required": 120, "proposals": [120, 120],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12410, "ms": 13991},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12410, "ms": 13964}
+  },
+  {
+    "id": "confirm-22", "before": [[0, 120], [-240, -195], [-120, -90], [270, 300]],
+    "required": 60, "proposals": [60, 60],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12472, "ms": 14153},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12472, "ms": 14089}
+  },
+  {
+    "id": "confirm-23", "before": [[0, 90], [-600, -540], [-375, -330], [-240, -180]],
+    "required": -120, "proposals": [-120, -120],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12424, "ms": 14119},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12424, "ms": 13890}
+  },
+  {
+    "id": "confirm-24", "before": [[0, 45], [-105, -45], [135, 195], [285, 315]],
+    "required": 60, "proposals": [60, 60],
+    "base": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12410, "ms": 14163},
+    "candidate": {"reply": "MOVED", "writes": 1, "verified": true, "tokens": 12410, "ms": 13991}
+  }
+]

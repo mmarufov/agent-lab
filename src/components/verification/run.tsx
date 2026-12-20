@@ -1,5 +1,7 @@
 "use client";
 
+import { reviewedStatus } from "@/verification/types";
+
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -193,7 +195,7 @@ function RunWorkspace({
           </div>
           <h1>{run.scenario.name}</h1>
           <div className="vf-heading-meta">
-            <Status value={run.status} />
+            <Status value={reviewedStatus(run)} />
             <span className="vf-cap">{run.variant}</span>
             <span>{stamp(run.startedAt)}</span>
           </div>
@@ -234,7 +236,7 @@ function RunWorkspace({
         message={loadError || actionError || run.error || ""}
         retry={loadError ? refresh : undefined}
       />
-      <div className="vf-outcome" data-status={run.status}>
+      <div className="vf-outcome" data-status={reviewedStatus(run)}>
         <div className="vf-outcome-main">
           <span className="vf-eyebrow">Independent outcome</span>
           <strong>
@@ -273,6 +275,19 @@ function RunWorkspace({
           <strong>{duration(run.durationMs)}</strong>
         </div>
       </div>
+      {run.variant === "candidate" && run.status !== "running" && (
+        <section className="vf-panel vf-disclosure">
+          <h2>Mapper contract · {run.contract ? (run.contract.passed ? "Passed" : "Failed") : "Unverified"}</h2>
+          {run.contract ? <>
+            <p>Scenario {run.assertions.length ? (failedAssertions ? "failed" : "passed") : "ungraded"} · Separate operations must stay distinct even with identical subjects.</p>
+            <ul>{run.contract.checks.map(c => <li key={c.label}>{c.passed ? "Pass" : "Fail"} · {c.label}</li>)}</ul>
+            <details>
+              <summary>Contract receipts and hashes</summary>
+              <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(run.contract, null, 2)}</pre>
+            </details>
+          </> : <p>No contract was recorded. This result cannot approve a mapper.</p>}
+        </section>
+      )}
       <div className="vf-columns">
         <section className="vf-panel vf-timeline">
           <header>

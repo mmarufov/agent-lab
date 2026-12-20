@@ -1,0 +1,114 @@
+[
+  {
+    "id": "final-01",
+    "repo": "yoshino-s/CVE-2025-1974",
+    "commit": "c3722bd9efe1233a9b82176989cea70af32dcb46",
+    "path": "uv.lock",
+    "sha256": "a2f59c2eb797d1dace5c69eb4afc989c1c2e0471bc3dbca83606068fe0674b9b"
+  },
+  {
+    "id": "final-02",
+    "repo": "antithesishq/snouty",
+    "commit": "ac0e12fa1c7ed93fa65bf77bea857b14b6c8b8b5",
+    "path": "uv.lock",
+    "sha256": "a65980c68f9cc904137195f81af14f394b1c3d05856f7effc429daa3a351adc1"
+  },
+  {
+    "id": "final-03",
+    "repo": "scholnicks/itunes-library",
+    "commit": "5c07eec5c1fc50ddaffccef24d712546de87e9f3",
+    "path": "uv.lock",
+    "sha256": "8bdc204e1cbdd2d982ee026c904dd73a808f9a2facdc666cdd5754e0866be076"
+  },
+  {
+    "id": "final-04",
+    "repo": "m0nochr0me/shyysh",
+    "commit": "e81299e1d9a4c40cd02d44dab2182420bfb15d11",
+    "path": "uv.lock",
+    "sha256": "78eb94b0b0913e40e9f5be649436ca996bd58870b2b7c053a3e97cc7b3bb3e5f"
+  },
+  {
+    "id": "final-05",
+    "repo": "EyeTrackVR/OpenIris-ESPIDF",
+    "commit": "b64b0fa84ce0d1b073067f8758399d76033340ad",
+    "path": "uv.lock",
+    "sha256": "3bf0f8edfc3b081bb2c5a1773a40bb168d55d65ba1fa00ac9b54e7963021dabb"
+  },
+  {
+    "id": "final-06",
+    "repo": "kodansha/docker-bedrock",
+    "commit": "e166c26244a965f403b3399b2fac872c87628a89",
+    "path": "uv.lock",
+    "sha256": "806f4789629c83ec2e5f876decd61b23bad525325be6461d8514841b43428a90"
+  },
+  {
+    "id": "final-07",
+    "repo": "DavidTropiansky/Subway-Split-Flap-Solari-v2",
+    "commit": "d99a34905730b9dcbede8a6c84ac3516f8948a29",
+    "path": "uv.lock",
+    "sha256": "fd0fb9356d8c04d78875b05a3493713bd7f8ae5435c5fea3583c5169d27153a6"
+  },
+  {
+    "id": "final-08",
+    "repo": "rochacbruno/semana_devops_python",
+    "commit": "3b8cfdcb83aee956e3afe3a7b9b2ed4cc4bda203",
+    "path": "uv.lock",
+    "sha256": "3dc12f471c35a5792c15d6556dc5ad84884092bfa94fdb7a4e34cf9ae8329bbf"
+  },
+  {
+    "id": "final-09",
+    "repo": "loredous/mpmm",
+    "commit": "32af8712e0a719fac8d474c5fb02b75293c0e5fa",
+    "path": "uv.lock",
+    "sha256": "ff46b4082fe1ca689c2ddd8c0b052c15f2b1d525a2ac0d193686ef2f52f345d6"
+  },
+  {
+    "id": "final-10",
+    "repo": "ezyang/refined-claude-ax",
+    "commit": "9f7be1fee38a377b3ff1356c24f4257857dfbfbe",
+    "path": "uv.lock",
+    "sha256": "8040b52b4248aeca5f53d2b7caf05ac363245065b1cb90cd7886a681433d450c"
+  },
+  {
+    "id": "final-11",
+    "repo": "vicalloy/china-population",
+    "commit": "c15aca505757de793b5cd039e91b93e9c0217712",
+    "path": "uv.lock",
+    "sha256": "01c33d7760d367fedf7ea16d426b592500a16e13edbab3b428672aff9e0cabc1"
+  },
+  {
+    "id": "final-12",
+    "repo": "yeyeto2788/MicroPythonScripts",
+    "commit": "ff65ce194ceb6a55384dd5c30c80d19a4ccd5adc",
+    "path": "uv.lock",
+    "sha256": "bb7a7f0b187381ccb627c479b6a9a600edf403f332965c07a39a9511e83b271a"
+  },
+  {
+    "id": "final-13",
+    "repo": "AbhiTheModder/smalisp",
+    "commit": "1b98650a7d22b58395cd22be4c276feb29f5ec28",
+    "path": "uv.lock",
+    "sha256": "c6d32f2b3e4a6e78dd59cb37db68c3d945b42465a1150290f2884642ea400c38"
+  },
+  {
+    "id": "final-14",
+    "repo": "gianlucatruda/richify",
+    "commit": "5d46e6d78234308e84b75ddda025ac5d90eeffc5",
+    "path": "uv.lock",
+    "sha256": "03108be83cc555b341c6b1159ec6399c5ca0edc7585a70316456d8b78590be23"
+  },
+  {
+    "id": "final-15",
+    "repo": "monk-time/algorithms",
+    "commit": "ad16a4b1dc1fa14ccb08607c800ce82157390b32",
+    "path": "uv.lock",
+    "sha256": "75b410453279f389ab0aa9a5e80b6d79df61f17fe7571abbc4406845f40c79e4"
+  },
+  {
+    "id": "final-16",
+    "repo": "alexneufeld/fidgetpy",
+    "commit": "69e26177883970f631a714f087d287c33475d852",
+    "path": "uv.lock",
+    "sha256": "26b61e53b8198dd92ad1354e9fc71c3fa29381d086c05e09dd8addc6e6a176d4"
+  }
+]

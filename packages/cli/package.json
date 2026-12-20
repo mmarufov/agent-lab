@@ -1,0 +1,18 @@
+{
+  "name": "@agent-lab/cli",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Run matched local agent experiments and inspect their evidence offline",
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "bin": { "agent-lab": "dist/agent-lab.mjs" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "zod": "4.6.7"
+  }
+}

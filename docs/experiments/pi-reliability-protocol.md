@@ -1,0 +1,25 @@
+# Pi citation reliability • prospective comparison
+
+This is a separate experiment from [CI windowing](protocol.md). The old result stands. A replay of the 48 original Pi answers suggested a narrow intervention. Eight drafts contained a misplaced unique quote, but only three additional answers passed the entire existing verifier after re-anchoring. Treat all older logs, replay results, the scripted CLI probe and development smoke jobs as development evidence only.
+
+## What changes
+
+Compare the npm release of Pi 1.10.0 against that same executable with only [the citation extension](../../examples/pi-ci/citations/index.ts). No windowing. The extension may change only a misplaced line ID of a 4–320 character verbatim quote identifying one complete line in a fully read, numbered ci.log. It cannot see labels, select evidence from other sources, change quotes, change outcomes, discard an entry or make another model call. It acts at the finalized assistant message. A streaming consumer must use the final message.
+
+The host stores the provider draft and the finalized Pi answer, trimmed at their outer boundaries. It restricts any differences to those IDs, checks the complete source against both the read result and the subsequent request, and checks the settled Pi transcript. The original unchanged grader separately tests relevance, coverage and task correctness against private labels. A correct location alone cannot qualify a diagnosis.
+
+## Frozen design
+
+* Holdout commitment `04d7d9f4f5ba00c8ea93f390d2e72b671d3863cec4b142f27bf4f909ea784e4b`. Receipt SHA-256 `2c1fffadafa3cb85c45e08747f35c1a8132264ecd4f5f888a26ef42e8da832b8`. Independently curated first-attempt public GitHub Actions jobs, 16 repositories, 12 failures, two successful controls and two deliberate evidence cutoffs. The 28 KiB ceiling reduces context pressure. Results will apply to this selected mix.
+* Candidate SHA-256 `cb8a6cad0034ed3c84de770113d0dae0034a815c61bf4ff33cf3626281569b0f`. Empty baseline. Grader `8c7339ce291019e81b0ab0435d749fa4ba39f65d2d7b2b46e2bd895fa68cbbb5`. Trimmed task `08dd73db2068fcdd34e4b02a2b56797d9e2abca6c96d9644d1498a25b0362fac`. One frozen proposal. No peeking, tuning, pruning or repeating completed attempts.
+* Run three live trials per arm per job in fresh sandboxed processes. Serialize all 96 launches, alternating candidate-first and baseline-first by case, reverse on the second repeat, order seed 42. Neither arm replays responses. Both can read, grep, find and list. No shell or edits.
+* Pin local Ollama Qwen3 8B, digest and helpers as checked by the adapter. One worker, 32,768 context, temperature 0.6, Pi thinking off, server reasoning included in usage. Per guest 240 seconds, 32 MiB output, 12 calls and 2,048 generated tokens per call. Reset the dedicated model worker before each attempt. Include reset, startup, inference and finalization in elapsed time. No provider billing estimate.
+* In both arms replace only the disposable absolute working directory in the system prompt with a dot. Request the same seed within a pair, using the low 31 bits of the first big-endian word of SHA-256 of JSON [source, one-based trial, zero-based turn]. For request digest comparison only, normalize call IDs by order and sort flat tool argument keys. Check actual matches. Identical seeds do not guarantee identical outputs.
+
+## Decision and diagnostics
+
+Primary metric is the number of verified diagnoses. A verified answer is correct, fully supported and has no unsupported flag. Format is reported separately. Count failures in the denominators and all usage in totals. Require at least **20% more** verified answers relative to a positive baseline, no lost verified pair or task regression, no fewer correct answers, no new unsupported flag on any pair and fewer unsupported answers overall unless already zero. Total tokens and elapsed time must each stay within **+10%**. Missing measurements, incomplete pairs, timeouts or a broken series cannot pass. Stop after all planned slots, including failures.
+
+Require a positive lower endpoint on the exploratory 95% percentile interval for the absolute difference in verified rates in percentage points. Resample whole repository groups with replacement 2,000 times, seed 4403. Repeats are dependent. This interval is exploratory for this sample. It cannot establish absence of regressions elsewhere.
+
+Report wins, ties, losses, correct and supported answers, format, unsupported flags, calls, token totals and cost per verified answer. Separately regrade each candidate draft with its original tools, comparing that exact draft to the delivered answer. Count changed line IDs, changed jobs, corrections to exact quote locations, verified wins and losses and unsupported changes. Audit request digests, usage, draft equality, truncation and context shifts. This within-response check isolates the edit from model variance. It cannot override a failed live comparison. Independently recompute the decision from the export and review accepted evidence without arm labels.

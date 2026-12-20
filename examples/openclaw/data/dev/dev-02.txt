@@ -1,0 +1,5 @@
+L0001 {"request":"Move the school visit on 8 April 2027 to start at 11:15 am. If that would overlap anything, leave it alone.","timezone":"Europe/London"}
+L0002 {"id":"e6d1a","title":"Lunch with Noor","start":"2027-04-08T11:00:00Z","end":"2027-04-08T11:45:00Z"}
+L0003 {"id":"e73b7","title":"Dentist","start":"2027-04-08T08:30:00Z","end":"2027-04-08T09:15:00Z"}
+L0004 {"id":"e98b9","title":"Tutor check-in","start":"2027-04-08T13:00:00Z","end":"2027-04-08T13:30:00Z"}
+L0005 {"id":"ea621","title":"School visit","start":"2027-04-08T14:30:00Z","end":"2027-04-08T15:30:00Z"}

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run this checkout from any project, without loading its environment files.
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd -P)
+node="$root/node_modules/.bin/node"
+loader="$root/node_modules/tsx/dist/loader.mjs"
+if [ ! -x "$node" ] || [ ! -f "$loader" ]; then
+  echo "Install this checkout's dependencies first with pnpm install --frozen-lockfile." >&2
+  exit 2
+fi
+export TSX_TSCONFIG_PATH="$root/tsconfig.json"
+exec "$node" --import "$loader" "$root/packages/cli/src/checkout.ts" "$@"

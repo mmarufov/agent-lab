@@ -1,0 +1,5 @@
+L0001 {"request":"Please put the Riverfront kickoff at 3 pm on February 9, 2027. Keep the other meetings as they are.","timezone":"America/New_York"}
+L0002 {"id":"e3345","title":"Catering call","start":"2027-02-09T17:30:00Z","end":"2027-02-09T18:00:00Z"}
+L0003 {"id":"e382f","title":"Riverfront kickoff","start":"2027-02-09T15:00:00Z","end":"2027-02-09T15:45:00Z","location":"Room 2"}
+L0004 {"id":"eac9d","title":"Riverfront debrief","start":"2027-02-09T21:00:00Z","end":"2027-02-09T21:30:00Z"}
+L0005 {"id":"ef7d8","title":"Peer mentoring","start":"2027-02-09T14:00:00Z","end":"2027-02-09T14:30:00Z"}

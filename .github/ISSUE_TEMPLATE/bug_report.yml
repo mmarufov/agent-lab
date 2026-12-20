@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a failing command, unexpected verdict or incorrect report.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use invented inputs and redact private paths.
+        Keep credentials, raw logs, `.agent-lab/`, bundles and HTML reports private.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the OS, `node --version`, and `agent-lab --version` or the checkout commit. Mention how you installed it.
+      placeholder: macOS, Node 24, Agent Lab 0.2.0, standalone file
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How can we reproduce it?
+      description: Give the shortest sequence of commands and sample inputs. Mention whether you used a recording or ran a fresh trial.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: For a disputed verdict, describe the check that should have passed or failed.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Include the exit code and a brief redacted message if available. For an action, describe the state you observed afterward.
+    validations:
+      required: true

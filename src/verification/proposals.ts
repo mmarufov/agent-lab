@@ -6,6 +6,7 @@ import { proposeRepair } from "./repair";
 export interface Proposal {
   id: string;
   runId: string;
+  toolPath: string | null;
   status: "generating" | "failed" | "proposed";
   source: string | null;
   diff: string | null;
@@ -15,7 +16,7 @@ export interface Proposal {
   usage: Record<string, unknown> | null;
 }
 
-const columns = 'id, run_id AS "runId", status, source, diff, model, error, usage, duration_ms AS "durationMs"';
+const columns = 'id, tool_path AS "toolPath", run_id AS "runId", status, source, diff, model, error, usage, duration_ms AS "durationMs"';
 
 export async function getProposal(pool: Pool, id: string) {
   const result = await pool.query<Proposal>(`SELECT ${columns} FROM verification_proposals WHERE id=$1`, [id]);
@@ -57,11 +58,12 @@ export async function generateProposal(pool: Pool, id: string) {
       scenario: run.scenario, assertions: run.assertions, tickets: run.tickets, priorAttempts:previous.rows,
       trace: run.events.map(({kind,title,data}) => ({kind,title,data})), response: run.response,
     });
-    const saved = await pool.query<{source: string}>("SELECT source FROM verification_launches WHERE run_id=$1", [id]);
+    const saved = await pool.query<{source: string;tool_path:string|null}>("SELECT source,tool_path FROM verification_launches WHERE run_id=$1", [id]);
     if (!saved.rows.length) throw new Error("The source snapshot for this trial is unavailable.");
-    const candidate = await proposeRepair({source: saved.rows[0].source, evidence, signal: AbortSignal.timeout(300_000)});
-    await pool.query(`UPDATE verification_proposals SET status='proposed', source=$2, diff=$3, model=$4, duration_ms=$5, usage=$6::jsonb WHERE id=$1 AND status='generating'`,
-      [proposalId,candidate.source,candidate.diff,candidate.model,candidate.durationMs,JSON.stringify(candidate.usage)]);
+    const path = saved.rows[0].tool_path ?? "submitted-tool.cjs";
+    const candidate = await proposeRepair({path, source: saved.rows[0].source, evidence, signal: AbortSignal.timeout(300_000)});
+    await pool.query(`UPDATE verification_proposals SET status='proposed', source=$2, diff=$3, model=$4, duration_ms=$5, usage=$6::jsonb, tool_path=$7 WHERE id=$1 AND status='generating'`,
+      [proposalId,candidate.source,candidate.diff,candidate.model,candidate.durationMs,JSON.stringify(candidate.usage),path.endsWith(".ts") ? "executed-mapper.cjs" : path]);
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0,500) : "Local inference failed.";
     await pool.query("UPDATE verification_proposals SET status='failed',error=$2,duration_ms=$3 WHERE id=$1 AND status='generating'",

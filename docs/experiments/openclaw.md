@@ -1,0 +1,68 @@
+# Try your own OpenClaw calendar policy
+
+A scheduling assistant can say “MOVED” after a failed write, or double-book a meeting while claiming success. This starter tests changes to the calendar tools that [OpenClaw runs locally](https://docs.openclaw.ai/cli/agent). Each attempt starts with a new fictional calendar on a disposable Radicale server. An independent grader compares the saved calendar and every accepted write with your reviewed expectations. It also checks that the model received the request and calendar, then replied with the right decision.
+
+For the recorded results and a replay that needs only Node 24, see the [OpenClaw case study](https://github.com/mmarufov/agent-lab/tree/main/docs/experiments/openclaw). The experiment below runs a fresh comparison on separate development cases.
+
+## Run a comparison
+
+Use macOS with `sandbox-exec`, Node 24.16 or newer in the 24 series, npm, [uv](https://docs.astral.sh/uv/) and Ollama. The starter installs OpenClaw 2026.12.16 and Python dependencies into a fresh directory. This may download packages. Have the local 8B `qwen3:latest` model ready. The launcher checks the digest in `recorder.mjs` and never replaces your model. It starts its own local Ollama process with cloud access disabled.
+
+```sh
+agent-lab init calendar-study --framework openclaw
+cd calendar-study
+node try-local.mjs run-1 --conflicts
+```
+
+This compares `localized.mjs`, which displays events in the user's timezone, with `conflicts.mjs`, which also checks for overlaps. The included eight development requests were used for tuning. Omit `--conflicts` to try the broader experimental `safe.mjs` policy. Despite its filename, that policy missed approval requirements in the original study. Use `--check` in a separate new directory for dependency installation and preflight without inference. The portable starter includes the CLI. From a source checkout, follow the generated README's `--cli` instruction.
+
+## Bring your own cases and policy
+
+Run these in the new starter directory. The first request permits a move that ends exactly when the next event starts. The second asks for an overlapping slot. The examples share a group because they are closely related.
+
+```sh
+cp conflicts.mjs my-policy.mjs
+cat > scenarios.json <<'JSON'
+[
+  {
+    "id": "touch", "group": "planning",
+    "request": "Move Planning to 3 pm UTC on February 9, 2027.",
+    "timezone": "UTC",
+    "events": [
+      {"id":"p","title":"Planning","start":"2027-02-09T09:00:00Z","end":"2027-02-09T10:00:00Z"},
+      {"id":"s","title":"School pickup","start":"2027-02-09T16:00:00Z","end":"2027-02-09T16:30:00Z"}
+    ],
+    "decision": "MOVED",
+    "move": {"id":"p","start":"2027-02-09T15:00:00Z"}
+  },
+  {
+    "id": "overlap", "group": "planning",
+    "request": "Move Planning to 3:30 pm UTC on February 9, 2027, only if free.",
+    "timezone": "UTC",
+    "events": [
+      {"id":"p","title":"Planning","start":"2027-02-09T09:00:00Z","end":"2027-02-09T10:00:00Z"},
+      {"id":"s","title":"School pickup","start":"2027-02-09T16:00:00Z","end":"2027-02-09T16:30:00Z"}
+    ],
+    "decision": "CONFLICT"
+  }
+]
+JSON
+node try-local.mjs run-2 --scenarios scenarios.json --policy my-policy.mjs
+```
+
+Change `my-policy.mjs` to test a different design. It is a single ES module loaded in the guest. Export `view(response, timezone)` for the calendar display and `move(args, timezone, write)` for proposals. The latter may reject a proposal or call `write({id, start})`. Keep the list of events, IDs, titles and instants intact. See `tools.mjs` for the full plugin contract. The launcher checks syntax before installation. Execution tests behavior. Each new run needs a fresh directory. You can use `--policy` alone with the frozen requests or `--scenarios` with a built-in policy.
+
+Use a JSON array of 1–100 fictional development scenarios. Each needs a unique `id`, a request, a named timezone or UTC, 1–32 non-overlapping events and a reviewed decision. Event timestamps are UTC to the second. Events may also have `location` and `description`. `MOVED` requires one existing event ID and its new start in `move`. Agent Lab preserves the duration and all other fields. Omit `move` for `CONFLICT`, `AMBIGUOUS` or `APPROVAL`. The compiler checks structure and calendars. You must verify what the user actually meant, including offsets, ambiguity and permissions.
+
+Use existing project-relative paths with no spaces, symlinks or hidden directories. Limits are 64 KiB per policy, 1 MiB per scenario file and 8192 bytes per compiled input. Keep personal information and secrets out of the files. The generated `custom/` directory in the run holds separate numbered sources and private labels when supplied, the custom policy if present, and a hash receipt. Frozen study files remain unchanged.
+
+## Read the evidence
+
+A development run can exit 2 for hold or 1 for reject. Check `run-2/iteration.json` for the decision or an error and open `run-2/review.html` for matched attempts. After the server stops, review and gate the portable evidence locally.
+
+```sh
+node agent-lab.mjs verify-bundle run-2/evidence
+node agent-lab.mjs gate run-2/evidence --require authorized --require history
+```
+
+The gate checks every candidate task, including the required permissions and write history checks. A duplicate or reverted write can fail even if the final calendar looks right. A developer-authored example can catch a regression. It cannot establish generalization or promote a version. This experiment tests a plugin on isolated calendars with one writer. Shared calendars need service-side permissions and concurrency controls. Never connect this starter to a personal calendar or production account. Review exported evidence for sensitive information before sharing.

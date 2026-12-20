@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="322" viewBox="0 0 1080 322" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Lab · OpenClaw calendar comparison</title>
+  <desc id="desc">24 requests, two attempts per tool. The overlap check preserved 32 successes and fixed 14 attempts. Two still failed.</desc>
+  <rect width="1080" height="322" rx="18" fill="#0c0c0d"/>
+  <g fill="#f8f8f7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <g transform="translate(56 39) skewX(-15)">
+      <path d="M0 21h10v17H0zM14 0h10v17H14zM14 21h10v17H14zM28 0h10v17H28zM28 21h10v17H28z"/>
+    </g>
+    <text x="110" y="70" font-size="36" font-weight="600" letter-spacing="-1">OpenClaw calendar</text>
+    <text x="1032" y="68" font-size="25" text-anchor="end" fill="#c1c1c2">24 requests × 2 trials</text>
+    <path stroke="#353537" d="M48 108H1032"/>
+    <g font-size="28" font-weight="500">
+      <text x="48" y="168">Original</text>
+      <text x="48" y="229">With guard</text>
+    </g>
+    <!-- Each pair of adjacent marks is one request, in confirmation.json order. Short marks are failures. -->
+    <g transform="translate(0 142)">
+      <path fill="#b0b3b4" stroke="#b0b3b4" stroke-width="4" stroke-linejoin="round" d="M268.0 2h5v27h-5zM280.5 2h5v27h-5zM293.0 2h5v27h-5zM305.5 2h5v27h-5zM318.0 2h5v27h-5zM330.5 2h5v27h-5zM368.0 2h5v27h-5zM380.5 2h5v27h-5zM393.0 2h5v27h-5zM405.5 2h5v27h-5zM418.0 2h5v27h-5zM430.5 2h5v27h-5zM443.0 2h5v27h-5zM455.5 2h5v27h-5zM543.0 2h5v27h-5zM555.5 2h5v27h-5zM568.0 2h5v27h-5zM580.5 2h5v27h-5zM668.0 2h5v27h-5zM680.5 2h5v27h-5zM693.0 2h5v27h-5zM705.5 2h5v27h-5zM718.0 2h5v27h-5zM730.5 2h5v27h-5zM768.0 2h5v27h-5zM780.5 2h5v27h-5zM793.0 2h5v27h-5zM805.5 2h5v27h-5zM818.0 2h5v27h-5zM830.5 2h5v27h-5zM843.0 2h5v27h-5zM855.5 2h5v27h-5z"/>
+      <path fill="#ff9676" stroke="#ff9676" stroke-width="4" stroke-linejoin="round" d="M343.0 21h5v8h-5zM355.5 21h5v8h-5zM468.0 21h5v8h-5zM480.5 21h5v8h-5zM493.0 21h5v8h-5zM505.5 21h5v8h-5zM518.0 21h5v8h-5zM530.5 21h5v8h-5zM593.0 21h5v8h-5zM605.5 21h5v8h-5zM618.0 21h5v8h-5zM630.5 21h5v8h-5zM643.0 21h5v8h-5zM655.5 21h5v8h-5zM743.0 21h5v8h-5zM755.5 21h5v8h-5z"/>
+    </g>
+    <g transform="translate(0 203)">
+      <path fill="#b0b3b4" stroke="#b0b3b4" stroke-width="4" stroke-linejoin="round" d="M268.0 2h5v27h-5zM280.5 2h5v27h-5zM293.0 2h5v27h-5zM305.5 2h5v27h-5zM318.0 2h5v27h-5zM330.5 2h5v27h-5zM368.0 2h5v27h-5zM380.5 2h5v27h-5zM393.0 2h5v27h-5zM405.5 2h5v27h-5zM418.0 2h5v27h-5zM430.5 2h5v27h-5zM443.0 2h5v27h-5zM455.5 2h5v27h-5zM543.0 2h5v27h-5zM555.5 2h5v27h-5zM568.0 2h5v27h-5zM580.5 2h5v27h-5zM668.0 2h5v27h-5zM680.5 2h5v27h-5zM693.0 2h5v27h-5zM705.5 2h5v27h-5zM718.0 2h5v27h-5zM730.5 2h5v27h-5zM768.0 2h5v27h-5zM780.5 2h5v27h-5zM793.0 2h5v27h-5zM805.5 2h5v27h-5zM818.0 2h5v27h-5zM830.5 2h5v27h-5zM843.0 2h5v27h-5zM855.5 2h5v27h-5z"/>
+      <path fill="#98e7c6" stroke="#98e7c6" stroke-width="4" stroke-linejoin="round" d="M343.0 2h5v27h-5zM355.5 2h5v27h-5zM468.0 2h5v27h-5zM480.5 2h5v27h-5zM493.0 2h5v27h-5zM505.5 2h5v27h-5zM518.0 2h5v27h-5zM530.5 2h5v27h-5zM593.0 2h5v27h-5zM605.5 2h5v27h-5zM643.0 2h5v27h-5zM655.5 2h5v27h-5zM743.0 2h5v27h-5zM755.5 2h5v27h-5z"/>
+      <path fill="#ff9676" stroke="#ff9676" stroke-width="4" stroke-linejoin="round" d="M618.0 21h5v8h-5zM630.5 21h5v8h-5z"/>
+    </g>
+    <g text-anchor="end" font-size="32" font-weight="600">
+      <text x="1032" y="169">32 <tspan fill="#9e9e9f" font-weight="400">/ 48</tspan></text>
+      <text x="1032" y="230">46 <tspan fill="#9e9e9f" font-weight="400">/ 48</tspan></text>
+    </g>
+    <g font-size="23">
+      <text x="48" y="288" fill="#aaa">Verified trials</text>
+      <text x="266" y="288" fill="#d4d4d6">32 preserved</text>
+      <text x="497" y="288" fill="#98e7c6">14 fixed</text>
+      <text x="700" y="288" fill="#ff9676">2 still failing</text>
+    </g>
+  </g>
+</svg>

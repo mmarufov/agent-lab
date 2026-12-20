@@ -1,0 +1,170 @@
+[
+  {
+    "id": "dev-01",
+    "repo": "marin-m/pbtk",
+    "commit": "8c654b7ff3bd3d568363367fdada044f03ab6a88",
+    "path": "uv.lock",
+    "sha256": "17c80745265d4bc2ecadb29261715caae5c0f98d0f8926a5b0ce446c3ce2d821"
+  },
+  {
+    "id": "dev-02",
+    "repo": "teorth/estimates",
+    "commit": "1dfdd68311a26100283a0e97e9d569f8fc9f9341",
+    "path": "uv.lock",
+    "sha256": "79ae17973953c8165a3443d48f817aa753415c749cafc89588b843081f9fae04"
+  },
+  {
+    "id": "dev-03",
+    "repo": "Mahdisadjadi/arxivscraper",
+    "commit": "de67280cc3cb3d36deebc0cd4addebd3b26efe7e",
+    "path": "uv.lock",
+    "sha256": "3754a62797432fed6c17cd5062c8c65c0868bd62e1701ecf850098d52837218e"
+  },
+  {
+    "id": "dev-04",
+    "repo": "s3s-project/s3s",
+    "commit": "81dccd0cef5784cb437f72ebc7ac5e773434571b",
+    "path": "uv.lock",
+    "sha256": "e94913fb72cd796663bf298f5d25e3b00adb838859c1c0b4cddc5c756c6e3450"
+  },
+  {
+    "id": "dev-05",
+    "repo": "script-wizards/athanor",
+    "commit": "ad24b16fd8ba86d1890e505556b85a0a97051e4d",
+    "path": "uv.lock",
+    "sha256": "e623a635bf5d13a29a5906661f0a560c1e8bfee1671ff80af18e25a2750c68b1"
+  },
+  {
+    "id": "dev-06",
+    "repo": "yoavst/ida-ios-helper",
+    "commit": "65c7b03171f006c4fe476bca4bceefe25d24769f",
+    "path": "uv.lock",
+    "sha256": "21e627c0fdbd03718e67a438c1a159e448702fe136c35cb46c8c0355f4ee9eb4"
+  },
+  {
+    "id": "dev-07",
+    "repo": "mikepqr/resume-markdown",
+    "commit": "92afc0159ffae7d7fbe125cde7fe64be13264419",
+    "path": "uv.lock",
+    "sha256": "ab963b75bbfb8a24bda78644c03cc1523da493f38c049e9bcb6826d895aed9ea"
+  },
+  {
+    "id": "dev-08",
+    "repo": "buildkite/python-docker-example",
+    "commit": "98dbb2eda4e585e5a86209931e31c3787f1adf70",
+    "path": "uv.lock",
+    "sha256": "6a7f56519ccf17309bf542185eab21e03a85ebd606aff26552487d31dbc31dea"
+  },
+  {
+    "id": "final-01",
+    "repo": "Frojd/wagtail-trash",
+    "commit": "385a7ac8794b72c26a4664757c8753842104583e",
+    "path": "uv.lock",
+    "sha256": "467710c64e6565b605fd0e695eff62dd51184fabc42613a21854418ec3da3798"
+  },
+  {
+    "id": "final-02",
+    "repo": "getsentry/uptime-checker",
+    "commit": "ffab923dbe6dcb0a5aef849a3db3abb36375dff2",
+    "path": "uv.lock",
+    "sha256": "856e4badf481a3ef11ec845194fb00f248d51547288a8bb54c0317f2479d4813"
+  },
+  {
+    "id": "final-03",
+    "repo": "Shu-Ji/shadowrocket-anti-ad",
+    "commit": "b02d2d8aaddc516d4e9305c493b649451b29233b",
+    "path": "uv.lock",
+    "sha256": "9fa7bf700c50c007a4a7f698270a36ce3e514cac0ccd5076351d84fd6cf064b1"
+  },
+  {
+    "id": "final-04",
+    "repo": "donmerendolo/anki-carnet-conducir",
+    "commit": "2fdcbd78d0ae61571fc3692ff867db19ba9791e1",
+    "path": "uv.lock",
+    "sha256": "0480e60640d2a8cbc072cba0ca862ebbf7d7241409246e53395038eaab56afc1"
+  },
+  {
+    "id": "final-05",
+    "repo": "xhluca/session-migrate",
+    "commit": "fefb719088dc0157b16f071065daa30434a0b980",
+    "path": "uv.lock",
+    "sha256": "9745f9114bdcaff1a81943a927ebd7283346f1b3b267a56d65cfafc4b8988298"
+  },
+  {
+    "id": "final-06",
+    "repo": "phulin/tower-together",
+    "commit": "073c0e4e4b78f440742d1f6ff8ea1ad8e7d52ccb",
+    "path": "uv.lock",
+    "sha256": "aed1f45b6353dc6092dc475634cec3bd67e7e6987892fe3ff2e5eab28899bbaf"
+  },
+  {
+    "id": "final-07",
+    "repo": "shack/synth",
+    "commit": "556b529433d0f4b73c9cd5c05671528fa48458ed",
+    "path": "uv.lock",
+    "sha256": "68ec054c45ae814e2ac4ae5b60ef62ed3cabc62c8b89a894e6f4a064211cfab4"
+  },
+  {
+    "id": "final-08",
+    "repo": "lig/mnj",
+    "commit": "3a5d01b2d0e421b65cbb2d6770c303c8ca50c823",
+    "path": "uv.lock",
+    "sha256": "491a598b322d534234011985389934803f3a610af42f85827d3e9a8417d68a13"
+  },
+  {
+    "id": "final-09",
+    "repo": "deepgram/voice-agent-python-client",
+    "commit": "a50afe646ce414ade93a83a83303cc9e4734ddbd",
+    "path": "uv.lock",
+    "sha256": "e395000e9935199471ec3f7d8af8a670b753bd5ccea5870cf4bdaab3d2d1137d"
+  },
+  {
+    "id": "final-10",
+    "repo": "a16z/jsi",
+    "commit": "45c79699851f49d39052f9d41b56f270c94264d7",
+    "path": "uv.lock",
+    "sha256": "cb70a18eb6d3515581078d621f6f9f05a069ff7fb9b9d729d985bb5cf6af60f9"
+  },
+  {
+    "id": "final-11",
+    "repo": "haczen/ai-dialog-manage",
+    "commit": "825a774cc69153041da489e3fd1014952b314a58",
+    "path": "uv.lock",
+    "sha256": "e707787bb288d6b3c0a11c980e99b43dba821e7be357a6d5d69bf3b92abd6cde"
+  },
+  {
+    "id": "final-12",
+    "repo": "BehiSecc/bugSkills",
+    "commit": "52bc14eac013c7f0dc1e043c20a98b721a8c96ef",
+    "path": "uv.lock",
+    "sha256": "8014104133c0b360de0a1138aeae7c8167fee4916dbb9feb9b9129e14fbed7a4"
+  },
+  {
+    "id": "final-13",
+    "repo": "kachofugetsu09/akashic-agent",
+    "commit": "82b373b98574e44e8727dda30c4a4755aa6f784a",
+    "path": "uv.lock",
+    "sha256": "c0b8083eda5eff305c28c67197055b8fcc9cce6c3b60d3dbb1671fcc143850e9"
+  },
+  {
+    "id": "final-14",
+    "repo": "saleemrashid/badecparams",
+    "commit": "775a049d42d183c13bd850fabeb5e2ae4614dd7a",
+    "path": "uv.lock",
+    "sha256": "ccc7ab6149398c415a5ea73b02af3dccd9e3066c6b8d7f4f9ed1e41a9320c188"
+  },
+  {
+    "id": "final-15",
+    "repo": "migmoog/vimdow",
+    "commit": "19d412c10612a714c35fb1e5de55973c6073c41d",
+    "path": "uv.lock",
+    "sha256": "d3d047848f8d35f2d424d4b053315fc3775c8934cd4523ac8b0629d24d008a18"
+  },
+  {
+    "id": "final-16",
+    "repo": "MAAP-Project/maap-documentation",
+    "commit": "c637868aa8374a00872b1f4cb6bdb064f5eac217",
+    "path": "uv.lock",
+    "sha256": "4592c29d61759086bbfbed46453b1be6544b4a7e39765a3f1b5633ded66f67df"
+  }
+]

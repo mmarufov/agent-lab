@@ -1,0 +1,42 @@
+[
+  {
+    "id": "jellyfin",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/jellyfin-29544616523-excerpt.log",
+    "rawHash": "6306c571da5f729c99d6ebd27246b39e41ab5b97a091784e5ba1a8278e77be15"
+  },
+  {
+    "id": "containerd",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/containerd-29358848438-excerpt.log",
+    "rawHash": "1ef2a734092306e2476b2bc4a9872aeb4ff5a31f26634b2e97f90e95aa912f25"
+  },
+  {
+    "id": "grafana",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/grafana-27635190952.log",
+    "rawHash": "286b66632b3d7c2f73a91bbef9c5fe9d925e79f3b777f81300e184bdbf94edc9"
+  },
+  {
+    "id": "react",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/react-29335289512-excerpt.log",
+    "rawHash": "2a873bfbb6ec0df654203ed2113703aece5445e4e7e91be09864b58d181863d5"
+  },
+  {
+    "id": "express",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/express-29218121905-excerpt.log",
+    "rawHash": "0396bb62dd9036bff8d9d49f500be124dbf357741e0158ccc95026214c9bb106"
+  },
+  {
+    "id": "phoenix",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/phoenix-28866117635-excerpt.log",
+    "rawHash": "6f6a3de75d7b277555e9d2473c20f03f128db4ef16459cfda6f3b63d158ff383"
+  },
+  {
+    "id": "signal",
+    "url": "https://github.com/patchrail/patchrail/blob/c2bba6cb62906880831049676c8d4cc54a33eb20/examples/real-world/signal-android-28969358490-excerpt.log",
+    "rawHash": "55e15737162cd5028bce8eba98120c0ae240b2bee21f035e4aee99d47aa13413"
+  },
+  {
+    "id": "mocha",
+    "url": "https://github.com/mochajs/mocha/actions/runs/48418803302/job/148714166405",
+    "rawHash": "7bee1ac53bb8d98add0f1c99d0322c2e3ffd32fd1b998cc233348896019d74d1"
+  }
+]

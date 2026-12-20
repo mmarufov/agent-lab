@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readTicketTool } from '../src/verification/tool-file';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { createPool } from '@agent-lab/lab/database';
@@ -8,7 +8,7 @@ async function main() {
   const {values} = parseArgs({ options: {tool:{type:'string'}, proposal:{type:'string'}} });
   if (Boolean(values.tool) === Boolean(values.proposal)) throw new Error('Select --proposal <uuid> or --tool <file.cjs>');
   let source: string;
-  if (values.tool) source = await readFile(values.tool, 'utf8');
+  if (values.tool) source = (await readTicketTool(values.tool)).source;
   else {
     const pool = createPool();
     try {

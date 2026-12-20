@@ -1,66 +1,76 @@
 # Agent Lab
 
-Did the agent create exactly one ticket? Drop its first confirmation *after* the database commits, let it retry, and inspect the actual rows. Agent Lab ties the answer to the fault, the tool source, and an independently verified repair.
+A local CLI for testing changes to AI agents. Run two versions on the same tasks, verify what happened, and see exactly which cases improved or broke.
 
-![A verified repair beside the failed baseline](docs/screenshots/comparison-desktop.png)
+[Quickstart](#quickstart) · [Coding agents](#use-with-codex-or-claude-code) · [Examples](examples/) · [Docs](docs/) · [Contributing](CONTRIBUTING.md)
 
-The ticket workbench uses a real AI SDK tool loop, a deterministic model fixture, Workflow Local World, disposable Docker guests, and PostgreSQL. Optional repair generation runs libfx against local Ollama. The original Daily/Eve investigation workbench remains at `/runs`.
+<a href="docs/experiments/openclaw/">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/calendar-small.svg">
+    <img src="docs/assets/calendar.svg" alt="OpenClaw calendar comparison. Verified attempts rose from 32 of 48 to 46 of 48, with no lost successes and two remaining failures.">
+  </picture>
+</a>
 
-## Reproduce the failure and replay the repair
+In our [OpenClaw calendar experiment](docs/experiments/openclaw/), the model proposed the same moves in all 48 pairs. Adding an overlap check to the tool prevented **14 double bookings**. Agent Lab kept the fix as the new local baseline and flagged two remaining unauthorized writes.
 
-Requires Docker and pnpm **12.9.1**. pnpm installs Node 24 as specified by the project. The database uses loopback port **55437** and the workbench uses **3417**. From the repository root:
+## Quickstart
 
-```sh
-pnpm install --frozen-lockfile
-cp -n .env.example .env.local
-docker pull node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
-pnpm db:up
-pnpm dev:lab
-```
-
-Open [the verification workbench](http://127.0.0.1:3417/verification) and run **Lost ticket confirmation**, or use another terminal:
+Replay the saved moves with **Node.js 24**. No install, model or account required.
 
 ```sh
-pnpm lab verify scenarios/tickets/lost-confirmation.json
-# Prints the baseline run ID and exits 1 because two tickets exist.
-pnpm lab replay <baseline-id> examples/support-ticket/recorded-candidate.cjs
-pnpm lab compare <baseline-id> <candidate-run-id>
+git clone https://github.com/mmarufov/agent-lab.git
+cd agent-lab
+node docs/experiments/openclaw/replay.mjs
 ```
 
-The replay file is the exact output from a recorded libfx run. Importing it labels its origin in the UI and executes it against fresh rows. The CLI, dashboard and TypeScript client use the same local API and verifier. Only generating a new proposal needs a model.
+Expect **32 → 46 verified** across 24 requests run twice. [See why two attempts still failed](docs/experiments/openclaw/README.md#why-the-release-check-still-failed).
 
-## Generate a fresh proposal
+### Try the CLI
 
-Start Ollama on loopback with `qwen3:latest` available. Run `ollama serve` if the service is stopped. `ollama pull qwen3` downloads the model if needed. In the repair workspace choose **Generate fx repair**, inspect its diff, then replay the candidate. The CLI equivalent:
+From the same checkout on macOS or Linux, build just the CLI with Node.js 24 and npm. This skips the web app, database and model setup.
 
 ```sh
-pnpm lab repair <failed-baseline-id> --json
-pnpm lab verify --candidate <proposal-id>
-pnpm benchmark:tickets <proposal-id> 20
+npm ci --prefix packages/cli --ignore-scripts
+npm run --prefix packages/cli build
+lab="$PWD/packages/cli/dist/agent-lab.mjs"
+node "$lab" demo --out demo.html
 ```
 
-Generation can return invalid code, a candidate that still fails, or a passing change. Every submitted trial and generation attempt has its own record. No automatic promotion to the original source occurs.
+Open `demo.html` and select **return**. In this recorded example, a shorter input dropped a citation and broke a previously correct answer. The demo uses synthetic token counts and makes no model calls.
 
-## Bring a tool
+For a fresh run, [try the SQLite outbox](docs/experiments/effects.md) or [connect OpenClaw](docs/experiments/openclaw.md). In the guides, replace `agent-lab` with `node "$lab"`. The absolute path works across directories in this shell. You can also [install the local package](docs/experiments/cli.md).
 
-The supported adapter runs a TypeScript or CommonJS ticket request mapper within the bundled support-ticket agent. It receives the subject, stable operation ID, and attempt number. The host accepts a subject and optional idempotency key. Export a single function with no external dependencies. [TypeScript tool](examples/support-ticket/tool.ts) · [Runnable integration](examples/support-ticket/verify.ts)
+## Use with Codex or Claude Code
 
-```ts
-import { registerTicketAgent } from "./src/verification/client";
-import { defaultScenario } from "./src/verification/types";
+In the same shell, install the CLI in a trusted project. Replace the example path.
 
-const agent = registerTicketAgent({ toolFile: "examples/support-ticket/tool.ts" });
-const run = await agent.verify(defaultScenario("lost-confirmation"));
-console.log(run.status, run.tickets);
+```sh
+cd /path/to/your/project && node "$lab" install
 ```
 
-The [scenario files](scenarios/tickets) cover lost confirmation, rate limiting, timeout, persistent failure, duplicate execution, malformed response, and a healthy control. The scenario builder exports the same versioned JSON accepted by the CLI. Supply `--json` for machine-readable output. `verify` and `replay` exit 0 for pass, 1 for a failed assertion, and 2 for invalid input, infrastructure error or cancellation.
+The installer adds [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](.claude/skills/agent-lab/SKILL.md) skills and saves a project copy at `.agent-lab/bin/agent-lab.mjs`. Try this prompt in a new session.
 
-## Evidence and operation
+> Use Agent Lab to find one failing case. Test a small fix against the original on the same inputs. Show me every regression, the token and time costs, and the report. Leave my source untouched.
 
-- [Results and raw evidence](docs/verification/results.md) cover paired trials, local repair attempts, held-out cases, timings and verification limits.
-- [Architecture and research](docs/verification/design.md) cover state ownership, runtime boundaries, idempotency, prior art and integration decisions.
-- [Local deployment and recovery](docs/verification/operations.md) covers production build, exact environment settings, cancellation, tests and cleanup.
-- The [45-second walkthrough](docs/verification/launch.md) follows the failed run and the verified repair.
+Start with [reviewed examples and expected outcomes](docs/experiments/cases.md). Without labels, Agent Lab can inspect a run but cannot score it.
 
-The Daily/Eve investigator can still diagnose saved outage captures with scoped evidence tools, evaluate citations and review findings. Use `pnpm daily:up` and `pnpm daily:capture` for that separate application lab. Live Daily investigations use Eve and AI Gateway credentials. Viewing existing investigations and running the ticket regression require no Gateway credentials.
+## What happens to a change?
+
+| Question | What Agent Lab checks |
+| --- | --- |
+| Did the task succeed? | A verifier checks each answer, citation or observed write against the expected outcome. |
+| Is the change worth keeping? | `iterate` weighs verified gains against regressions, tokens and time. It can advance the local baseline, reject a change or hold it for more evidence. |
+| Can it pass CI? | `gate` checks required conditions on every trial and can write JUnit results. A better version can still fail. |
+| Can I get the original back? | `history` lists saved versions. `restore` writes a copy to a new path. Your application stays untouched. |
+
+[Run your first comparison](docs/experiments/beta.md) · [Review the decision rules](docs/experiments/decisions.md) · [Inspect an offline report](docs/experiments/report.md)
+
+## More experiments
+
+- **[Aider](docs/experiments/aider.md)** — A context filter lost three correct edits. A follow-up on 12 different repositories cut total tokens by 75% and passed 24/24 edits.
+- **[Pi](docs/experiments/pi-reliability.md)** — Five citation repairs produced one extra verified answer. The gain fell short of the target.
+- **[Ticket workbench](docs/verification/)** — Drop a confirmation after a PostgreSQL commit and check whether a retry creates two tickets.
+
+Run only trusted adapters and verifiers. Reports and evidence can include source code, inputs and outputs. [Review the trust boundary](docs/experiments/architecture.md#trust-boundary) before sharing them.
+
+[![Verification](https://github.com/mmarufov/agent-lab/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/mmarufov/agent-lab/actions/workflows/verification.yml)

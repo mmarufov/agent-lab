@@ -1,5 +1,7 @@
 "use client";
 
+import { reviewedStatus } from "@/verification/types";
+
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, ChevronRight, FlaskConical, Search } from "lucide-react";
@@ -21,7 +23,7 @@ function RunList({ runs }: { runs: RunSummary[] }) {
   const [limit, setLimit] = useState(15);
   const matching = runs.filter(
     (r) =>
-      (filter === "all" || r.status === filter) &&
+      (filter === "all" || reviewedStatus(r) === filter) &&
       [r.id, r.scenario.name, faults[r.scenario.fault].label, r.variant].some(
         (x) => x.toLowerCase().includes(search.toLowerCase()),
       ),
@@ -90,7 +92,7 @@ function RunList({ runs }: { runs: RunSummary[] }) {
                   </td>
                   <td className="vf-cap">{r.variant}</td>
                   <td>
-                    <Status value={r.status} />
+                    <Status value={reviewedStatus(r)} />
                   </td>
                   <td className="vf-mono">{duration(r.durationMs)}</td>
                   <td>{stamp(r.startedAt)}</td>
@@ -133,10 +135,9 @@ export function Overview() {
   const { data, error, refresh } = useRuns();
   const runs = data?.runs ?? [];
   const completed = runs.filter(
-    (r) => r.status === "passed" || r.status === "failed",
+    (r) => reviewedStatus(r) === "passed" || reviewedStatus(r) === "failed",
   );
-  const passed = completed.filter((r) => r.status === "passed").length;
-  const failed = completed.length - passed;
+  const failed = completed.filter((r) => r.status === "failed").length;
   const history = completed.slice(0, 24).reverse();
   return (
     <>
@@ -151,20 +152,14 @@ export function Overview() {
       <Alert message={error} retry={refresh} />
       <div className="vf-metrics">
         <div>
-          <span>Verified pass rate</span>
-          <strong>
-            {completed.length
-              ? Math.round((passed / completed.length) * 100) + "%"
-              : "—"}
-          </strong>
-          <small>
-            {passed} of {completed.length} graded runs
-          </small>
+          <span>Graded runs</span>
+          <strong>{data ? completed.length : "—"}</strong>
+          <small>Inspect matched replays to compare changes</small>
         </div>
         <div>
           <span>Failed runs</span>
           <strong>{data ? failed : "—"}</strong>
-          <small>Independent assertions failed</small>
+          <small>Scenario or mapper check failed</small>
         </div>
         <div>
           <span>Candidate replays</span>
@@ -181,7 +176,7 @@ export function Overview() {
                 <Link
                   key={r.id}
                   href={`/verification/${r.id}`}
-                  data-status={r.status}
+                  data-status={reviewedStatus(r)}
                   title={`${r.scenario.name}: ${r.status}`}
                   aria-label={`Open ${r.status} run ${r.id}`}
                 />

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "final-01",
+    "repo": "davidobrien1985/delete-aws-default-vpc",
+    "commit": "eb1c691b15d17c8874d1f5ea304b3605db5c215d",
+    "path": "uv.lock",
+    "sha256": "5a2ff36b558b6459767b798ff5950463e9e8b74e41b96f4373a56082ec6a5c36"
+  },
+  {
+    "id": "final-02",
+    "repo": "ndc-dev/ndc-ime-dic",
+    "commit": "f29277bfb9817aeeb67a0f360b56ae0b01055cfa",
+    "path": "uv.lock",
+    "sha256": "c83862bf664c89df5d618e8694a323d5468403673ad31052eba8543012d0c55d"
+  },
+  {
+    "id": "final-03",
+    "repo": "bf-interop/DCTap",
+    "commit": "9a4816cfb51328c2c7fa8d62af9a51d602bec823",
+    "path": "uv.lock",
+    "sha256": "af8941e1c35c04b46b74a5327aa46181c39d653aa6e964073859f83b18f7415e"
+  },
+  {
+    "id": "final-04",
+    "repo": "huangjia2019/ontology-fde",
+    "commit": "1432fef95a31ba83396013044863926f1bce928d",
+    "path": "uv.lock",
+    "sha256": "423f081233940115e99a43178a92a84ae48420610b04f75fbe577b9287a88d43"
+  },
+  {
+    "id": "final-05",
+    "repo": "ezku100/caparazon-shell",
+    "commit": "8117a34075f0b4de4454548a4521aba58c8adcf5",
+    "path": "uv.lock",
+    "sha256": "d94349ad91d8ae029b610a84bd2ebfe09c7cd1b71816257c112e46ac8be4a911"
+  },
+  {
+    "id": "final-06",
+    "repo": "ZhaorongDai/binance-data-downloader",
+    "commit": "31a7046c6d465595dee44f70d830185376b30902",
+    "path": "uv.lock",
+    "sha256": "92c9a34e02518f9dbea1e60dc7a84469742690ad08ac83ebf763559899484a02"
+  },
+  {
+    "id": "final-07",
+    "repo": "frappe/cargo",
+    "commit": "9b1621275fe9b8e6b82f2c066f91005b4d1f71ad",
+    "path": "uv.lock",
+    "sha256": "6330dc3d17c4b5aac2588fdda32596ac396d1ebd427e6d3b9d76bb7782ee7743"
+  },
+  {
+    "id": "final-08",
+    "repo": "t3tra-dev/tcp-ip",
+    "commit": "73121f8c1749f701aa08299061c719bae5ea0112",
+    "path": "uv.lock",
+    "sha256": "88eff9e9dfe93f0a6b2cdca07272096b34a0fac7874f62da0e9f705f54227473"
+  },
+  {
+    "id": "final-09",
+    "repo": "Ravenswatch-Modding/RavenswatchModManager",
+    "commit": "efb8dbf2162e951eafd43d624d975dc5efa3e88e",
+    "path": "uv.lock",
+    "sha256": "f9e1f701897c44a2b38fae23001b039740a80f3b2abecc97e4df46586b5d49b6"
+  },
+  {
+    "id": "final-10",
+    "repo": "VCA-EPFL/graphiti",
+    "commit": "6fde142e1ded3b7ff214f1ecaa816b140e4ecb9a",
+    "path": "uv.lock",
+    "sha256": "097330c48971187758d8445230941f80aa8227c81a346a0530c78234d97a6b48"
+  },
+  {
+    "id": "final-11",
+    "repo": "AquilaIgnis/viveNotes",
+    "commit": "64a033e3268ad5b26b11673606a58adaf2e925c9",
+    "path": "uv.lock",
+    "sha256": "0ec039e1c8c5a6064ad8c063e0cb9eae4e0a332747f257db4c1a9603e9587b61"
+  },
+  {
+    "id": "final-12",
+    "repo": "mja00/kami-chan-optimized",
+    "commit": "f81890857448889cf680658880de114557db4038",
+    "path": "uv.lock",
+    "sha256": "75378a5f7408b459ef0d4caab4a9afed0d7dde76cb5286ecfb3b7523c4daebc8"
+  }
+]

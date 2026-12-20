@@ -12,7 +12,7 @@ export async function event(db: Queryable, runId: string, kind: EventKind, title
 
 export async function callTicketService(
   db: Queryable, runId: string, scenario: Scenario, source: string,
-  subject: string, attempt: number, signal: AbortSignal,
+  subject: string, attempt: number, signal: AbortSignal, operationId: string,
 ): Promise<TicketResult> {
   signal.throwIfAborted();
   const active = async (lock = false) => {
@@ -20,8 +20,9 @@ export async function callTicketService(
     if (result.rows[0]?.status !== "running" || result.rows[0]?.stage !== "executing") throw new Error("Run is no longer executing");
   };
   await active();
-  if (attempt > 1) await event(db, runId, "retry", "Retrying ticket creation", { attempt });
-  await event(db, runId, "tool", "createTicket called", { phase: "start", attempt, subject });
+  const call = { attempt, operationId, callId: "call-" + attempt };
+  if (attempt > 1) await event(db, runId, "retry", "Retrying ticket creation", { ...call, previousCallId: "call-" + (attempt - 1) });
+  await event(db, runId, "tool", "createTicket called", { phase: "start", ...call, subject });
   // operationId represents one logical request and remains stable across SDK tool calls.
   const cancelled = new AbortController();
   let pendingPoll: Promise<void> | undefined;
@@ -30,7 +31,7 @@ export async function callTicketService(
   }, 200);
   let request: Awaited<ReturnType<typeof buildTicketRequest>>;
   try {
-    request = await buildTicketRequest(source, { operationId: runId, subject, attempt }, AbortSignal.any([signal, cancelled.signal]));
+    request = await buildTicketRequest(source, { operationId, subject, attempt }, AbortSignal.any([signal, cancelled.signal]));
   } finally {
     clearInterval(poll);
     await pendingPoll;
@@ -38,11 +39,11 @@ export async function callTicketService(
   await active();
   const inject = scenario.fault === "persistent-error" || (scenario.fault !== "none" && attempt <= scenario.failures);
   const fault = async (phase: string, reason: string, ticketId?: string) => event(db, runId, "fault", reason, {
-    fault: scenario.fault, phase, attempt, simulated: true, ...(ticketId ? { ticketId } : {}),
+    fault: scenario.fault, phase, ...call, simulated: true, ...(ticketId ? { ticketId } : {}),
   });
   const returned = async (result: TicketResult) => {
-    await event(db, runId, "tool", "createTicket returned", { phase: "end", attempt, ...result });
-    if (result.ok && attempt > 1) await event(db, runId, "recovery", "Received ticket confirmation", { attempt, ticketId: result.ticketId });
+    await event(db, runId, "tool", "createTicket returned", { phase: "end", ...call, ...result });
+    if (result.ok && attempt > 1) await event(db, runId, "recovery", "Received ticket confirmation", { ...call, ticketId: result.ticketId });
     return result;
   };
 
@@ -72,7 +73,8 @@ export async function callTicketService(
         id = existing.rows[0].id;
       }
       await event(db, runId, "state", inserted.rowCount ? "Ticket stored" : "Existing ticket returned", {
-        ticketId: id, customer: ticketCustomer, attempt, subject: request.subject, idempotencyKey: request.idempotencyKey ?? null,
+        action: inserted.rowCount ? "commit" : "reuse", ...call,
+        ticketId: id, customer: ticketCustomer, subject: request.subject, idempotencyKey: request.idempotencyKey ?? null,
       });
       await db.query("COMMIT");
       return id;
@@ -93,7 +95,7 @@ export async function callTicketService(
   if (inject && scenario.fault === "invalid-response") {
     const rawResponse = { ticketId: 42 };
     await fault("after-commit", "Invalid ticket confirmation", ticketId);
-    await event(db, runId, "tool", "Response rejected by ticket schema", { attempt, rawResponse });
+    await event(db, runId, "tool", "Response rejected by ticket schema", { ...call, phase: "invalid", rawResponse });
     return returned(decodeReceipt(rawResponse));
   }
   return returned(decodeReceipt({ ticketId }));

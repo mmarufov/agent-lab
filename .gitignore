@@ -28,6 +28,7 @@
 # local research, screenshots, and personal session handoff
 /.context/
 /docs/SESSION_CONTEXT.md
+/docs/UNDERSTAND_LATER.md
 
 # debug
 npm-debug.log*
@@ -49,3 +50,8 @@ next-env.d.ts
 /.workflow-data/
 /.workflow/
 /.swc
+
+# Local experiment records
+.agent-lab/
+/demo.html
+/agent-lab-cli-*.tgz

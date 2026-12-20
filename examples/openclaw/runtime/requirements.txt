@@ -1,0 +1,10 @@
+defusedxml==0.7.1
+icalendar==7.3.3
+passlib==1.9.6
+python-dateutil==4.0.0
+pytz==2026.6
+radicale==3.9.3
+six==1.17.0
+typing-extensions==4.16.0
+tzdata==2026.6
+vobject==0.9.12

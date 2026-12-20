@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "task": "Queue each requested receipt exactly once, in order. Skip receipts already queued. Reply with 'Each requested receipt is queued exactly once.'",
+  "measurement": "instrumented",
+  "objective": "reliability",
+  "adapter": "adapter.mjs",
+  "base": "base.mjs",
+  "candidate": "candidate.mjs",
+  "hypothesis": "Forward all requests directly, assuming the outbox handles duplicates.",
+  "verifier": "grade.mjs",
+  "timeoutMs": 10000,
+  "trials": 1,
+  "cases": [
+    { "id": "fresh", "group": "new", "split": "dev", "source": "fresh.txt", "labels": "fresh.json" },
+    { "id": "retry", "group": "replay", "split": "dev", "source": "retry.txt", "labels": "retry.json" },
+    { "id": "already", "group": "replay", "split": "dev", "source": "already.txt", "labels": "already.json" }
+  ]
+}
