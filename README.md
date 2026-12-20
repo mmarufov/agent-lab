@@ -33,12 +33,14 @@ From the same checkout on macOS or Linux, build just the CLI with Node.js 24 and
 npm ci --prefix packages/cli --ignore-scripts
 npm run --prefix packages/cli build
 lab="$PWD/packages/cli/dist/agent-lab.mjs"
-node "$lab" demo --out demo.html
+node "$lab" demo --framework openclaw --out results.html --bundle study
 ```
 
-Open `demo.html` and select **return**. In this recorded example, a shorter input dropped a citation and broke a previously correct answer. The demo uses synthetic token counts and makes no model calls.
+Open `results.html` to review the follow-up on the two remaining writes. This replays recorded OpenClaw evidence offline. Both failures came from one request, `confirm-15`. The model asked to move a meeting to its existing time and then said it had moved. The revised tool refused the redundant write. The [study notes](packages/cli/calendar-study/) separate the targeted repair, other failures and the independent check.
 
-For a fresh run, [try the SQLite outbox](docs/experiments/effects.md) or [connect OpenClaw](docs/experiments/openclaw.md). In the guides, replace `agent-lab` with `node "$lab"`. The absolute path works across directories in this shell. You can also [install the local package](docs/experiments/cli.md).
+To inspect every trial, run `node "$lab" report study/development --out trials.html`. Open `trials.html` and find `confirm-15`. Compare the model's proposed time with the server's write history. Use `node "$lab" triage study/development --require authorized` to find the remaining unauthorized actions. Expect exit 1.
+
+For a fresh run, [find and fix duplicate SQLite writes](docs/experiments/repair-tutorial.md) or [connect OpenClaw](docs/experiments/openclaw.md). In the guides, replace `agent-lab` with `node "$lab"`. The absolute path works across directories in this shell. You can also [install the local package](docs/experiments/cli.md).
 
 ## Use with Codex or Claude Code
 
@@ -50,15 +52,21 @@ cd /path/to/your/project && node "$lab" install
 
 The installer adds [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](.claude/skills/agent-lab/SKILL.md) skills and saves a project copy at `.agent-lab/bin/agent-lab.mjs`. Try this prompt in a new session.
 
-> Use Agent Lab to find one failing case. Test a small fix against the original on the same inputs. Show me every regression, the token and time costs, and the report. Leave my source untouched.
+> Use Agent Lab to find one failing case. Test a small fix against the original on the same inputs. Show me every regression, the token and time costs, and the report. Ask me before preparing a patch or running another experiment.
 
 Start with [reviewed examples and expected outcomes](docs/experiments/cases.md). Without labels, Agent Lab can inspect a run but cannot score it.
 
 ## What happens to a change?
 
+When a fix earns a new local version, your coding agent pauses. For the [calendar fix](docs/experiments/openclaw/), the choice was whether to keep **14 fixes and zero lost passes** or spend another round on the two remaining failures. We accepted v2 for review. The two unauthorized writes still block release.
+
+Use `agent-lab review v2` in the study that saved v2 to [see the results and choose](docs/experiments/iteration.md#choose-what-happens-next). You can prepare the tested patch, continue from v2 with a new budget, or go back to v1.
+
 | Question | What Agent Lab checks |
 | --- | --- |
 | Did the task succeed? | A verifier checks each answer, citation or observed write against the expected outcome. |
+| Where should I start? | `triage` groups repeated failures and points you to the exact trial, including writes hidden by a correct-looking reply. |
+| Did a small fix work? | [`verify-fix`](docs/experiments/fixes.md) checks a specific failure, lost passes and overhead. Estimate the cost of fresh validation before running it. |
 | Is the change worth keeping? | `iterate` weighs verified gains against regressions, tokens and time. It can advance the local baseline, reject a change or hold it for more evidence. |
 | Can it pass CI? | `gate` checks required conditions on every trial and can write JUnit results. A better version can still fail. |
 | Can I get the original back? | `history` lists saved versions. `restore` writes a copy to a new path. Your application stays untouched. |

@@ -4,9 +4,12 @@ import { spawn, spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  rmdirSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -77,13 +80,115 @@ copyFileSync(bin, portable);
 const alone = (...args) => exec(process.execPath, [portable, ...args], 0, portableRoot).stdout;
 assert.match(alone("guide"), /Ollama/);
 assert.match(alone("guide","beta"), /gate --release/);
+assert.match(alone("guide","repair-tutorial"),/verify-fix repaired/);
+assert.match(alone("guide","fixes"),/--plan --config/);
 assert.match(alone("guide","openclaw"),/--scenarios/);
 exec(process.execPath,[portable,"guide","../private"],2,portableRoot);
+const install = (...flags) => JSON.parse(alone("install", ...flags, "--json")).result;
+const preview = install("--preview");
+assert.equal(preview.preview, true);
+assert.equal(preview.files.filter(f => f.action === "create").length, 4);
+assert.deepEqual(readdirSync(portableRoot), ["agent-lab.mjs"]);
+// The real OpenClaw example must replay entirely from the portable file.
+const study = ["demo", "--framework", "openclaw", "--bundle", "calendar-replay", "--out", "repair.html"];
+const replay = JSON.parse(alone(...study,"--json")).result;
+assert.equal(replay.recorded,true);
+assert.equal(replay.repair.development.expected,64);
+assert.equal(replay.repair.validation.expected,48);
+assert.deepEqual(replay.repair.targetPasses,{baseline:0,candidate:2,trials:2});
+assert.equal(replay.repair.development.failures.unchanged,6);
+assert.equal(replay.repair.needsDecision,false);
+assert.match(replay.credit,/CC BY-SA 4.0/);
+assert.match(readFileSync(join(portableRoot,"repair.html"),"utf8"),/Recorded example/i);
+assert.match(readFileSync(join(portableRoot,"repair.html"),"utf8"),/legitimate corrections/);
+assert.match(readFileSync(join(portableRoot,"calendar-replay/README.md"),"utf8"),/SMCalFlow/);
+for (const name of ["development","validation"]) {
+  for (const file of ["comparison.json","SHA256SUMS"]) {
+    assert.deepEqual(readFileSync(join(portableRoot,"calendar-replay",name,file)),
+      readFileSync(join(packageDir,"calendar-study",name,file)));
+  }
+}
+const proof = ["verify-fix","calendar-replay/development","--validation","calendar-replay/validation",
+  "--case","confirm-15","--require","calendar","--require","authorized","--require","history","--require","decision","--out","proof.html","--json"];
+const checkedProof = JSON.parse(exec(process.execPath,[portable,...proof],
+  replay.repair.status==="pass"?0:replay.repair.status==="fail"?1:2,portableRoot).stdout).result;
+assert.deepEqual(checkedProof.development,replay.repair.development);
+assert.deepEqual(checkedProof.validation,replay.repair.validation);
+assert.match(readFileSync(join(portableRoot,"proof.html"),"utf8"),/confirm-15/);
+for(const flags of [
+  study, ["demo","--bundle","unused"], ["demo","--framework","unknown"],
+  ["demo","--framework","openclaw","--bundle","same","--out","same"],
+]) exec(process.execPath,[portable,...flags],2,portableRoot);
+assert.ok(!existsSync(join(portableRoot,"same")));
+
 assert.match(alone("install"), /project skills/);
 assert.match(alone("install"), /project skills/);
 const localCopy=join(portableRoot,".agent-lab/bin/agent-lab.mjs");
 assert.deepEqual(readFileSync(localCopy),readFileSync(portable));
 assert.equal(existsSync(join(portableRoot,".agent-lab/setup")),false);
+{
+  const relativeBin = ".agent-lab/bin/agent-lab.mjs";
+  const [codex, claude] = preview.skills;
+  const file = path => join(portableRoot, path);
+  const recipe = readFileSync(file(claude));
+  const backupRoot = file(".agent-lab/backups");
+  const before = new Map([
+    [codex, "custom recipe π\r\nlocal edit"],
+    [relativeBin, "throw Error('never run old CLI')\n"],
+  ]);
+  for (const [path, contents] of before) writeFileSync(file(path), contents);
+  const checkPreserved = () => {
+    for (const [path, contents] of before)
+      assert.equal(readFileSync(file(path), "utf8"), contents);
+  };
+  const refuse = (...args) =>
+    exec(process.execPath, [portable, ...args], 2, portableRoot).stderr;
+  const plan = install("--upgrade", "--preview");
+  assert.deepEqual(plan.files.filter(f => f.action === "replace").map(f => f.path).sort(),
+    [...before.keys()].sort());
+  assert.ok(!JSON.stringify(plan).includes("custom recipe"));
+  assert.match(refuse("install"), /install --upgrade/);
+  writeFileSync(file("agent.mjs"), "export default input => input");
+  assert.match(refuse("setup", "--skills"), /install --upgrade/);
+  assert.equal(existsSync(file(".agent-lab/setup")), false);
+  unlinkSync(file("agent.mjs"));
+  checkPreserved();
+  assert.equal(existsSync(backupRoot), false);
+
+  // Validate all targets before changing the first one. Refuse links in the
+  // destination tree and the backup tree, even with explicit upgrade.
+  symlinkSync(root, backupRoot);
+  assert.match(refuse("install", "--upgrade"), /real directory/);
+  unlinkSync(backupRoot);
+  unlinkSync(file(claude));
+  symlinkSync(file(codex), file(claude));
+  assert.match(refuse("install", "--upgrade"), /regular file/);
+  checkPreserved();
+  assert.equal(existsSync(backupRoot), false);
+  unlinkSync(file(claude));
+  mkdirSync(file(claude));
+  assert.match(refuse("install", "--upgrade"), /regular file/);
+  checkPreserved();
+  rmdirSync(file(claude));
+
+  const keep = file(".agent-lab/existing.snapshot");
+  writeFileSync(keep, "preserve");
+  const ignore = file(".agent-lab/.gitignore");
+  writeFileSync(ignore, "# Custom rules\n*\n");
+  const updated = install("--upgrade");
+  assert.match(updated.backup, /^\.agent-lab\/backups\/[a-f\d-]+$/);
+  for (const [path, contents] of before)
+    assert.equal(readFileSync(join(file(updated.backup), path), "utf8"), contents);
+  assert.equal(existsSync(join(file(updated.backup), claude)), false);
+  assert.deepEqual(readFileSync(file(claude)), recipe);
+  assert.deepEqual(readFileSync(file(codex)), recipe);
+  assert.deepEqual(readFileSync(localCopy), readFileSync(portable));
+  assert.equal(readFileSync(keep, "utf8"), "preserve");
+  assert.equal(readFileSync(ignore, "utf8"), "# Custom rules\n*\n");
+  assert.equal(install("--upgrade").backup, null);
+  assert.equal(readdirSync(backupRoot).length, 1);
+  assert.ok(install("--preview").files.every(f => f.action === "unchanged"));
+}
 for (const name of ["openclaw","openai-agents","vercel-ai","langgraph"]) {
   alone("init","--framework",name,name);
   const project=join(portableRoot,name);
@@ -144,6 +249,13 @@ assert.equal(here(["cases","--out","agent-lab.cases.json"]).result.status,"ready
 const quick=here(["start","--name","fix","--entry","agent.mjs","--candidate","fixed.mjs","--hypothesis","Use uppercase"],2).result;
 assert.equal(quick.quality.status,"pass");
 assert.equal(quick.current,"v1");
+const targetCase=here(["gate",quick.bundle]).result.delta.fixed[0].caseId;
+const targeted=["verify-fix",quick.bundle,"--case",targetCase,"--require","answer"];
+assert.equal(here(targeted).result.status,"pass");
+assert.match(alone("verify-bundle", quick.bundle), /LOCAL BASELINE HOLD/);
+assert.equal(here(["triage",quick.bundle]).result.fixed,1);
+assert.equal(here([...targeted,"--draft","fix-draft","--target","agent.mjs"]).result.action,"draft");
+assert.ok(existsSync(join(portableRoot,"fix-draft","change.patch")));
 assert.ok(existsSync(join(portableRoot,quick.out)));
 assert.equal(here(["gate",quick.bundle,"--base","agent.mjs","--candidate","fixed.mjs"]).result.delta.fixed.length,1);
 assert.match(here(["gate",quick.bundle,"--candidate","agent.mjs"],2).error.message,/does not match/);

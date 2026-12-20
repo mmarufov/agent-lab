@@ -3,16 +3,19 @@ import { frameworkAdapter, type Framework } from "./framework-template";
 import { fileURLToPath } from "node:url";
 import { embedded } from "./assets";
 import { isUtf8 } from "node:buffer";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
   constants,
   fstatSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
   readSync,
+  renameSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -235,55 +238,117 @@ function discover(root: string) {
   return { node: process.versions.node, platform: process.platform, manifests, frameworks };
 }
 
-function installSkills(root: string, source: string) {
+type InstallOptions = { preview?: boolean; upgrade?: boolean };
+
+// Only these fixed paths can be updated. Never load or run a previous install.
+function planInstall(root: string, assets: string, repo: boolean, options: InstallOptions = {}) {
+  const source = join(assets, repo ? "../../../.agents/skills/agent-lab/SKILL.md" : "SKILL.md");
   const skill = embedded?.["SKILL.md"] ?? readFileSync(source, "utf8");
-  const paths = [".agents", ".claude"].map((dir) => dir + "/skills/agent-lab/SKILL.md");
-  const pending = paths.filter((path) => {
-    const saved = read(root, path);
-    if (saved !== undefined && saved !== skill)
-      throw Error("Preserving a different " + path + ". Review it before setup --skills.");
-    return saved === undefined;
-  });
-  // Distributed builds are self-contained. Keep a private copy so future
-  // coding agent sessions need neither a global install nor a package registry.
+  const skills = [".agents", ".claude"].map((dir) => dir + "/skills/agent-lab/SKILL.md");
+  const target = (path: string, content: string, limit = 1) => {
+    const before = read(root, path, limit);
+    const action = before === undefined ? "create" : before === content ? "unchanged" : "replace";
+    return { path, content, limit, before, action };
+  };
+  const plan = skills.map((path) => target(path, skill));
   if (embedded) {
-    const bin = ".agent-lab/bin/agent-lab.mjs";
+    const ignore = ".agent-lab/.gitignore";
+    if (!local(root, ignore))
+      plan.unshift({ path: ignore, content: "*\n", limit: 1, before: undefined, action: "create" });
     const code = readFileSync(fileURLToPath(import.meta.url), "utf8");
-    const installed = read(root, bin, 16);
-    if (installed !== undefined && installed !== code)
-      throw Error("Preserving a different " + bin + ". Review it before replacing your local CLI.");
-    if (!installed) {
-      if (!local(root, ".agent-lab/.gitignore", true)) write(root, ".agent-lab/.gitignore", "*\n");
-      local(root, bin, true);
-      write(root, bin, code);
+    plan.push(target(".agent-lab/bin/agent-lab.mjs", code, 16));
+  }
+  const replacements = plan.filter((file) => file.action === "replace");
+  if (replacements.length && !options.preview && !options.upgrade)
+    throw Error(
+      "Preserving a different " + replacements[0].path +
+      ". Use install --preview to inspect changes, then install --upgrade to back up and replace.",
+    );
+  const backup = replacements.length ? ".agent-lab/backups/" + randomUUID() : null;
+  if (backup && local(root, backup)) throw Error("Backup path already exists.");
+
+  function apply() {
+    if (options.preview) return null;
+    if (backup) {
+      local(root, backup, true);
+      mkdirSync(join(root, backup), { mode: 0o700 });
+      write(root, backup + "/.gitignore", "*\n");
+      for (const { path, before } of replacements) {
+        const saved = backup + "/" + path;
+        local(root, saved, true);
+        write(root, saved, before!);
+      }
     }
+
+    // Stage beside each destination so replacements are atomic per file.
+    // Fresh files use exclusive publication to avoid overwriting a collision.
+    const staged = new Map<string, string>();
+    try {
+      for (const { path, content, action } of plan) {
+        if (action === "unchanged") continue;
+        local(root, path, true);
+        const tmp = path + "." + randomUUID() + ".tmp";
+        write(root, tmp, content);
+        staged.set(path, join(root, tmp));
+      }
+      for (const { path, before, content, limit } of plan) {
+        const tmp = staged.get(path);
+        if (!tmp) continue;
+        const current = read(root, path, limit);
+        if (current === content) continue; // setup may have created .gitignore
+        if (current !== before) throw Error(path + " changed during install. Preview again.");
+        if (before === undefined) linkSync(tmp, join(root, path));
+        else {
+          renameSync(tmp, join(root, path));
+          staged.delete(path);
+        }
+      }
+    } catch (error) {
+      if (backup)
+        throw Error("Install interrupted. Previous files saved in " + backup + ". Preview again.", {
+          cause: error,
+        });
+      throw error;
+    } finally {
+      for (const tmp of staged.values()) unlinkSync(tmp);
+    }
+    return backup;
   }
-  for (const path of pending) {
-    local(root, path, true);
-    write(root, path, skill);
-  }
-  return paths;
+  const files = plan.map(({ path, action, before, content }) => ({
+    path,
+    action,
+    previousSha256: before === undefined ? null : sha(before),
+    sha256: sha(content),
+  }));
+  return { skills, files, apply, requiresUpgrade: !!backup };
 }
 
-export function install(assets: string, repo: boolean) {
+export function install(assets: string, repo: boolean, options: InstallOptions = {}) {
   const root = process.cwd();
   const detected = discover(root);
-  const skills = installSkills(
-    root,
-    join(assets, repo ? "../../../.agents/skills/agent-lab/SKILL.md" : "SKILL.md"),
-  );
+  const { skills, files, apply, requiresUpgrade } = planInstall(root, assets, repo, options);
+  const preview = !!options.preview;
   const command = embedded ? "node .agent-lab/bin/agent-lab.mjs" : "agent-lab";
-  const next =
-    command +
-    (local(root, "lab.json")
-      ? " doctor --config lab.json"
-      : local(root, examples)
-        ? " setup"
-        : " cases");
+  const followUp = local(root, "lab.json")
+    ? " doctor --config lab.json"
+    : local(root, examples)
+      ? " setup"
+      : " cases";
+  const changed = files.some((f) => f.action !== "unchanged");
+  const next = preview && changed
+    ? "Run this same executable with install" + (requiresUpgrade ? " --upgrade" : "") + "."
+    : command + followUp;
+  const backup = apply();
   return {
-    result: { command, skills, detected, next },
+    result: { command, skills, detected, preview, files, backup, next },
     text: [
-      "Installed project skills for Codex and Claude Code. No agent code was executed.",
+      preview
+        ? "Install preview. No files changed."
+        : changed
+          ? "Installed project skills for Codex and Claude Code. No agent code was executed."
+          : "The project skills and tools are already up to date.",
+      ...files.map((f) => f.action + " • " + f.path),
+      ...(backup ? ["Previous files saved in " + backup + ". Reload your coding agent’s skills."] : []),
       ...(detected.frameworks.length ? ["Detected • " + detected.frameworks.join(", ")] : []),
       "Next: " + next,
     ].join("\n"),
@@ -658,14 +723,11 @@ export function setup(
     )
   )
     throw Error("Use these options on a fresh snapshot. Supply --entry FILE and an unused --name NAME.");
+  const install = options.skills ? planInstall(root, options.assets, options.repo) : undefined;
   const created = !existing && entry ? connect(root, setupDir, entry, options) : undefined;
   const config = existing ?? (created ? generated : null);
-  const skills = options.skills
-    ? installSkills(
-        root,
-        join(options.assets, options.repo ? "../../../.agents/skills/agent-lab/SKILL.md" : "SKILL.md"),
-      )
-    : [];
+  install?.apply();
+  const skills = install?.skills ?? [];
   const prefix = "agent-lab setup" + (options.name ? " --name " + options.name : "");
   const check = entry && !entryOptions.includes(entry) ? " --entry " + entry : "";
   const next =

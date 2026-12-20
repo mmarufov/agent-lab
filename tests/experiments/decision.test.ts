@@ -35,6 +35,12 @@ function efficiency(...args: Parameters<typeof pair>) {
 }
 
 describe("advancing the local baseline", () => {
+  it("never treats capitalization as an independent replication", () => {
+    const comparison = compareRuns(...simulated(undefined, undefined, { groups: ["same", "SAME"] }));
+    const decision = decide(comparison);
+    expect(decision.evidence.groups).toBe(1);
+    expect(decision.action).toBe("hold");
+  });
   it("accepts a confirmed reliability gain on the two budget boundaries", () => {
     const comparison = compareRuns(...simulated(undefined, undefined, { tokens: 110, time: 110 }));
     const copy = structuredClone(comparison);

@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
 import { checkForCredentials } from "../../contracts/src/portable";
 import type { history } from "../../runner/src/history";
+import { nextSteps, nextStyles } from "./choices";
 
 type History = ReturnType<typeof history>;
 type Iteration = History["iterations"][number];
 type Decision = NonNullable<Iteration["decision"]>;
 
 const labels = {
-  promote: "Promoted",
+  promote: "Saved",
   reject: "Rejected",
   hold: "Held",
   pending: "Pending",
@@ -84,6 +85,7 @@ tbody th { color:var(--muted); font-weight:500 }
 thead { background:var(--wash) }
 details { margin-top:.45rem }
 summary { padding:.4rem 0; font-weight:500 }
+${nextStyles}
 pre { white-space:pre-wrap; background:var(--wash); border-radius:.4rem; padding:.65rem; margin:.4rem 0 }
 footer { border-top:1px solid var(--line); padding-top:1rem }
 @media (max-width:48rem) {
@@ -195,13 +197,29 @@ function iteration(i: Iteration, index: number) {
     </div></div>${commands(i)}</article>`;
 }
 
+function savedBaseline({ current, pending, iterations, versions }: History) {
+  const saved = iterations.find(i => i.version === current && i.status === "promote");
+  if (!current || !saved || saved.decision?.action !== "promote") return "";
+  const { base, candidate, expected, losses } = saved.decision.metrics;
+  const remaining = expected - candidate.verified;
+  return `<p><strong class="promote">${number(base.verified)} → ${number(candidate.verified)} of ${number(expected)} verified</strong>
+    · ${count(losses, "previously verified trial")} lost · Application unchanged</p>
+    ${remaining ? `<p class="hold">${count(remaining, "trial")} still unverified. Release checks require every trial to pass.</p>`
+      : '<p class="note">Review release checks before deployment.</p>'}
+    ${pending ? '<p class="note">Resolve the pending iteration before changing the baseline.</p>'
+      : versions.some(v => v.name === current && v.acceptedAt)
+        ? '<p class="note">Ask the developer before testing another change.</p>'
+        : saved === iterations.at(-1) ? nextSteps({ current, previous: saved.parent }) : ""}`;
+}
+
 function versions({ current, versions, selections, iterations }: History) {
   return `<div class="versions">${versions
     .map((v) => {
       const index = iterations.findIndex((i) => i.version === v.name);
       return `<div class="version"${current === v.name ? ' aria-current="true"' : ""}>
       <div class="row"><b>${text(v.name)}</b><strong>${current === v.name ? "Current" : "Saved"}</strong>
-      ${v.parent ? `<a href="#run-${index}">Promoted from ${text(v.parent)} · #${index + 1}</a>` : "Original"}</div>
+      ${v.parent ? `<a href="#run-${index}">Saved from ${text(v.parent)} · #${index + 1}</a>` : "Original"}</div>
+      ${v.acceptedAt ? `<p class="promote">Accepted for review · ${date(v.acceptedAt)}</p>` : ""}
       <small>SHA-256 <code>${text(v.digest.slice(0, 10))}</code></small></div>`;
     })
     .join("")}</div>
@@ -244,10 +262,10 @@ ${initial?`<p>First baseline · ${initial.verified} / ${initial.expected} verifi
 ${
   current
     ? `<h1>Current baseline · ${text(current)}</h1>
-<div class="row">${counts}</div>${versions(data)}</section>
+${savedBaseline(data)}<div class="row">${counts}</div>${versions(data)}</section>
 <section id="iterations" tabindex="-1"><h2>Iterations</h2>
 <p class="note">Newest first. Each candidate is compared with its parent on the same cases.
-Development results are exploratory. Only a locked final comparison can promote a version.</p>
+Development results are exploratory. Only a locked final comparison can advance the local baseline.</p>
 ${iterations.map(iteration).reverse().join("")}`
     : `<h1>No saved iterations</h1><p>Start with <code>${text(initial?.iterate??"agent-lab iterate --split dev")}</code> in your project.</p>`
 }

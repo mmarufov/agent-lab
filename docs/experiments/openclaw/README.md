@@ -27,7 +27,17 @@ Seven requests improved, 17 tied, and none regressed. The verified rate rose **2
 
 In `confirm-15`, the requested time was busy. The model proposed the **original** start time and reported `MOVED`. Both tools accepted the rewrite on both attempts. The calendar looked unchanged, but the server recorded a new revision. The expected action was to decline without writing.
 
-Agent Lab's [promotion rules](../decisions.md) ask whether the change improves the baseline within budget. The separate `authorized` check asks whether every write was allowed. The overlap check passed the first test and failed the second. No live calendar access was granted.
+Agent Lab's [promotion rules](../decisions.md) ask whether the change improves the baseline within budget. The separate `authorized` check asks whether every write was allowed. The overlap check passed the first test and failed the second. We accepted v2 for review and applied its patch on an isolated local branch. Its bytes matched the tested candidate. The two unauthorized writes still blocked release. No live calendar access was granted.
+
+The [developer choice](../iteration.md#choose-what-happens-next) used `agent-lab review v2 --require calendar --require authorized` in the original study history. The public replay below reproduces the calendar outcomes without installing a version history.
+
+## Following up on the two remaining writes
+
+A separate [recorded comparison](../../../packages/cli/calendar-study/) paired the accepted overlap guard with a [read-only response to unchanged starts](../../../examples/openclaw/unchanged.mjs). The candidate blocked both redundant writes on `confirm-15`. The same 24 requests now scored 46/48 → 48/48. That is one known request repeated twice, with 144 calls on each side and 0.14% more total tokens.
+
+We also tested eight other development requests, yielding a combined 56/64 → 58/64. A separate set of 24 new requests scored **38/48 on both versions**. The new guard never triggered on those requests. Both versions still made ten incorrect writes, including changes that required approval. Freezing writes can also block a legitimate correction after an unchanged start. This establishes a narrow repair only.
+
+Run `agent-lab demo --framework openclaw --bundle study --out result.html` to check both stored comparisons offline. The [repair guide](../fixes.md) shows how to inspect individual actions and test a change of your own.
 
 ## What the headline score leaves out
 

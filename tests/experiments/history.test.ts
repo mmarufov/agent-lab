@@ -1,6 +1,15 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -97,10 +106,18 @@ it("keeps the tested entry, advances twice on fresh data, and restores exact byt
     previous: "v1",
     current: "v2",
     decision: { action: "promote" },
+    review: { needsDecision: true, preview: "agent-lab review v2" },
   });
-  expect(iterate().message).toMatch(/unchanged/);
+  const approval = ["--continue-from", "v2"];
+  expect(iterate(...approval).message).toMatch(/unchanged/);
   write("candidate", "bad");
-  const rejected = cli(1, "iterate");
+  const before = history();
+  expect(before.review).toMatchObject({ needsDecision: true, preview: "agent-lab review v2" });
+  expect(iterate().message).toContain("--continue-from v2");
+  expect(iterate("--continue-from", "v1").message).toMatch(/current baseline/i);
+  expect(history()).toEqual(before);
+  const rejected = cli(1, "iterate", ...approval);
+  expect(rejected.review).toBeUndefined();
   expect(rejected.current).toBe("v2");
   expect(rejected.decision.metrics.base.tokens).toBe(100);
   const failed = rejected.decision.evidence.candidate;
@@ -110,6 +127,7 @@ it("keeps the tested entry, advances twice on fresh data, and restores exact byt
   expect(iterate(...confirmation).message).toMatch(/fresh/);
   config("new");
   expect(cli(0, "iterate", ...confirmation).current).toBe("v3");
+  expect(cli(2, "review", "v2").message).toMatch(/current/i);
   expect(history().versions.map((v: { parent: string | null }) => v.parent)).toEqual([
     null,
     "v1",
@@ -137,6 +155,107 @@ it("keeps the tested entry, advances twice on fresh data, and restores exact byt
   expect(cli(2, "restore", "v2", "--out", "base").message).toMatch(/exist/i);
   expect(cli(2, "select", failed).message).toMatch(/saved version/);
 }, 30000);
+
+it("asks before preparing the exact tested change and preserves the failed release check", () => {
+  // One trial fails in both arms. The efficiency gain still qualifies for local use.
+  write(
+    "mock.mjs",
+    read("mock.mjs")
+      .replace("{source,code,variant}", "{source,code,variant,trial}")
+      .replace('code==="bad"', 'source.endsWith("study1") && trial===1'),
+  );
+  const configArgs = ["--config", "named study.json"];
+  write(configArgs[1], read("lab.json"));
+  iterate(...configArgs);
+  const promoted = cli(0, "iterate", ...configArgs, ...confirmation);
+  const { base, candidate } = promoted.decision.evidence;
+  rmSync(file(configArgs[1]));
+  rmSync(file("mock.mjs"));
+  const review = ["review", "v2", ...configArgs, "--require", "echo"];
+  const preview = cli(0, ...review);
+  expect(preview.needsDecision).toBe(true);
+  expect(preview.choices).toMatchObject([
+    {
+      action: "accept",
+      command: "agent-lab review v2 --config 'named study.json' --require echo --out draft",
+    },
+    { action: "iterate", command: expect.stringContaining("--continue-from v2") },
+    { action: "return", command: "agent-lab select v1 --config 'named study.json'" },
+  ]);
+  expect(preview.release.status).toBe("fail");
+  expect(cli(0, ...review, "--require", "absent").release.status).toBe("unknown");
+  expect(cli(2, "review", "v2").message).toMatch(/current/i);
+  expect(cli(2, "review", "v1", ...configArgs).message).toMatch(/original/i);
+  expect(cli(2, "review", "v99", ...configArgs).message).toMatch(/current/i);
+  expect(cli(2, ...review, "--target", "base").message).toContain("--out");
+
+  // A developer could already have edited the next candidate. Only sealed bytes belong here.
+  write("candidate", "untested");
+  cli(0, ...review, "--out", "snapshots");
+  expect(read("snapshots/before")).toBe(original);
+  expect(read("snapshots/after")).toBe(better);
+  expect(existsSync(file("snapshots/change.patch"))).toBe(false);
+
+  const git = (...args: string[]) => {
+    const p = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    expect(p.status, p.stderr).toBe(0);
+  };
+  git("init", "--quiet");
+  mkdirSync(file("src"));
+  write("src/my task.mjs", original);
+  const draft = [...review, "--target", "src/my task.mjs", "--out", "draft"];
+  const accepted = cli(0, ...draft);
+  expect(accepted.needsDecision).toBe(false);
+  expect(accepted.acceptedAt).toBeTruthy();
+  const reviewed = cli(0, "history", ...configArgs, "--out", "history.html");
+  expect(reviewed.review).toBeUndefined();
+  expect(reviewed.versions[1].acceptedAt).toBe(accepted.acceptedAt);
+  expect(read("history.html")).toContain("Accepted for review");
+  expect(read("history.html")).not.toContain("Choose what happens next");
+  expect(cli(0, ...review)).toMatchObject({ needsDecision: false, acceptedAt: accepted.acceptedAt });
+  expect(iterate(...configArgs).message).toContain("--continue-from v2");
+  expect(accepted.release.status).toBe("fail");
+  const notes = read("draft/REVIEW.md");
+  expect(notes).toContain(promoted.decision.evidence.comparison);
+  expect(notes).toMatch(/fail/i);
+  expect(cli(2, ...draft).message).toBeTruthy();
+  expect(read("draft/REVIEW.md")).toBe(notes);
+  expect(read("src/my task.mjs")).toBe(original);
+  git("apply", "--check", "draft/change.patch");
+  git("apply", "draft/change.patch");
+  expect(read("src/my task.mjs")).toBe(better);
+  expect(read("candidate")).toBe("untested");
+  expect(cli(1, "gate", base, candidate, "--release", "--require", "echo").status).toBe("fail");
+}, 30000);
+
+it("refuses unsafe or stale patch targets and cannot review during a pending iteration", () => {
+  iterate();
+  cli(0, "iterate", ...confirmation);
+  mkdirSync(file(".git"));
+  mkdirSync(file("src"));
+  write(".git/config", original);
+  symlinkSync(file("base"), file("link"));
+  symlinkSync(root, file("dir"));
+  for (const target of ["candidate", file("base"), ".git/config", "src/../base", "dir/base", "link"]) {
+    expect(cli(2, "review", "v2", "--target", target, "--out", "draft").message).toContain(
+      "--target",
+    );
+    expect(existsSync(file("draft"))).toBe(false);
+  }
+  const ledger = ".agent-lab/history/" + readdirSync(file(".agent-lab/history"))[0];
+  symlinkSync(file(ledger), file("receipts"));
+  expect(cli(2, "review", "v2", "--out", "receipts/draft").message).toContain("history");
+  expect(history().versions[1].acceptedAt).toBeUndefined();
+  write("candidate", "next");
+  const started = iterate("--continue-from", "v2", "--max-tokens", "1");
+  expect(started.pending).toBeTruthy();
+  expect(cli(2, "review", "v2", "--out", "draft").message).toMatch(/pending/i);
+  expect(existsSync(file("draft"))).toBe(false);
+  expect(iterate("--resume", started.pending, "--continue-from", "v2").message).toContain(
+    "--continue-from",
+  );
+  expect(iterate("--resume", started.pending, "--max-tokens", "500").pending).toBeNull();
+}, 25000);
 
 it("resumes within a token budget, records every decision and checks receipts", () => {
   expect(iterate("--max-attempts", "3").message).toMatch(/4 attempts/);

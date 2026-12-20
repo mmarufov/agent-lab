@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { starter } from "../../packages/cli/src/starters";
 import { configSchema } from "../../packages/contracts/src/experiment";
 import { hash } from "../../packages/runner/src/trace";
 import {
@@ -135,6 +136,76 @@ it("creates private, setup-independent dev files without importing candidate cod
   });
   expect(() => customize(root, baseline, changes)).toThrow(/EEXIST/);
   expect(devSettings()).toEqual(baseline);
+});
+
+it("snapshots both starter policies with provenance and never imports either on the host", () => {
+  const project = file("starter");
+  starter(project, "openclaw", resolve("packages/cli/src"));
+  const base = "conflicts.mjs";
+  const policy = "unchanged.mjs";
+  const before = 'throw Error("base executed");\n' + read(join(project, base));
+  const after =
+    'throw Error("candidate executed");\n' + read(join(project, policy));
+  writeFileSync(join(project, base), before);
+  writeFileSync(join(project, policy), after);
+  const settings = devSettings();
+  const changes = readCustomization({ base, policy }, project);
+  writeFileSync(join(project, base), "export default 0");
+  const config = configSchema.parse(customize(root, settings, changes));
+  expect(config.cases).toEqual(settings.cases);
+  expect(config.base).toBe(file("custom/base.mjs"));
+  expect(config.candidate).toBe(file("custom/policy.mjs"));
+  expect(read(config.base)).toBe(before);
+  expect(read(config.candidate)).toBe(after);
+  expect(statSync(config.base).mode & 0o077).toBe(0);
+  expect(JSON.parse(read(file("custom/receipt.json")))).toMatchObject({
+    baseFile: base,
+    baseHash: hash(before),
+    policyFile: policy,
+    policyHash: hash(after),
+  });
+});
+
+it("applies the same local file and syntax restrictions to a custom baseline", () => {
+  const policy = "candidate.mjs";
+  writeFileSync(file(policy), "export default 1");
+  symlinkSync(file(policy), file("linked.mjs"));
+  symlinkSync(root, file("dir"));
+  writeFileSync(file(".hidden.mjs"), "export default 2");
+  writeFileSync(file("invalid.mjs"), "export const untrusted =");
+  writeFileSync(file("large.mjs"), "x".repeat(65537));
+  for (const base of [
+    "linked.mjs",
+    "dir/candidate.mjs",
+    ".hidden.mjs",
+    "../candidate.mjs",
+    "large.mjs",
+  ]) {
+    expect(() => readCustomization({ base, policy }, root)).toThrow();
+  }
+  expect(() =>
+    readCustomization({ base: policy, policy, conflicts: true }, root),
+  ).toThrow(/either/);
+  const run = (...args: string[]) =>
+    spawnSync(
+      process.execPath,
+      [
+        join(example, "try-local.mjs"),
+        "trial",
+        "--cli",
+        "missing.mjs",
+        "--base",
+        "invalid.mjs",
+        ...args,
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+  expect(run().stderr).toMatch(/--base requires --policy/);
+  const invalid = run("--policy", policy);
+  expect(invalid.status).toBe(2);
+  expect(invalid.stderr).toMatch(/syntax for --base/);
+  expect(invalid.stderr).not.toMatch(/untrusted/);
+  expect(existsSync(file("trial"))).toBe(false);
 });
 
 it("keeps policy-only and scenarios-only overrides independent and cannot create a locked final", () => {

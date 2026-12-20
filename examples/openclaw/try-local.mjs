@@ -25,6 +25,7 @@ const { positionals, values } = parseArgs({
     cli: { type: "string" },
     check: { type: "boolean" },
     conflicts: { type: "boolean" },
+    base: { type: "string" },
     policy: { type: "string" },
     scenarios: { type: "string" },
     help: { type: "boolean" },
@@ -32,7 +33,7 @@ const { positionals, values } = parseArgs({
 });
 if (values.help || positionals.length !== 1) {
   console.log(
-    "node try-local.mjs NEW_DIRECTORY [--conflicts | --policy FILE.mjs] [--scenarios FILE.json] [--check] [--cli /path/to/agent-lab.mjs]\nInstalls pinned dependencies locally. Requires macOS, Node 24.16+ (24.x), npm, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools. --scenarios replaces the development requests with your labeled JSON array.",
+    "node try-local.mjs NEW_DIRECTORY [--conflicts | [--base FILE.mjs] --policy FILE.mjs] [--scenarios FILE.json] [--check] [--cli /path/to/agent-lab.mjs]\nInstalls pinned dependencies locally. Requires macOS, Node 24.16+ (24.x), npm, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
   );
   process.exit(values.help ? 0 : 2);
 }
@@ -138,7 +139,7 @@ async function main() {
       config.cases.length,
       "scenarios •",
       custom.code
-        ? "your policy"
+        ? (custom.baseFile ?? "localized.mjs") + " → " + custom.policyFile
         : values.conflicts
           ? "conflict guard"
           : "default policy",

@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { gzipSync } from "node:zlib";
 import { z } from "zod";
 import { chmodSync, copyFileSync, cpSync, readFileSync, rmSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 
@@ -48,6 +49,12 @@ const assets = ["SKILL.md", "demo/comparison.json", "demo/SHA256SUMS",
   ...JSON.parse(readFileSync("src/effects.json", "utf8")).map(file => "effects/" + file),
   ...JSON.parse(readFileSync("src/files.json", "utf8")).map(file => "process/" + file)];
 const embedded = Object.fromEntries(assets.map(file => [file, readFileSync("dist/" + file, "utf8")]));
+embedded["calendar/README.md"] = readFileSync("calendar-study/README.md", "utf8");
+for (const stage of ["development", "validation"]) {
+  const root = "calendar-study/" + stage + "/";
+  embedded["calendar/" + stage] = gzipSync(readFileSync(root+"comparison.json"), {level:9}).toString("base64");
+  embedded["calendar/" + stage + ".sha256"] = readFileSync(root+"SHA256SUMS","utf8");
+}
 for (const topic of topics) embedded[topic+"-guide.md"]=readFileSync("../../docs/experiments/"+topic+".md","utf8");
 for (const name of JSON.parse(readFileSync("src/openclaw.json", "utf8"))) {
   embedded["openclaw/" + name] = readFileSync("../../examples/openclaw/" + name, "utf8");

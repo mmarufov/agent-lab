@@ -34,6 +34,7 @@ const action = z.discriminatedUnion("op", [
     action: z.enum(["promote", "reject", "hold"]),
   }),
   z.strictObject({ op: z.literal("select"), version: z.string(), reason: rationale }),
+  z.strictObject({ op: z.literal("accept"), version: z.string(), comparison: z.string() }),
   z.strictObject({ op: z.literal("budget"), maxTokens: z.number().int().positive() }),
   z.strictObject({ op: z.literal("abandon"), base: z.string(), reason: rationale }),
 ]);
@@ -45,7 +46,13 @@ const receipt = z.strictObject({
   checksum: z.string(),
 });
 type Event = z.infer<typeof action>;
-type Version = { name: string; digest: string; from: string; parent: string | null };
+type Version = {
+  name: string;
+  digest: string;
+  from: string;
+  parent: string | null;
+  acceptedAt?: string;
+};
 type Iteration = {
   reason?: string;
   parent: string;
@@ -121,11 +128,11 @@ function available(c: Comparison) {
   return c.base.attempts.length + c.candidate.attempts.length;
 }
 function cases(m: Manifest) {
-  return m.cases.flatMap((c) => ["group:" + c.group, "source:" + c.sourceHash]);
+  return m.cases.flatMap((c) => ["group:" + c.group.toLowerCase(), "source:" + c.sourceHash]);
 }
 // The workload and number of repetitions can grow. The scoring rule,
 // provider, model, task, and shared code must stay comparable.
-function context(m: Manifest) {
+export function experimentContext(m: Manifest) {
   return hash([
     m.task,
     m.objective,
@@ -170,11 +177,12 @@ function checkSelection(previous: Iteration[], parent: string, digest: string | 
 
 // A bare pair/run lives outside the version journal. Check those manifests
 // too so renaming a config or a group cannot recycle a seen test input.
-function requireUnseen(m: Manifest) {
+export function requireUnseen(m: Manifest) {
   const keys = new Set(cases(m));
   const root = resolve(".agent-lab");
   for (const id of readdirSync(root)) {
     if (!/^exp-[0-9a-f-]{36}$/.test(id)) continue;
+    if (id === m.series?.base || id === m.series?.candidate) continue;
     const path = join(root, id, "manifest.json");
     if (!existsSync(path)) continue;
     regularDir(join(root, id));
@@ -184,7 +192,7 @@ function requireUnseen(m: Manifest) {
       old.cases.some(
         (c) =>
           keys.has("source:" + c.sourceHash) ||
-          (old.task === m.task && keys.has("group:" + c.group)),
+          (old.task === m.task && keys.has("group:" + c.group.toLowerCase())),
       )
     )
       throw Error(
@@ -204,7 +212,7 @@ function development(m: Manifest, prior: Set<string>) {
   for (const key of next) prior.add(key);
 }
 
-function replay(config: string) {
+function replay(config: string, reviewing?: string) {
   const dir = projectDir(config);
   const dirs = [resolve(".agent-lab"), resolve(".agent-lab/history"), dir];
   for (const path of dirs) if (existsSync(path)) regularDir(path);
@@ -222,6 +230,7 @@ function replay(config: string) {
   let current = "v1";
   let environment: string | undefined;
   let active: Comparison | undefined;
+  let reviewed: Comparison | undefined;
 
   const name = (i: number) => String(i + 1).padStart(9, "0") + ".json";
   const fail = (): never => {
@@ -234,7 +243,13 @@ function replay(config: string) {
     if (head !== record.previous || hash(record) !== checksum) fail();
     head = checksum;
     const e = record.event;
-    if (e.op === "select") {
+    if (e.op === "accept") {
+      const version = versions.find(v => v.name === current) ?? fail();
+      const saved = iterations.find(i => i.version === current);
+      if (active || version.acceptedAt || e.version !== current ||
+          saved?.decision?.evidence.comparison !== e.comparison) fail();
+      version.acceptedAt = record.time;
+    } else if (e.op === "select") {
       if (active || !versions.some((v) => v.name === e.version)) fail();
       selections.push({
         time: record.time,
@@ -252,8 +267,8 @@ function replay(config: string) {
       if (!versions.length)
         versions.push({ name: current, digest: a.base, from: b.id, parent: null });
       if (versions.find((v) => v.name === current)?.digest !== a.base) fail();
-      environment ??= context(a);
-      if (context(a) !== environment) fail();
+      environment ??= experimentContext(a);
+      if (experimentContext(a) !== environment) fail();
       development(a, controls);
       if (a.split === "final") {
         if (cases(a).some((key) => used.has(key))) fail();
@@ -298,6 +313,7 @@ function replay(config: string) {
           const next = "v" + (versions.length + 1);
           versions.push({ name: next, digest: last.digest, from: last.candidate, parent: current });
           last.version = current = next;
+          if (next === reviewing) reviewed = c;
         }
       }
       active = undefined;
@@ -325,6 +341,7 @@ function replay(config: string) {
     }
     head = row.checksum;
     names.push(name(names.length));
+    return record.time;
   }
   const pending = active?.base.manifest.id ?? null;
   return {
@@ -332,6 +349,7 @@ function replay(config: string) {
     iterations,
     selections,
     current: versions.length ? current : null,
+    reviewed,
     pending,
     used,
     append,
@@ -343,6 +361,21 @@ function replay(config: string) {
 export function history(config: string) {
   const { versions, iterations, selections, current, pending } = replay(config);
   return { current, versions, iterations, selections, pending };
+}
+
+// A portable comparison alone cannot prove a local version or its parent.
+export function reviewVersion(config: string, version: string) {
+  const { current, versions, reviewed, pending, append } = replay(config, version);
+  if (pending) throw Error("Resolve the pending iteration first.");
+  const saved = versions.find((v) => v.name === version);
+  const parent = saved?.parent;
+  if (!parent || current !== version || !reviewed)
+    throw Error("Review the current promoted version from agent-lab history. v1 is the original.");
+  // Record the first successful export only. Appending against the same
+  // journal head rejects a concurrent selection or a new iteration.
+  const accept = () =>
+    (saved.acceptedAt ??= append({ op: "accept", version, comparison: reviewed.id }));
+  return { parent, comparison: reviewed, acceptedAt: saved.acceptedAt, accept };
 }
 
 function source(project: ReturnType<typeof replay>, id: string) {
@@ -388,7 +421,7 @@ export function abandon(config: string, base: string, reason?: string) {
 type IterationOptions = Pick<
   Options,
   "config" | "split" | "resume" | "pauseFile" | "maxAttempts" | "maxTokens" | "onProgress"
->;
+> & { continueFrom?: string };
 export async function iterate(o: IterationOptions) {
   const release = claimWriter(o.config);
   try {
@@ -402,6 +435,8 @@ async function collect(o: IterationOptions) {
   const project = replay(o.config);
   const latest = project.iterations.at(-1);
   const current = project.current ?? "v1";
+  if (o.continueFrom && (o.resume || o.split === "final" || o.continueFrom !== project.current))
+    throw Error("--continue-from must name the current baseline for a fresh development iteration.");
   if (project.pending) {
     if (!o.resume || (o.resume !== project.pending && o.resume !== latest?.candidate))
       throw Error(
@@ -416,6 +451,11 @@ async function collect(o: IterationOptions) {
   }
   const final = o.split === "final";
   if (final && !o.resume) checkSelection(project.iterations, current, latest?.digest);
+  if (latest?.version === current && !o.continueFrom)
+    throw Error(
+      `Ask the developer before testing another change. Run agent-lab review ${current} with the same config. ` +
+      `Only after approval, add --continue-from ${current} to the next dev iteration. No attempts started.`,
+    );
   const maxTokens = o.maxTokens ?? (o.resume ? latest?.maxTokens : undefined);
   const { comparison, preloadMs } = await run({
     ...o,
@@ -426,19 +466,19 @@ async function collect(o: IterationOptions) {
       ? { original: project.versions[0].digest, code: source(project, current) }
       : undefined,
     onPlan: (m, config) => {
-      if (project.environment && context(m) !== project.environment)
+      if (project.environment && experimentContext(m) !== project.environment)
         throw Error(
           "Scoring, model, task or runtime changed. Restore the original settings or use a separate config.",
         );
       development(m, project.controls);
       if (o.resume || m.split !== "final") return;
-      if (m.trials < 2 || new Set(m.cases.map((row) => row.group)).size < 2)
+      if (m.trials < 2 || new Set(m.cases.map((row) => row.group.toLowerCase())).size < 2)
         throw Error(
           "Final iteration requires at least two trials per case and two independent groups. No attempts started.",
         );
       requireUnseen(m);
-      const dev = new Set(config.cases.filter((c) => c.split !== "final").map((c) => c.group));
-      if (m.cases.some((c) => dev.has(c.group)) || cases(m).some((k) => project.used.has(k)))
+      const dev = new Set(config.cases.filter((c) => c.split !== "final").map((c) => c.group.toLowerCase()));
+      if (m.cases.some((c) => dev.has(c.group.toLowerCase())) || cases(m).some((k) => project.used.has(k)))
         throw Error(
           "Final evaluation needs fresh groups and sources. Use development cases for iteration.",
         );

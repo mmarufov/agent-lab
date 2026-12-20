@@ -6,6 +6,7 @@ async function dispatch() {
   const [command, target] = args;
   const offline = args.some(arg => ["--help", "-h", "--version", "-v"].includes(arg));
   const experiment = !offline && (
+    (command === "review" && (/^v[1-9]\d*$/.test(target) || target?.startsWith("--"))) ||
     (command === "init" && target !== undefined && target !== "--json") ||
     (command === "run" && (!target || target.startsWith("-"))) ||
     (["inspect", "compare"].includes(command) && target?.startsWith("exp-"))

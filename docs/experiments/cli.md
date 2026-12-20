@@ -19,12 +19,26 @@ node "$lab" --version
 
 In a full pnpm workspace, use `pnpm build:cli` instead. Copy the trusted `packages/cli/dist/agent-lab.mjs` executable to the target directory, then run `node ./agent-lab.mjs install`. The same file includes the demo, guide, skills and example files. It needs Node 24. There is no npm install or account step. Substitute `node ./agent-lab.mjs` for `agent-lab` in the examples below. After installation, the project copy is available as `node .agent-lab/bin/agent-lab.mjs`.
 
+### Upgrade an existing project
+
+Run your **new trusted executable** from the target project root. Save the new file outside `.agent-lab/bin` so the installer can back up the old one. No network or registry is needed.
+
+```sh
+node "$lab" install --preview
+node "$lab" install --upgrade
+node .agent-lab/bin/agent-lab.mjs --version
+```
+
+Preview lists each file to create, replace or leave unchanged. It writes nothing, even with `--upgrade`. Plain `install` refuses to overwrite different files. With `--upgrade`, Agent Lab saves an exact copy of each file it will replace under `.agent-lab/backups/` before updating the local CLI and the two skills. The backup preserves project-relative paths, including local edits. Reapply any edits you want to keep, then reload the coding agent's skills. Repeating the same upgrade creates no additional backup.
+
+Updates are atomic per file. If interrupted, check the backup and preview again. The source launcher handles skills only. Runs, setups and version history are never migrated or deleted. Version 0.4 reads 0.2 studies. Use the updated executable to read history after recording an acceptance.
+
 ## Start from the local package
 
 With Node 24, put the supplied tarball in an empty project and run the following commands once. Keeping the absolute bin directory on PATH makes the executable available after changing directories.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./agent-lab-cli-0.2.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./agent-lab-cli-0.4.0.tgz
 export PATH="$PWD/node_modules/.bin:$PATH"
 agent-lab demo --out demo.html
 ```
@@ -40,7 +54,7 @@ pnpm install --frozen-lockfile
 project=$(mktemp -d)
 (cd packages/cli && npm pack --pack-destination "$project")
 cd "$project"
-npm install --offline --ignore-scripts --no-audit --no-fund ./agent-lab-cli-0.2.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./agent-lab-cli-0.4.0.tgz
 export PATH="$PWD/node_modules/.bin:$PATH"
 agent-lab demo --out demo.html
 agent-lab guide
@@ -166,25 +180,28 @@ Use `dev` for tuning. After choosing a version, reserve separate unseen cases wi
 
 ### Machine output
 
-For `pair` and `compare`, the version 1 comparison retains its original `verdict` for exact bundle replay. When that score is `ship`, the stricter local selection rules can still return exit 1 or 2. Use `decide` to read the full selection reasons. Only `iterate` automatically advances the version. Verifying or rendering a valid bundle can succeed even for a rejected proposal.
+For `pair` and `compare`, the version 1 comparison retains its original `verdict` for exact bundle replay. When that score is `ship`, the stricter local selection rules can still return exit 1 or 2. An eligible score appears as “Eligible for local review” in text. Use `decide` to read the full selection reasons. Only `iterate` automatically advances the version. Verifying or rendering a valid bundle can succeed even for a rejected proposal.
 
 With `--json`, each experiment command writes a single UTF-8 object to stdout. The envelope has `version: 1`, `command`, `exitCode`, and either `result` or `error: {message, hint}`. Progress stays on stderr. Exit 0 means the requested operation succeeded. Exit 1 means a failed run check, rejected comparison or trade-off. Exit 2 means invalid input, setup or collection failure, or inconclusive comparison.
 
 | Command | Result |
 | --- | --- |
-| install | Project command, skills, detected frameworks and suggested next command. |
+| install | Project command, skills, detected frameworks, `preview`, `files` with actions and SHA-256 digests, `backup` path or null and suggested next step. |
 | cases | Status, source hash, references, regression rows, counts and next action. |
 | start | Setup and execution flag, plus either baseline diagnostics or the iteration result with report and bundle paths. |
 | gate | Functional or release status, trial-level quality, source hashes and paired changes in `delta`, plus the independent local selection. |
 | setup | Discovery, saved configuration, source drift, skills and a suggested next command. |
 | diagnose | Failed and expensive attempts, usage, retries, unchanged attachments and an inspection command. |
+| triage | Prioritized cases, individual findings, `focus`, trial counts and follow-up commands. See [triage](triage.md). |
+| verify-fix | Targeted status, source hashes, required checks, separate development and validation results, problems and `needsDecision`. A plan gives estimated usage and attempts. A paused run gives a resume ID. See [verify a repair](fixes.md). |
 | iterate | Local version before and after, budget, preload, pending run, and decision including evidence and next step. |
+| review | Offline preview of the current promoted version. Includes `needsDecision`, choices, totals and `release.status`. With `--out DIR`, records acceptance and returns the draft paths. Exit 0 means the review operation succeeded. Use `gate --release` in CI. |
 | decide | Read-only decision with action, metrics, evidence, reasons and next step. |
-| history | Verified versions, iterations, selections, pending run and current version. |
+| history | Verified versions with optional `acceptedAt`, iterations, selections, pending run, current version and outstanding review. |
 | guide | Offline manual in `guide`. |
 | run, inspect | Run with `manifest` and `attempts`. Focused inspect filters attempts and adds `focus`. |
 | pair, compare | Comparison with `id`, `verdict`, `reasons`, `base`, `candidate`, `totals`, `expected`, `pairs`, `regressions`, `improvements`, `savings`, `interval` and `withoutLargest`. Savings are percentages. Optional `reliability` contains `gain`, `tokenChange`, `timeChange` in relative percent and `interval` in percentage points. Positive values mean an increase. Unknown values are null. |
-| demo, report, verify-bundle | `recorded` marks the packaged demo, `comparison` holds the result and `out` is present when writing HTML. |
+| demo, report, verify-bundle | `recorded` marks the packaged demo, `comparison` holds the result and `out` is present when writing HTML. The two-set `demo --framework openclaw` returns `repair` with both assessments, `credit` and an optional `bundle` directory. Its exit code describes successful replay. |
 | export, init | `{id,out}` or `{dir}`. |
 | doctor | Node version plus split, config identity and case count if requested. |
 

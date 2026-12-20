@@ -4,8 +4,8 @@ import { correctness,qualityLine } from "../../runner/src/gate";
 import { decide } from "../../runner/src/decision";
 import { unscored } from "../../runner/src/diagnose";
 import { attachmentCount } from "../../runner/src/trace";
-import { existsSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, realpathSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import { cliEnvelopeSchema, comparisonSchema, type Comparison, type Run } from "../../contracts/src/experiment";
@@ -16,6 +16,10 @@ import effects from "./effects.json";
 import topics from "./topics.json";
 
 const options = {
+  draft: { type: "string" }, plan: { type: "boolean" },
+  validation: {type: "string"}, run: {type: "boolean"},
+  upgrade: { type: "boolean" }, preview: { type: "boolean" },
+  target: { type: "string" }, "continue-from": { type: "string" },
   base:{type:"string"}, framework: {type:"string"}, port:{type:"string"}, objective:{type:"string"}, candidate:{type:"string"}, hypothesis:{type:"string"},
   bundle:{type:"string"}, release:{type:"boolean"}, junit:{type:"string"},
   effects: { type: "boolean" }, reason: { type: "string" }, name: { type: "string" }, model: { type: "string" }, "max-tokens": { type: "string" },
@@ -62,14 +66,19 @@ function assess(c:Comparison){
     if(policy.action==="reject")return policy;
   }
 }
-function summarize(c: Comparison, selection = assess(c)) {
+function summarize(c: Comparison, assessment = assess(c)) {
   const { base, candidate } = c.totals;
+  // The immutable experiment verdict and the version decision answer
+  // different questions. Name both when a developer reopens a bundle.
+  const selection = assessment ?? (c.verdict === "inconclusive" ? decide(c) : undefined);
   const blocked = selection && selection.action !== "promote";
   const offline = offlineEffects(c);
   const value = (n: number | null) => n == null ? "unknown" : n.toFixed(1);
   return [
-    (blocked ? "LOCAL BASELINE " + selection.action.toUpperCase() : c.verdict.toUpperCase()) + (c.reliability ? " • Reliability" : "") +
+    (blocked ? "LOCAL BASELINE " + selection.action.toUpperCase() :
+      selection?.action === "promote" ? "ELIGIBLE FOR LOCAL REVIEW" : c.verdict.toUpperCase()) + (c.reliability ? " • Reliability" : "") +
       " • " + c.base.manifest.split + " • " + measurement(c.base) + " • " + c.id,
+    ...(selection && c.verdict === "inconclusive" ? ["Experiment inconclusive for automatic promotion."] : []),
     qualityLine(correctness(c)),
     ...displayReasons(c, blocked ? selection.reasons : c.reasons),
     ...(base.timeouts + candidate.timeouts ? [
@@ -157,22 +166,50 @@ async function execute(argv: string[], repo: boolean) {
   const seen = new Set<string>();
   for (const token of tokens) {
     if (token.kind !== "option") continue;
-    if ((seen.has(token.name) && token.name !== "require") || (token.name !== "json" && !usage.includes("--" + token.name)) ||
+    if ((seen.has(token.name) && token.name !== "require") || (token.name !== "json" && !usage.match(/--[a-z-]+/g)?.includes("--" + token.name)) ||
         (token.value !== undefined && !token.value.trim())) throw new Error("Invalid option. Usage: " + usage);
     seen.add(token.name);
   }
   const fail = (): never => { throw new Error("Usage: agent-lab " + usage); };
-  const count: Record<string, number[]> = { guide:[0,1], cases:[0,1], gate:[0,1,2], diagnose: [1], checks: [1, 2], decide: [1, 2], select: [1], abandon: [1], restore: [1], init: [0, 1], inspect: [1], compare: [2], export: [2], report: [1, 2], "verify-bundle": [1] };
+  const count: Record<string, number[]> = { "verify-fix":[1], triage: [1, 2], guide:[0,1], review:[1], cases:[0,1], gate:[0,1,2], diagnose: [1], checks: [1, 2], decide: [1, 2], select: [1], abandon: [1], restore: [1], init: [0, 1], inspect: [1], compare: [2], export: [2], report: [1, 2], "verify-bundle": [1] };
   if (!(Object.hasOwn(count, command) ? count[command] : [0]).includes(ids.length)) fail();
 
+  // A bundle and a history ledger have strict directory contents. A new
+  // report inside either would silently invalidate evidence on the next read.
+  for (const output of [values.out, values.junit, values.bundle, values.draft]) {
+    if (!output || !existsSync(dirname(output))) continue;
+    const parent = realpathSync.native(dirname(output));
+    if (existsSync(join(parent, "comparison.json")) && existsSync(join(parent, "SHA256SUMS")))
+      throw Error("Choose an output path outside the sealed evidence bundle.");
+    const ledger = resolve(".agent-lab/history");
+    if (parent === ledger || parent.startsWith(ledger + sep))
+      throw Error("Choose an output path outside the version history.");
+    if (/[/\\]\.agent-lab[/\\]exp-[0-9a-f-]{36}(?:[/\\]|$)/i.test(parent))
+      throw Error("Choose an output path outside the recorded runs.");
+  }
+
+  if (command === "verify-fix") {
+    const { run, plan, validation, config, draft, target, out } = values;
+    if (!values.case || (target && !draft) || (draft && (out || run))) return fail();
+    if (plan && (run || validation || draft || out || !config)) return fail();
+    if (run) {
+      if (!config || !values.bundle || !values["max-attempts"] || validation) return fail();
+    } else if ((config && !plan) || values.bundle || values.entry || values.resume ||
+        values["max-attempts"] || values["max-tokens"] || values.jsonl) return fail();
+  }
   if(command==="gate"){
     if(ids.length ? values.config || values.entry : !values.config || values.release) return fail();
   }
 
   const assets = fileURLToPath(new URL(".", import.meta.url));
+  if (command === "demo" && (values.framework || values.bundle)) {
+    if (values.framework !== "openclaw") return fail();
+    const { calendarDemo } = await import("./calendar-demo");
+    return calendarDemo(assets, values.out, values.bundle);
+  }
   if(command==="install"){
     const {install}=await import("./setup");
-    return install(assets,repo);
+    return install(assets, repo, { preview: values.preview, upgrade: values.upgrade });
   }
   if(command==="cases"){
     const { generateCases }=await import("./cases");
@@ -211,7 +248,7 @@ async function execute(argv: string[], repo: boolean) {
     writeFileSync(join(dir, ".gitignore"), "/.agent-lab/\n", { flag: "wx" });
     if (values.effects) return response({dir, example},
       "Created " + dir + ". In that directory run agent-lab iterate --out review.html\n" +
-      "Expect rejection. Both replies match, but SQLite records duplicate writes. No model or delivery service is used. See agent-lab guide effects.");
+      "Expect rejection. Both replies match, but SQLite records duplicate writes. No model or delivery service is used. Fix it with agent-lab guide repair-tutorial.");
     return response({ dir }, "Created " + dir + ". In that directory run agent-lab doctor --config lab.json then agent-lab pair.");
   }
   const node = process.versions.node;
@@ -226,7 +263,7 @@ async function execute(argv: string[], repo: boolean) {
   const named = /^\.agent-lab\/setups\/([a-zA-Z0-9][a-zA-Z0-9_-]{0,79})\/lab\.json$/.exec(configured);
   const linked = named || configured === auto;
   if (values.entry && !linked) throw Error("--entry checks projects created by setup. Use their original --config path.");
-  if (linked && (["doctor", "run", "pair", "iterate"].includes(command) || (command === "gate" && !ids.length))) {
+  if (linked && (["doctor", "run", "pair", "iterate"].includes(command) || (command === "gate" && !ids.length) || (command === "verify-fix" && values.run))) {
     const { checkOrigin } = await import("./setup");
     const state = checkOrigin(process.cwd(), values.entry?.replace(/^\.\//, ""), named?.[1]);
     if (values.entry && !state) throw Error("Missing setup receipt. Cannot verify the supplied --entry.");
@@ -243,11 +280,29 @@ async function execute(argv: string[], repo: boolean) {
     }
     if (state?.warning && !(command==="gate" && values.candidate && !state.stale)) console.error(values.jsonl ? JSON.stringify({version: 1, message: state.warning}) : plain(state.warning));
   }
+  if (command === "verify-fix") {
+    const { verifyFixCommand } = await import("./verify-fix");
+    return verifyFixCommand(ids[0], {
+      config, target: values.case!, require: values.require, validation: values.validation,
+      run: values.run, bundle: values.bundle, limit: values["max-attempts"], budget: values["max-tokens"],
+      plan: values.plan, draft: values.draft, file: values.target,
+      resume: values.resume, out: values.out,
+      onProgress: event => console.error(values.jsonl ? JSON.stringify({version:1,...event}) : plain(event.run+" • "+event.message)),
+    });
+  }
+  const historyArg = values.config ? " --config " + shellArg(config) : "";
+  if (command === "review") {
+    const { review } = await import("./review");
+    const required = values.require ?? [];
+    const requireArg = required.map(n => " --require " + shellArg(n)).join("");
+    return review(config, ids[0], { historyArg, requireArg, required, out: values.out, target: values.target });
+  }
   if (["iterate", "decide", "history", "select", "abandon", "restore"].includes(command)) {
     const { iterations } = await import("./iteration");
     return iterations(command, ids, {
       config, bundle:values.bundle, bundleArg: command === "decide" && ids.length === 1 ? shellArg(ids[0]) : undefined, reason: values.reason, split: values.split, resume: values.resume, limit: values["max-attempts"], budget: values["max-tokens"], out: values.out,
-      pauseFile: values["pause-file"], configArg: (values.config ? " --config " + shellArg(config) : "") + (values.entry ? " --entry " + shellArg(values.entry) : ""),
+      pauseFile: values["pause-file"], configArg: historyArg + (values.entry ? " --entry " + shellArg(values.entry) : ""),
+      historyArg, continueFrom: values["continue-from"],
       onProgress: event => console.error(values.jsonl ? JSON.stringify({ version: 1, ...event }) : plain(event.run + " • " + event.message)),
     });
   }
@@ -317,6 +372,10 @@ async function execute(argv: string[], repo: boolean) {
     : runner.verifyBundle(join(assets, repo ? "../demo" : "demo"))) :
     ids.length === 1 ? runner.verifyBundle(ids[0]) : runner.compare(ids[0], ids[1]);
   comparisonSchema.parse(c);
+  if (command === "triage") {
+    const { triage } = await import("./triage");
+    return triage(c, values.require, ids.length === 1 ? shellArg(ids[0]) : undefined);
+  }
   if (command === "checks") {
     const { checkSummary, describeChecks, requireChecks } = await import("../../runner/src/checks");
     const summary = checkSummary(c);
@@ -339,7 +398,7 @@ async function execute(argv: string[], repo: boolean) {
   const next = out ? "Open " + out + " in your browser." : recorded ? "Next: agent-lab demo --out demo.html" :
     "Next: agent-lab report " + shellArg(ids[0]) + " --out report.html";
   return response({ recorded, out, comparison: c, selection:decide(c).action, quality:correctness(c) },
-    (recorded ? "RECORDED DEMO • no execution\n" : command === "verify-bundle" ? "Bundle verified\n" : "") + summarize(c) + "\n" + next);
+    (recorded ? "RECORDED DEMO • no execution\n" : command === "verify-bundle" ? "Bundle verified • recorded evidence matches the comparison\n" : "") + summarize(c) + "\n" + next);
 }
 
 export async function cli(argv: string[], repo = false) {

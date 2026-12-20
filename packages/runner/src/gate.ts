@@ -1,5 +1,5 @@
 import type { Comparison } from "../../contracts/src/experiment";
-import { checkSummary } from "./checks";
+import { checkSummary, requireChecks } from "./checks";
 import { decide } from "./decision";
 import { unscored } from "./diagnose";
 
@@ -12,8 +12,9 @@ export function requiredChecks(names: string[]) {
 
 // All callers first load and reconcile the comparison from runs or a sealed
 // bundle. This is an absolute correctness check, independent of relative gain.
-export function correctness(c: Comparison, names: string[] = []) {
+export function assessTests(c: Comparison, names: string[] = []) {
   const required = requiredChecks(names);
+  let added = 0;
   const rows = c.pairs.map(({ caseId, trial, base, candidate }) => {
     const common = { caseId, trial };
     if (
@@ -26,7 +27,7 @@ export function correctness(c: Comparison, names: string[] = []) {
       unscored(base) ||
       unscored(candidate)
     )
-      return { ...common, status: "unknown", reasons: ["Incomplete or unscored pair"] };
+      return { ...common, status: "unknown", regression: false, reasons: ["Incomplete or unscored pair"] };
     const missing = required.filter(
       (n) => ![base.grade, candidate.grade].every((g) => g?.checks.some((k) => k.name === n)),
     );
@@ -38,7 +39,19 @@ export function correctness(c: Comparison, names: string[] = []) {
       ...failed.map((n) => "Failed " + JSON.stringify(n)),
       ...missing.map((n) => "Unmatched " + JSON.stringify(n)),
     ];
-    return { ...common, status: missing.length ? "unknown" : reasons.length ? "fail" : "pass", reasons };
+    const status = missing.length ? "unknown" : reasons.length ? "fail" : "pass";
+    // Count each failed trial once. An already unverified result can still
+    // lose correctness, evidence, or another condition that previously held.
+    const regression =
+      status === "fail" &&
+      ((base.verified && !candidate.verified) ||
+        (base.grade.correct && !candidate.grade.correct) ||
+        (base.grade.citations && !candidate.grade.citations) ||
+        (base.grade.format && !candidate.grade.format) ||
+        (!base.grade.unsupported && candidate.grade.unsupported) ||
+        failed.some((n) => !base.grade!.checks.some((k) => k.name === n && !k.pass)));
+    if (regression) added++;
+    return { ...common, status, regression, reasons };
   });
   const passed = rows.filter((r) => r.status === "pass").length;
   const failed = rows.filter((r) => r.status === "fail").length;
@@ -49,7 +62,14 @@ export function correctness(c: Comparison, names: string[] = []) {
       : failed
         ? "fail"
         : "pass";
-  return { status, expected: c.expected, passed, failed, unknown, required, rows };
+  return {
+    quality: { status, expected: c.expected, passed, failed, unknown, required, rows },
+    failures: { unchanged: failed - added, added, unknown },
+  };
+}
+
+export function correctness(c: Comparison, names: string[] = []) {
+  return assessTests(c, names).quality;
 }
 
 export function qualityLine(q: ReturnType<typeof correctness>) {
@@ -69,7 +89,7 @@ export function qualityLine(q: ReturnType<typeof correctness>) {
 
 export function gate(c: Comparison, options: { require?: string[]; release?: boolean } = {}) {
   const decision = decide(c);
-  const quality = correctness(c, options.require);
+  const { quality, failures } = assessTests(c, options.require ?? []);
   const mode = options.release ? "release" : "tests";
   const selection = decision.action;
   const status =
@@ -104,6 +124,8 @@ export function gate(c: Comparison, options: { require?: string[]; release?: boo
     scored,
     lost,
     fixed,
+    failures,
+    requiredChecks: quality.required.length ? requireChecks(checks, quality.required).required : [],
     sameReplyDifferentEffects: checks.sameReplyDifferentEffects.map((i) => checks.trials[i]),
   };
   const result = {
@@ -145,6 +167,12 @@ export function gate(c: Comparison, options: { require?: string[]; release?: boo
       quality.unknown +
       " unknown",
     "Local baseline assessment • " + selection + " • " + result.split + " • " + result.measurement,
+    ...(quality.failed
+      ? [`Unchanged failures ${failures.unchanged} • new failures ${failures.added}`]
+      : []),
+    ...(options.release && selection === "promote" && status !== "pass"
+      ? ["The change qualifies for local use. The release check does not undo an accepted version."]
+      : []),
     ...(c.base.manifest.measurement === "fixture" ? ["Synthetic fixture. No passing gate."] : []),
     ...(options.release && selection !== "promote" ? decision.reasons : []),
     ...quality.rows

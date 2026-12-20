@@ -84,12 +84,37 @@ interface Adapter {
     execute: (g: Guest) => Promise<string>;
   }): Promise<Trace>;
 }
+function separateGroups(config: Config) {
+  const seen = new Set(config.cases.filter(c => c.split !== "final").map(c => c.group.toLowerCase()));
+  if (config.cases.some(c => c.split === "final" && seen.has(c.group.toLowerCase())))
+    throw Error("Final groups must be separate from other splits in the configuration.");
+}
+
+export function checkWorkload(config: Config, expected?: Manifest) {
+  if (config.cases.length > 1000 || config.cases.length * config.trials > 10000)
+    throw Error(
+      "Limit each experiment to 1,000 cases and 10,000 attempts per arm.",
+    );
+  const groups = new Set(config.cases.map(c => c.group));
+  if (new Set([...groups].map(group => group.toLowerCase())).size !== groups.size)
+    throw Error("Use one consistent spelling for each group. Groups differing only in case are not separate.");
+  if (expected) separateGroups(config);
+  if (expected && (
+    config.task !== expected.task || config.objective !== expected.objective ||
+    config.measurement !== expected.measurement || config.timeoutMs !== expected.timeoutMs ||
+    config.seed !== expected.seed ||
+    !expected.runtime.includes(" settings=" + hash(config.settings ?? {}) + " ")
+  ))
+    throw Error("Validation requires the same task, objective, measurement and settings.");
+}
+
 async function prepare(
   file: string,
   split?: string,
-  baseline?: Options["baseline"],
-  developmentLock?: string,
+  options?: Options,
 ) {
+  const baseline = options?.baseline;
+  const developmentLock = options?.selected;
   const root = dirname(resolve(file));
   const config = configSchema.parse(json(file));
   if (developmentLock) {
@@ -99,17 +124,14 @@ async function prepare(
   }
   const path = (name: string) => resolve(root, name);
   const { task, trials, timeoutMs, seed, measurement } = config;
-  if (config.cases.length > 1000 || config.cases.length * trials > 10000)
-    throw Error(
-      "Limit each experiment to 1,000 cases and 10,000 attempts per arm.",
-    );
+  checkWorkload(config, options?.validationParent);
   const seenIds = new Set<string>(),
     seenSources = new Set<string>();
   for (const c of config.cases) {
     const digest = hash(read(path(c.source)));
-    if (seenIds.has(c.id) || seenSources.has(digest))
+    if (seenIds.has(c.id.toLowerCase()) || seenSources.has(digest))
       throw Error("Duplicate case ID or source across the workload.");
-    seenIds.add(c.id);
+    seenIds.add(c.id.toLowerCase());
     seenSources.add(digest);
   }
   split ??= config.cases.some((c) => c.split === "dev")
@@ -117,6 +139,16 @@ async function prepare(
     : config.cases[0].split;
   const selected = config.cases.filter((c) => c.split === split);
   if (!selected.length) throw Error("No cases for this split.");
+  const count = (options?.variant === "both" ? 2 : 1) * selected.length * trials;
+  if (
+    options?.maxAttempts !== undefined &&
+    (!Number.isSafeInteger(options.maxAttempts) || count > options.maxAttempts)
+  )
+    throw Error(
+      "Plan requires " +
+        count +
+        " attempts. Increase --max-attempts or select a smaller split.",
+    );
   const labels = new Map<string, string>();
   const cases = selected.map((c) => {
     const source = read(path(c.source)),
@@ -169,6 +201,12 @@ async function prepare(
   const adapter = config.adapter
     ? hash(read(path(config.adapter)))
     : hash("process-v1");
+  // Reject drift before importing an unexpected host adapter. Runtime
+  // identity is checked separately once the approved doctor has run.
+  const expected = options?.validationParent;
+  if (expected && (adapter !== expected.adapter || hash(base) !== expected.sourceHash ||
+      hash(verifier) !== expected.verifier))
+    throw Error("Validation requires the same baseline, adapter, verifier, task and settings.");
   const plugin: Adapter | undefined = config.adapter
     ? await import(pathToFileURL(path(config.adapter)).href + "?v=" + adapter)
     : undefined;
@@ -481,6 +519,8 @@ function recover(
 }
 
 export interface Options {
+  validationParent?: Manifest;
+  validationKey?: string;
   /** A local version selected by the iteration ledger. Never overwrite project files. */
   baseline?: { code: string; original: string };
   selected?: string;
@@ -500,18 +540,7 @@ export async function run(o: Options) {
     throw Error(
       "Use pair --split final with a locked candidate for held-out evaluation.",
     );
-  const p = await prepare(o.config, o.split, o.baseline, o.selected);
-  const count =
-    (o.variant === "both" ? 2 : 1) * p.common.cases.length * p.common.trials;
-  if (
-    o.maxAttempts !== undefined &&
-    (!Number.isSafeInteger(o.maxAttempts) || count > o.maxAttempts)
-  )
-    throw Error(
-      "Plan requires " +
-        count +
-        " attempts. Increase --max-attempts or select a smaller split.",
-    );
+  const p = await prepare(o.config, o.split, o);
   if (
     o.maxTokens !== undefined &&
     (!Number.isSafeInteger(o.maxTokens) ||
@@ -542,6 +571,16 @@ export async function run(o: Options) {
       : undefined;
   const manifests = variants.map((v, i) => p.manifest(ids[i], v, series));
   o.onPlan?.(manifests[0], p.config);
+  // Pin the repair question as well as the workload. A plain pair resume
+  // must not bypass the validation command or drop its spending limit.
+  const receipt = join(location(ids[0]), "validation.json");
+  const budget = join(location(ids[0]), "validation-budget.json");
+  if (o.resume && (o.validationKey || existsSync(receipt))) {
+    if (!o.validationKey || !existsSync(receipt) || json(receipt).key !== o.validationKey)
+      throw Error("Resume with verify-fix and the original development bundle, case and required checks.");
+    if (!o.maxTokens && existsSync(budget))
+      throw Error("Resume with an explicit --max-tokens total. Earlier attempts count toward the limit.");
+  }
   for (const m of manifests) {
     const path = location(m.id);
     const ownership = join(path, "iteration.json");
@@ -562,6 +601,10 @@ export async function run(o: Options) {
       write(join(path, "manifest.json"), m);
       write(join(path, "series.json"), ids);
     }
+  }
+  if (o.validationKey) {
+    if (!o.resume) write(receipt, {version:1, key:o.validationKey});
+    if (o.maxTokens && !existsSync(budget)) write(budget, {version:1, initial:o.maxTokens});
   }
   // Publish the pair receipt only once both manifests are durable, before any attempt.
   o.onReady?.(manifests);

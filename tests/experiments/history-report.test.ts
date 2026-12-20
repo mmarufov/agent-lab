@@ -1,57 +1,33 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
 import { renderHistory } from "../../packages/report/src/history";
-import { compareRuns } from "../../packages/runner/src/compare";
-import { decide, harms } from "../../packages/runner/src/decision";
-import { hash, identity, seal } from "../../packages/runner/src/trace";
+import { reportComparison, reportHistory } from "./report.fixture";
 import { pair } from "./reliability.fixture";
 
-type History = Parameters<typeof renderHistory>[0];
 const time = "2026-01-01T00:00:00Z";
+const snapshot = (arms = pair()) => reportHistory(reportComparison(arms));
 
-// Only the tests use simulated provider traces. Exercise the actual decision and metrics.
-function snapshot(arms = pair()): History {
-  for (const run of arms) {
-    run.manifest.adapter = hash("synthetic provider recorder");
-    run.manifest.identity = identity(run.manifest);
-    run.attempts = run.attempts.map(({ evidence, ...a }) => {
-      expect(evidence).toBeTruthy();
-      return seal(a, run.manifest);
-    });
-  }
-  const c = compareRuns(...arms);
-  const decision = decide(c);
-  const { base, candidate, split } = decision.evidence;
-  const digest = c.candidate.manifest.sourceHash;
-  const version = decision.action === "promote" ? "v2" : undefined;
-  const planned = 2 * c.expected;
-  return {
-    current: version ?? "v1",
-    pending: null,
-    selections: [],
-    versions: [
-      { name: "v1", parent: null, digest: c.base.manifest.base, from: candidate },
-      ...(version ? [{ name: version, parent: "v1", digest, from: candidate }] : []),
-    ],
-    iterations: [
-      {
-        parent: "v1",
-        time,
-        base,
-        candidate,
-        digest,
-        hypothesis: "Change the instructions",
-        split,
-        status: decision.action,
-        planned,
-        completed: planned,
-        decision,
-        version,
-        observedHarm: Object.values(harms(c)).some(Boolean),
-      },
-    ],
-  };
-}
+test("offers actions for the current accepted baseline alongside outstanding failures", () => {
+  const data = snapshot(pair(["WWV", "WWV", "WWV"], ["WVV", "VVV", "VVV"]));
+  const page = renderHistory(data);
+  expect(page).toContain("Current baseline · v2");
+  expect(page).toContain("3 → 8 of 9 verified");
+  expect(page).toContain("1 trial still unverified");
+  expect(page).toContain("Release checks require every trial to pass");
+  expect(page).toContain("agent-lab review v2 --out draft");
+  expect(page).toContain("agent-lab select v1");
+  expect(page.replace(/<\/?span>/g, "")).toContain("agent-lab iterate --split dev --continue-from v2");
+  data.pending = "next";
+  const pending = renderHistory(data);
+  expect(pending).toContain("Resolve the pending iteration");
+  expect(pending).not.toMatch(/agent-lab review|agent-lab select v1/);
+  data.pending = null;
+  const [later] = snapshot(pair(["VV", "VV"], ["WV", "VV"], { split: "dev" })).iterations;
+  data.iterations.push({ ...later, parent: "v2" });
+  const continued = renderHistory(data);
+  expect(continued).toContain("Current baseline · v2");
+  expect(continued).not.toContain("Choose what happens next");
+});
 
 test("keeps the accepted version and measured comparison visible after rollback", () => {
   const data = snapshot();
@@ -61,8 +37,9 @@ test("keeps the accepted version and measured comparison visible after rollback"
   const page = renderHistory(data);
   expect(page).toContain("Current baseline · v1");
   expect(page).toContain("Rolled back from v2 to v1");
-  expect(page).toContain('href="#run-0">Promoted from v1');
-  expect(page).toContain("Promoted v2");
+  expect(page).toContain('href="#run-0">Saved from v1');
+  expect(page).toContain("Saved v2");
+  expect(page).not.toContain("agent-lab review v2");
   expect(page).toContain("10 / 12</td><td>12 / 12");
   expect(page).toContain("Relative gain in verified answers <strong>20%");
   expect(page).toContain("2 task groups · 6 trials per case");
@@ -78,7 +55,8 @@ test("explains a rejection and targets the failed run and case for inspection", 
   expect(page).toContain("agent-lab inspect " + candidate + " --case case-0");
   expect(page).toContain("agent-lab report " + base + " " + candidate);
   expect(page).toContain("agent-lab restore " + candidate);
-  expect(page).not.toContain("Promoted v2");
+  expect(page).not.toContain("Saved v2");
+  expect(page).not.toContain("agent-lab review");
 });
 
 test("labels held fixture data and missing usage without estimating gains", () => {
