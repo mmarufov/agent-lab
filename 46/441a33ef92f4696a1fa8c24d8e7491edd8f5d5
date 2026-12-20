@@ -1,0 +1,23 @@
+README.md
+  s_96bfbe12fb9bfa::t_c297c7ce37f3f0 5,7-12,26,35-36,41,45,51,55
+docs/assets/calendar-small.svg
+  s_96bfbe12fb9bfa::t_fc4775709c3b15 1-34
+docs/assets/calendar.svg
+  s_96bfbe12fb9bfa::t_21034e8a56b371 18-19,22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46441a33ef92f4696a1fa8c24d8e7491edd8f5d5",
+  "prompts": {},
+  "sessions": {
+    "s_96bfbe12fb9bfa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aed-236b-7d63-a79e-f578b2ec3611",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
