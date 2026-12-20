@@ -1,10 +1,11 @@
 import { checkSummary, displayReasons, offlineEffects } from "../../runner/src/checks";
 import { attachmentCount } from "../../runner/src/trace";
-import { correctness, qualityLine } from "../../runner/src/gate";
+import { assessTests, qualityLine } from "../../runner/src/gate";
 import { decide, type Decision } from "../../runner/src/decision";
 import { checkForCredentials } from "../../contracts/src/portable";
 import { createHash } from "node:crypto";
 import type { Attempt, Comparison, Manifest, Tool, Totals } from "../../contracts/src/experiment";
+import { nextStyles, nextSteps, type SavedVersion } from "./choices";
 
 // All record content goes into text nodes. Fragment names use local indexes,
 // never case keys, line IDs or other untrusted strings.
@@ -80,6 +81,10 @@ article h2 { margin:0 }
 .citation { margin-block:1rem; border-left:3px solid var(--blue); padding-left:.75rem; font-size:.875rem }
 .policy { border-left:3px solid currentColor; padding-left:.75rem; margin:.8rem 0 1rem }
 .policy p { color:var(--ink); margin:.2rem 0 }
+.outcome { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(22rem,100%),1fr)); gap:1rem; margin:1.25rem 0 }
+.outcome .policy { margin:0 }
+.outcome .note { color:var(--sub) }
+${nextStyles}
 tr:target { background:var(--tint) }
 @media (hover:hover) { tbody tr:not(:target):hover { background:var(--wash) } }
 [aria-current] { color:var(--ink); font-weight:650; text-decoration:none }
@@ -518,10 +523,63 @@ function identity(c: Comparison) {
     </details></section>`;
 }
 
-// A passing comparison can still fail the stricter local version policy.
-// Reports can be generated from a portable bundle, without a version history.
-// State eligibility only. Never imply that a version was changed or deployed.
-function baselinePolicy(c: Comparison, d: Decision | null, severity: string) {
+type Tests = ReturnType<typeof assessTests>;
+
+function candidateTests(c: Comparison, eligible: boolean, tests: Tests) {
+  const { quality: q, failures: { unchanged, added } } = tests;
+  const first = q.rows.findIndex(row => row.status !== "pass");
+  const issue = first < 0 ? "" :
+    `<a href="#trial-${first}">Inspect ${escapeText(q.rows[first].caseId)} · Trial ${q.rows[first].trial}</a>`;
+  const failures = q.failed
+    ? `${unchanged} carried over · ${added} new failure${added === 1 ? "" : "s"}`
+    : "";
+  if (!eligible) {
+    const tone = q.status === "pass" ? "good" : q.status === "fail" ? "bad" : "wait";
+    return `<p><strong class="${tone}">${qualityLine(q)}</strong>
+      ${c.base.manifest.measurement === "fixture" ? "Synthetic fixture." : failures} ${issue}</p>`;
+  }
+  // Here promotion eligibility already passed. The default release gate also
+  // requires every trial to pass, including failures inherited from the parent.
+  const passed = q.status === "pass";
+  return `<div class="policy ${passed ? "good" : "wait"}">
+    <strong>${passed ? "Default release checks passed" : "Release checks still block deployment"}</strong>
+    <p>${q.passed}/${q.expected} passed${failures ? " · " + failures : ""}${q.unknown ? " · " + q.unknown + " unknown" : ""}</p>
+    <p class="note">${passed ? "Review before deployment." : "Every trial must pass. " + issue}</p>
+    </div>`;
+}
+
+// A small repair can pass every test without meeting the relative growth target.
+// Keep the original verdict prominent for regressions and cost overruns.
+function reliabilityCeiling(c: Comparison, tests: Tests) {
+  const baseline = c.totals.base.verified;
+  const r = c.reliability;
+  if (!r || c.verdict !== "reject" || !baseline || tests.quality.status === "unknown") return null;
+  if (tests.failures.added || (r.tokenChange ?? 0) > 10 || (r.timeChange ?? 0) > 10) return null;
+  const maximum = 100 * (c.expected - baseline) / baseline;
+  if (maximum >= 20) return null;
+
+  const heading = c.wins ? `${c.wins} more verified trial${c.wins === 1 ? "" : "s"}` : "Verified counts tied";
+  const reason = maximum === 0
+    ? `The baseline already verified all ${c.expected} trials.`
+    : `The baseline verified ${baseline}/${c.expected} trials. A perfect score of ${c.expected}/${c.expected} raises that count by only ${percent(maximum)}.`;
+  const { split, series } = c.base.manifest;
+  const trial = c.pairs.findIndex(p => !p.base?.verified && p.candidate?.verified);
+  const repair = split === "dev" && series && trial >= 0
+    ? `<p>Check a specific repair with your development bundle. For <code>ID</code>, choose an improved case such as
+        <a href="#trial-${trial}">${escapeText(c.pairs[trial].caseId)}</a>.</p>
+      <pre><code>agent-lab verify-fix DEV_BUNDLE --case ID</code></pre>`
+    : "";
+  return {
+    heading,
+    policy: `<div class="policy wait">
+      <strong>Automatic promotion rejected</strong>
+      <p>${escapeText(reason)} The policy requires at least a 20% relative gain.</p>
+      <p>Keep the current baseline.</p>${repair}
+    </div>`,
+  };
+}
+
+function baselinePolicy(c: Comparison, d: Decision | null, severity: string, tests: Tests, saved?: SavedVersion) {
   if (!d) return '<p class="note">Keep the current baseline. This comparison does not qualify for local promotion.</p>';
   const { metrics, evidence } = d;
   const { groups, trials, focus } = evidence;
@@ -530,23 +588,38 @@ function baselinePolicy(c: Comparison, d: Decision | null, severity: string) {
   const link = focus && i !== null && i >= 0
     ? ` <a href="#trial-${i}">Inspect ${escapeText(focus.caseId)} · Trial ${focus.trial}</a>`
     : "";
-  return `<div class="policy ${severity}">
-    <strong>${d.action === "promote" ? "Eligible for the next local baseline" : "Keep the current baseline"}</strong>
-    <p>${escapeText(d.next)}${link}</p>
-    <p class="note">${groups} task group${groups === 1 ? "" : "s"} · ${trials} trial${trials === 1 ? "" : "s"} per case ·
-      Total tokens ${change(metrics.tokenChange)} · Total time ${change(metrics.timeChange)}</p>
-    </div>
-    <details><summary>Why the local baseline policy is stricter</summary>
+  const usage = `Total tokens ${change(metrics.tokenChange)} · Total time ${change(metrics.timeChange)}`;
+  const sample = `${groups} task group${groups === 1 ? "" : "s"} · ${trials} trial${trials === 1 ? "" : "s"} per case`;
+  const rules = `<details><summary>How Agent Lab evaluates a new baseline</summary>
+      ${d.action === "promote" ? displayReasons(c, d.reasons).map(r => `<p>${escapeText(r)}</p>`).join("") : ""}
       <p>Alongside the ${c.reliability ? "reliability" : "efficiency"} target,
       promotion requires a locked final comparison with independent provider measurements,
       at least two task groups and two trials per case. Every trial must finish. Previously
       verified and correct answers must remain so, with no new unsupported claims.
       Total tokens and time may each rise by at most 10%.</p>
-      <p>This report assesses one pair. Check local history for the selected version and whether fresh cases were used.</p>
+      <p>${sample}. Release checks also require every trial to pass. This report uses the default checks.</p>
     </details>`;
+  if (d.action !== "promote") return `<div class="policy ${severity}">
+    <strong>Keep the current baseline</strong>
+    <p>${escapeText(d.next)}${link}</p>
+    <p class="note">${sample} · ${usage}</p>
+    </div>${rules}`;
+  const explanation = saved
+    ? `${saved.previous} remains available. Your application is unchanged.`
+    : "This comparison does not change version history. Check <code>agent-lab history</code> in the original project.";
+  const gain = c.reliability
+    ? `${metrics.wins} more verified trial${metrics.wins === 1 ? "" : "s"}`
+    : `${percent(c.savings)} fewer tokens per verified result`;
+  return `<p>${explanation}</p>
+    <div class="outcome"><div class="policy good">
+      <strong>${saved ? gain : "Eligible for the next local baseline"}</strong>
+      <p>${metrics.base.verified} → ${metrics.candidate.verified} of ${metrics.expected} verified · ${metrics.losses} lost</p>
+      <p class="note">${usage}</p>
+    </div>${candidateTests(c, true, tests)}</div>
+    ${saved ? nextSteps(saved) : ""}${rules}`;
 }
 
-export function renderReport(c: Comparison, recorded = false): string {
+export function renderReport(c: Comparison, recorded = false, saved?: SavedVersion): string {
   const digest = createHash("sha256").update(styles).digest("base64");
   const json = JSON.stringify(c);
   checkForCredentials(json);
@@ -557,13 +630,19 @@ export function renderReport(c: Comparison, recorded = false): string {
   const policy = c.verdict === "ship" || probes || timeout ||
     (c.verdict === "inconclusive" && c.base.manifest.measurement === "provider") ? decide(c) : null;
   const decision=policy && (policy.action==="reject" || c.verdict==="ship" || probes || timeout) ? policy : null;
-  const quality = correctness(c);
-  const firstIssue = quality.rows.findIndex(r => r.status !== "pass");
-  const heading = decision?.action ?? c.verdict;
-  const reasons = displayReasons(c, decision?.reasons ?? c.reasons);
+  const eligible = decision?.action === "promote";
+  if (saved && (recorded || !eligible))
+    throw Error("A saved version requires a promoted local iteration.");
+  const tests = assessTests(c);
+  const ceiling = reliabilityCeiling(c, tests);
+  const heading = saved ? `Saved ${saved.current} as the local baseline`
+    : eligible ? "Measured improvement" : ceiling?.heading ?? decision?.action ?? c.verdict;
+  const reasons = eligible ? [] : displayReasons(c, decision?.reasons ?? c.reasons)
+    .filter(reason => !ceiling || reason !== "Observed verified gain below 20%.");
+  const reasonList = reasons.length ? `<ul>${reasons.map(reason => `<li>${escapeText(reason)}</li>`).join("")}</ul>` : "";
   const offline = offlineEffects(c);
-  const severity = heading === "promote" ? "good" :
-    heading === "hold" || heading === "illustrative" || heading === "inconclusive" ? "wait" : "bad";
+  const severity = eligible ? "good" :
+    ceiling || heading === "hold" || heading === "illustrative" || heading === "inconclusive" ? "wait" : "bad";
   const measurement = c.base.manifest.measurement;
   const groups = new Map<string, number[]>();
   c.pairs.forEach((p, i) => {
@@ -585,14 +664,12 @@ export function renderReport(c: Comparison, recorded = false): string {
 <main>
 <section id="decision" tabindex="-1">
   <div class="label">${recorded ? "Recorded example" : "Executed runs"}${c.reliability ? " · Reliability" : ""} · ${escapeText(c.base.manifest.split)} · ${escapeText(measurement)} usage</div>
-  <p>${offline ? "Did the candidate perform the right actions and return the right answer?" : c.reliability ? "Did more answers pass verification within the token and time limits?"
-    : "Did the candidate reduce token use while preserving verified results?"}</p>
+  ${eligible || ceiling ? "" : `<p>${offline ? "Did the candidate perform the right actions and return the right answer?" : c.reliability ? "Did more answers pass verification within the token and time limits?"
+    : "Did the candidate reduce token use while preserving verified results?"}</p>`}
   <h1 class="${severity}">${escapeText(heading)}</h1>
-  ${reasons.length ? `<ul>${reasons.map(reason => `<li>${escapeText(reason)}</li>`).join("")}</ul>` : ""}
-  <p><strong class="${quality.status === "fail" ? "bad" : quality.status === "pass" ? "good" : "wait"}">${qualityLine(quality)}</strong>
-  ${firstIssue < 0 ? (measurement==="fixture" ? "Synthetic fixture." : "") : `<a href="#trial-${firstIssue}">Inspect ${escapeText(quality.rows[firstIssue].caseId)} · Trial ${quality.rows[firstIssue].trial}</a>`}
-  ${heading === "promote" && quality.status !== "pass" ? "Local baseline improved. Release checks still block this change." : ""}</p>
-  ${baselinePolicy(c, decision, severity)}
+  ${ceiling ? "" : reasonList}
+  ${eligible ? "" : candidateTests(c, false, tests)}
+  ${ceiling ? ceiling.policy + reasonList : baselinePolicy(c, decision, severity, tests, saved)}
   <div class="metrics">
     ${timeout ? `<div>Timed out · Unscored<strong>${base.timeouts + candidate.timeouts}</strong></div>` :
       `<div>Verified · Baseline → Candidate<strong>${base.verified} → ${candidate.verified}</strong></div>`}

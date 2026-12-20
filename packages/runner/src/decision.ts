@@ -65,7 +65,7 @@ export function decide(comparison: Comparison): Decision {
 
   const m = c.base.manifest;
   const candidate = c.candidate.manifest;
-  const groups = new Set(m.cases.map((row) => row.group)).size;
+  const groups = new Set(m.cases.map((row) => row.group.toLowerCase())).size;
   const locked = m.split === "final" && m.series?.lock === candidate.sourceHash;
   const trusted = m.measurement === "provider" && m.adapter !== hash("process-v1");
   const { base: a, candidate: b } = c.totals;
@@ -170,6 +170,9 @@ export function decide(comparison: Comparison): Decision {
       ...(unsupported ? ["New unsupported claims in matched trials."] : []),
     );
 
+  if (c.verdict === "reject" && m.split === "dev" && m.measurement !== "fixture" &&
+      c.wins > 0 && c.losses === 0 && (timeChange ?? 0) <= 10 && (tokenChange ?? 0) <= 10)
+    return result("reject", "The baseline stays in place. Use agent-lab verify-fix on the development bundle to check a specific repair.");
   if (c.verdict === "reject" || c.verdict === "trade-off")
     return result("reject", "Keep the baseline. Test a different change on development cases.");
   if (!trusted)
@@ -209,6 +212,6 @@ export function decide(comparison: Comparison): Decision {
 
   return result(
     "promote",
-    "Use this version as the next local baseline. Review before deployment.",
+    "Eligible as a local baseline. Ask the developer before accepting the change or testing another one.",
   );
 }

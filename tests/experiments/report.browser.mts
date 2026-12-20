@@ -8,8 +8,9 @@ import { pathToFileURL } from "node:url";
 import { chromium, expect, type Page } from "@playwright/test";
 import type { Comparison } from "../../packages/contracts/src/experiment";
 import { renderReport } from "../../packages/report/src/index";
+import { renderHistory } from "../../packages/report/src/history";
 import { compareRuns } from "../../packages/runner/src/compare";
-import { interrupted, repeated } from "./report.fixture";
+import { interrupted, repeated, reportComparison, reportHistory } from "./report.fixture";
 import { pair } from "./reliability.fixture";
 
 const scratch = process.env.RUNNER_TEMP ||
@@ -30,6 +31,26 @@ async function download(page: Page, comparison: Comparison) {
 
 async function fits(page: Page) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
+async function openNextSteps(page: Page) {
+  const next = page.getByRole("complementary", { name: "Choose what happens next" });
+  await expect(next).toContainText("agent-lab review v2");
+  const choices = next.locator("summary");
+  await expect(choices).toHaveText(["Accept for review", "Keep iterating from v2", "Return to v1"]);
+  await fits(page);
+  for (const choice of await choices.all()) {
+    await choice.focus();
+    await page.keyboard.press("Enter");
+  }
+  await expect(next.locator("details[open]")).toHaveCount(3);
+  await expect(page.locator(".next pre")).toHaveText([
+    "agent-lab review v2 --out draft",
+    "agent-lab iterate --split dev --continue-from v2",
+    "agent-lab select v1",
+  ]);
+  await expect(page.locator(".next pre").first()).toBeVisible();
+  await fits(page);
 }
 
 async function check(page: Page, file: string, c: Comparison) {
@@ -79,6 +100,16 @@ try {
   const reliability = compareRuns(...pair());
   const gainFile = resolve(dir, "gain.html");
   writeFileSync(gainFile, renderReport(reliability));
+  const accepted = reportComparison(pair(["WWV", "WWV", "WWV"], ["WVV", "VVV", "VVV"]));
+  const acceptedFile = resolve(dir, "accepted.html");
+  const historyFile = resolve(dir, "history.html");
+  writeFileSync(acceptedFile, renderReport(accepted, false, { current: "v2", previous: "v1" }));
+  writeFileSync(historyFile, renderHistory(reportHistory(accepted)));
+  const repairFile = resolve(dir, "repair.html");
+  const {result: study} = JSON.parse(execFileSync(process.execPath, [
+    "packages/cli/dist/agent-lab.mjs", "demo", "--framework", "openclaw", "--out", repairFile, "--json",
+  ], {encoding:"utf8"}));
+  assert.equal(study.recorded, true);
   const errors: string[] = [];
   for (const width of [1280, 320]) {
     const page = await browser.newPage({
@@ -162,6 +193,38 @@ try {
     await download(page, reliability);
     assert.deepEqual(errors, []);
     console.log(width, "px · synthetic reliability interval, budget, model draft and edited answer passed");
+    await page.goto(pathToFileURL(acceptedFile).href);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saved v2 as the local baseline");
+    await expect(page.locator(".outcome")).toContainText("Release checks still block deployment");
+    await expect(page.locator(".outcome")).toContainText("8/9 passed · 1 carried over · 0 new failures");
+    await openNextSteps(page);
+    await page.getByRole("link", { name: "Inspect case-0 · Trial 1" }).click();
+    await expect(page.locator("#trial-0")).toBeFocused();
+    await expect(page.locator("#trial-0")).toContainText("Baseline · Failed");
+    await expect(page.locator("#trial-0")).toContainText("Candidate · Failed");
+    await download(page, accepted);
+    await page.goto(pathToFileURL(historyFile).href);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Current baseline · v2");
+    await openNextSteps(page);
+    await page.getByRole("link", { name: /Saved from v1/ }).click();
+    await expect(page.locator("#run-0")).toBeFocused();
+    await expect(page.locator("#run-0")).toContainText("Saved v2");
+    await fits(page);
+    assert.deepEqual(errors, []);
+    console.log(width, "px · accepted version, inherited failure and offline next steps passed");
+    await page.goto(pathToFileURL(repairFile).href);
+    await expect(page.locator("header")).toContainText("Recorded example");
+    await expect(page.locator("h1")).toContainText(study.repair.status.toUpperCase());
+    await expect(page.locator("main")).toContainText("confirm-15");
+    await expect(page.locator("main")).toContainText("0/2 → 2/2");
+    await expect(page.locator("article")).toHaveCount(2);
+    await expect(page.locator("article").first()).toContainText("56 → 58");
+    await expect(page.locator("article").last()).toContainText("Separate validation");
+    await expect(page.locator("footer")).toContainText(study.repair.validation.comparison);
+    await expect(page.locator("script,iframe")).toHaveCount(0);
+    await fits(page);
+    assert.deepEqual(errors, []);
+    console.log(width, "px · two recorded OpenClaw sets, repair and release checks passed");
     await page.close();
   }
 } finally {

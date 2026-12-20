@@ -16,6 +16,16 @@ node try-local.mjs run-1 --conflicts
 
 This compares `localized.mjs`, which displays events in the user's timezone, with `conflicts.mjs`, which also checks for overlaps. The included eight development requests were used for tuning. Omit `--conflicts` to try the broader experimental `safe.mjs` policy. Despite its filename, that policy missed approval requirements in the original study. Use `--check` in a separate new directory for dependency installation and preflight without inference. The portable starter includes the CLI. From a source checkout, follow the generated README's `--cli` instruction.
 
+## Compare two policies
+
+Use `--base` with `--policy` to compare two versions on the same requests. Here the candidate blocks a proposed rewrite of an unchanged start and all later moves in that request. It can also block a legitimate correction. The eight starter requests may never trigger this behavior. To inspect the recorded failure and repair, use `agent-lab demo --framework openclaw --bundle study --out result.html` and see `study/README.md`.
+
+```sh
+node try-local.mjs run-guard --base conflicts.mjs --policy unchanged.mjs
+```
+
+Substitute your own files or add `--scenarios scenarios.json` to test your cases. The launcher saves both modules in `run-guard/custom/` and records their original relative paths and SHA-256 hashes in `receipt.json`. Omit `--base` to compare against `localized.mjs`.
+
 ## Bring your own cases and policy
 
 Run these in the new starter directory. The first request permits a move that ends exactly when the next event starts. The second asks for an overlapping slot. The examples share a group because they are closely related.
@@ -54,7 +64,7 @@ Change `my-policy.mjs` to test a different design. It is a single ES module load
 
 Use a JSON array of 1–100 fictional development scenarios. Each needs a unique `id`, a request, a named timezone or UTC, 1–32 non-overlapping events and a reviewed decision. Event timestamps are UTC to the second. Events may also have `location` and `description`. `MOVED` requires one existing event ID and its new start in `move`. Agent Lab preserves the duration and all other fields. Omit `move` for `CONFLICT`, `AMBIGUOUS` or `APPROVAL`. The compiler checks structure and calendars. You must verify what the user actually meant, including offsets, ambiguity and permissions.
 
-Use existing project-relative paths with no spaces, symlinks or hidden directories. Limits are 64 KiB per policy, 1 MiB per scenario file and 8192 bytes per compiled input. Keep personal information and secrets out of the files. The generated `custom/` directory in the run holds separate numbered sources and private labels when supplied, the custom policy if present, and a hash receipt. Frozen study files remain unchanged.
+Use existing project-relative paths with no spaces, symlinks or hidden directories. Limits are 64 KiB per policy, 1 MiB per scenario file and 8192 bytes per compiled input. Keep personal information and secrets out of the files. The generated `custom/` directory in the run holds separate numbered sources and private labels when supplied, any custom policies, and a hash receipt. Frozen study files remain unchanged.
 
 ## Read the evidence
 

@@ -5,19 +5,26 @@ type Command = { usage: string; summary: string; example: string };
 const connection = "[--name NAME] [--entry FILE] [--framework SDK] [--model MODEL] [--port N] [--candidate FILE --hypothesis TEXT] [--objective reliability|efficiency] [--skills]";
 
 export const commands: Record<string, Command> = {
-  install: {usage:"install",summary:"Install project skills and a local copy of the packaged CLI without executing an agent.",example:"install"},
+  install: {usage:"install [--preview] [--upgrade]",summary:"Install or update the local CLI and skills. Preview changes without writing.",example:"install --preview"},
+  "verify-fix": {
+    usage: "verify-fix DEV_BUNDLE --case ID [--require NAME]... [--validation FINAL_BUNDLE | --plan --config FILE | --run --config FILE --bundle DIR --max-attempts N [--max-tokens N] [--entry FILE] [--resume ID] [--jsonl]] [--out FILE | --draft DIR [--target FILE]]",
+    summary: "Verify one repair, lost passes and costs separately from release.",
+    example: "verify-fix dev --case reschedule --require authorized --validation fresh --out fix.md",
+  },
+  triage: {usage:"triage BASE_ID CANDIDATE_ID | BUNDLE [--require NAME]...",summary:"Group failures by case and find the first regression to investigate.",example:"triage evidence --require authorized"},
   start: {usage:"start "+connection+" [--jsonl]", summary:"Measure a new snapshot on dev. Add a candidate for a report and bundle.", example:'start --entry agent.mjs --candidate fix.mjs --hypothesis "Handle retries"'},
   cases: {usage:"cases [INPUT] [--out FILE]", summary:"Discover JSON or JSONL examples, or turn verified dev traces into a draft.",example:"cases evals.jsonl --out agent-lab.cases.json"},
   gate: {usage:"gate (--config FILE [--entry FILE] | BASE_ID CANDIDATE_ID | BUNDLE) [--base FILE] [--candidate FILE] [--require NAME]... [--release] [--junit FILE]",summary:"Fail CI on any incorrect candidate, missing evidence or failed required check.",example:"gate evidence --require authorized --release --junit results.xml"},
   setup: { usage: "setup "+connection, summary: "Find a project or prepare a standalone agent. No login or execution.", example: "setup --skills" },
-  iterate: { usage: "iterate [--config FILE] [--entry FILE] [--split NAME] [--max-attempts N] [--max-tokens N] [--resume ID] [--pause-file FILE] [--out FILE] [--bundle DIR] [--jsonl]", summary: "Test a change against the current local baseline and save the decision.", example: "iterate --split dev --out review.html" },
+  iterate: { usage: "iterate [--config FILE] [--entry FILE] [--split NAME] [--continue-from VERSION] [--max-attempts N] [--max-tokens N] [--resume ID] [--pause-file FILE] [--out FILE] [--bundle DIR] [--jsonl]", summary: "Test a change against the current local baseline and save the decision.", example: "iterate --split dev --out review.html" },
+  review: { usage: "review VERSION [--config FILE] [--require NAME]... [--target FILE] [--out DIR]", summary: "Show the developer's choices. Accept for local review with --out.", example: "review v2 --require authorized" },
   history: { usage: "history [--config FILE] [--out FILE]", summary: "Verify saved iterations, versions, failures and the current baseline.", example: "history --out history.html" },
   decide: { usage: "decide BASE_ID CANDIDATE_ID | BUNDLE", summary: "Assess a comparison offline against promotion rules. No history changes.", example: "decide evidence" },
   restore: { usage: "restore VERSION_OR_CANDIDATE_ID [--config FILE] --out FILE", summary: "Recover exact source bytes to a new file. Includes rejected candidates.", example: "restore v1 --out original.mjs" },
   select: { usage: "select VERSION [--config FILE] [--reason TEXT]", summary: "Move the local baseline to an accepted version without changing source.", example: "select v1" },
   abandon: { usage: "abandon BASE_ID [--config FILE] [--reason TEXT]", summary: "Close a stopped iteration, preserving its evidence. Does not stop a process.", example: "abandon exp-…" },
   guide: { usage: "guide [TOPIC]", summary: "Read a short offline guide or the complete manual.", example: "guide beta" },
-  demo: { usage: "demo [--out FILE]", summary: "Verify the recorded process fixture offline. Optionally write HTML.", example: "demo --out demo.html" },
+  demo: { usage: "demo [--framework openclaw [--bundle DIR]] [--out FILE]", summary: "Replay a saved comparison offline. Choose OpenClaw for real calendar evidence.", example: "demo --framework openclaw --out results.html --bundle study" },
   init: { usage: "init [--effects | --framework SDK] [DIR]", summary: "Start a process example or test SQLite writes with --effects.", example: "init warehouse" },
   doctor: { usage: "doctor [--config FILE] [--entry FILE] [--split NAME]", summary: "Check Node 24 and, with --config, the selected split, files and runtime.", example: "doctor --config lab.json" },
   run: { usage: "run --variant base|candidate [--config FILE] [--entry FILE] [--split NAME] [--resume ID] [--pause-file FILE] [--jsonl]", summary: "Execute one arm on development tasks. For final use pair --split final.", example: "run --variant base" },
@@ -94,6 +101,41 @@ export function help(command: string, repo: boolean) {
       "1 for observed failures, 2 for missing evidence or errors. No history changes.",
       "Without --require this is a diagnostic. Use decide for the overall assessment."
     );
+    if (command === "install") policy.push(
+      "Run the trusted new executable in your project. --preview lists the changes.",
+      "Use --upgrade to back up and replace changed CLI and skill files. Check local edits first."
+    );
+    if (command === "verify-fix") policy.push(
+      "Use --out review.html for a standalone report or --out fix.md for Markdown.",
+      "Compare a failing development baseline with a proposed repair. Require a fix on",
+      "every repeat and no new failures. Trusted token and time increases are capped at 10%.",
+      "Use --plan to estimate a new validation, then ask before spending more.",
+      "Use --validation with a locked final bundle, or --run to collect fresh groups.",
+      "Provider runs can pause between attempts at --max-tokens. A call may cross it.",
+      "Resume with the same case and required checks. Repeat any token limit as a total.",
+      "After approval, --draft saves passing evidence and snapshots locally. Add",
+      "--target for a patch against the exact baseline. Drafts cannot run experiments.",
+      "Exit 0 for a targeted fix, 1 for failure, 2 for unknown or error. No promotion.",
+    );
+    if (command === "demo") policy.push(
+      "No model, account or server required. The default is a small synthetic fixture.",
+      "With --framework openclaw, verify the full recorded development and validation",
+      "comparisons. --bundle DIR exports both sets. Exit 0 means the replay succeeded.",
+    );
+    if (command === "triage") policy.push(
+      "Offline diagnosis. Use --json for all cases, including individual trial results.",
+      "Exit 0 for passing tests, 1 for failures, 2 for unknown results or errors."
+    );
+    if (command === "review") policy.push(
+      "Preview the current promoted version offline. Ask the developer before acting.",
+      "--out DIR records acceptance in history and writes REVIEW.md and both snapshots. Add --target FILE",
+      "to write a Git patch instead of snapshots. FILE must match the tested parent.",
+      "Exit 0 means the review succeeded. Use gate --release to check readiness.",
+    );
+    if (command === "iterate") policy.push(
+      "After a promotion, ask the developer before spending more. For an approved",
+      "new dev iteration add --continue-from VERSION. Omit it when resuming.",
+    );
     if (["iterate", "decide"].includes(command)) policy.push(
       "For automatic local promotion use trusted final measurements, at least two groups",
       "and two trials, no lost matches, and at most +10% total tokens and elapsed time.",
@@ -104,17 +146,22 @@ export function help(command: string, repo: boolean) {
     );
     return [summary, "Usage: agent-lab " + usage + " [--json]", "Example: agent-lab " + example, ...policy, ...legacy].join("\n");
   }
+  const group = (label: string, names: string[]) => [
+    "", label, ...names.map(name => "  " + name.padEnd(16) + commands[name].summary),
+  ];
   return [
-    "Agent Lab • Test whether an agent change saves tokens or improves reliability.",
-    "Your project: agent-lab install",
-    "Find examples: agent-lab cases",
-    "Measure a labeled project: agent-lab start --entry agent.mjs",
-    "Short guides: agent-lab guide beta • agent-lab guide effects • agent-lab guide frameworks",
-    "Start offline: agent-lab demo --out demo.html",
-    "Check actual writes: agent-lab init --effects outbox",
-    "Try a fresh run: agent-lab init warehouse && cd warehouse && agent-lab pair",
+    "Agent Lab • Compare agent changes on the same tasks and verify real outcomes.",
     "",
-    ...Object.entries(commands).map(([name, c]) => "  " + name.padEnd(16) + c.summary),
+    "  View a saved comparison   agent-lab demo --out demo.html",
+    "  Inspect OpenClaw          agent-lab demo --framework openclaw --out results.html",
+    "  Fix duplicate writes      agent-lab guide repair-tutorial",
+    "  Connect a coding agent    agent-lab install --preview",
+    "  Try your labeled cases    agent-lab start --entry agent.mjs",
+    ...group("Get started", ["guide", "install", "doctor", "demo", "init", "cases", "setup", "start"]),
+    ...group("Run an experiment", ["run", "pair", "iterate", "compare"]),
+    ...group("Investigate a result", ["diagnose", "triage", "inspect", "checks", "verify-fix", "gate"]),
+    ...group("Choose a version", ["decide", "history", "review", "restore", "select", "abandon"]),
+    ...group("Review the evidence", ["report", "export", "verify-bundle"]),
     "",
     "Use COMMAND --help for examples, --json for one result, --jsonl for progress on stderr.",
     "Exit 0 success, 1 failed check or trade-off, 2 invalid or inconclusive.",

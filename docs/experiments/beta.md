@@ -8,7 +8,7 @@ Use Node 24 and a trusted local copy of `agent-lab.mjs`. From the project root, 
 
 You can give your coding agent this request.
 
-> Use the local Agent Lab skill. Find a failing or expensive development case, try one small change and show which tasks improved or regressed. Include actual writes where possible. Keep my original, give me the report and stop before deployment.
+> Use the local Agent Lab skill. Find a failing or expensive development case, try one small change and show which tasks improved or regressed. Include actual writes where possible. Keep my original and give me the report. Ask me whether to accept the fix, keep iterating or go back.
 
 Use `node .agent-lab/bin/agent-lab.mjs` in place of `agent-lab` below for a portable installation. Run from the same directory throughout. The installed package also exposes `agent-lab` on PATH. Read `agent-lab guide --help` for individual topics.
 
@@ -32,6 +32,8 @@ agent-lab history --out versions.html
 ```
 
 Expect exit 0 for those functional checks. `gate --release` on the same evidence exits 2. A changed file fails the byte match. To investigate a missing or failed check, use `checks BUNDLE --json` or open the trial in the report. `restore v1 --out original.mjs` recovers the original bytes.
+
+For a second example, [fix duplicate SQLite writes](repair-tutorial.md) using the recorded journal. Use [targeted checks](fixes.md) for a narrow bug that a broad improvement threshold could miss.
 
 ## Your own project
 

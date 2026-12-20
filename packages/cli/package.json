@@ -1,6 +1,6 @@
 {
   "name": "@agent-lab/cli",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Run matched local agent experiments and inspect their evidence offline",
   "type": "module",

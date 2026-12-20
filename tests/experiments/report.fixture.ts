@@ -1,3 +1,5 @@
+import type { renderHistory } from "../../packages/report/src/history";
+import { decide, harms } from "../../packages/runner/src/decision";
 import { compareRuns } from "../../packages/runner/src/compare";
 import { hash, identity, seal } from "../../packages/runner/src/trace";
 import { attemptSchema, manifestSchema } from "../../packages/contracts/src/experiment";
@@ -89,4 +91,51 @@ export function repeated(mode: "pass" | "regression" | "missing") {
     return { manifest, attempts };
   }
   return compareRuns(build("base"), build("candidate"));
+}
+
+// Only the tests use simulated provider traces. Exercise the actual decision and metrics.
+export function reportComparison(arms: [Run, Run]) {
+  for (const run of arms) {
+    run.manifest.adapter = hash("synthetic provider recorder");
+    run.manifest.identity = identity(run.manifest);
+    run.attempts = run.attempts.map(({ evidence, ...a }) => {
+      if (!evidence) throw Error("Unsealed test fixture.");
+      return seal(a, run.manifest);
+    });
+  }
+  return compareRuns(...arms);
+}
+
+export function reportHistory(c: Comparison): Parameters<typeof renderHistory>[0] {
+  const decision = decide(c);
+  const { base, candidate, split } = decision.evidence;
+  const digest = c.candidate.manifest.sourceHash;
+  const version = decision.action === "promote" ? "v2" : undefined;
+  const planned = 2 * c.expected;
+  return {
+    current: version ?? "v1",
+    pending: null,
+    selections: [],
+    versions: [
+      { name: "v1", parent: null, digest: c.base.manifest.base, from: candidate },
+      ...(version ? [{ name: version, parent: "v1", digest, from: candidate }] : []),
+    ],
+    iterations: [
+      {
+        parent: "v1",
+        time: "2026-01-01T00:00:00Z",
+        base,
+        candidate,
+        digest,
+        hypothesis: "Change the instructions",
+        split,
+        status: decision.action,
+        planned,
+        completed: planned,
+        decision,
+        version,
+        observedHarm: Object.values(harms(c)).some(Boolean),
+      },
+    ],
+  };
 }

@@ -7,9 +7,13 @@ selection, Agent Lab checks the individual pairs as well.
 
 | Action | What to do |
 | --- | --- |
-| `promote` | Keep the original version and use the candidate as the next local baseline. Review the patch and checks before deploying it. |
+| `promote` | Keep the original version and use the candidate as the next local baseline. Ask the developer whether to prepare a draft, keep testing or switch back. |
 | `reject` | Retain the baseline. Inspect the first lost trial in `evidence.focus` when present. Turn the failure into a regression test. |
 | `hold` | Retain the baseline. Resolve incomplete measurements, run more independent cases, or confirm a development result on unseen tasks. |
+
+A developer can accept a measured gain for code review even if some tests still fail. Use [review](iteration.md#choose-what-happens-next) for that decision. A release still requires every required condition and the promotion policy to pass. The gate counts a failure as new if a previously passing condition broke, even on a trial that already failed another condition. A missing required check is unknown.
+
+A strong baseline can leave too little headroom to reach the growth target. To investigate a narrow repair, use [verify-fix](fixes.md). It checks the selected case, new failures and measured overhead without selecting a version. The developer decides whether to prepare the patch.
 
 ## What earns promotion
 

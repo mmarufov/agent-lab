@@ -8,6 +8,7 @@ import { compare, inspect } from "../../runner/src/run";
 import { correctness, qualityLine } from "../../runner/src/gate";
 import { exportBundle, verifyBundle } from "../../runner/src/bundle";
 import { decide, type Decision } from "../../runner/src/decision";
+import { developerChoice, promptText } from "./review";
 
 function describe(d: Decision, comparison: Comparison, bundle?: string) {
   const { base, candidate, expected, savings, losses } = d.metrics;
@@ -64,6 +65,8 @@ export async function iterations(
     pauseFile?: string;
     onProgress: (event: { run: string; message: string }) => void;
     configArg: string;
+    historyArg?: string;
+    continueFrom?: string;
   },
 ) {
   const { config, out, limit, configArg } = options;
@@ -93,6 +96,10 @@ export async function iterations(
       ? { ...diagnose(baseline).result, iterate: "agent-lab iterate" + nextArgs + " --split dev" }
       : undefined;
     const last = result.iterations.at(-1);
+    const current = result.versions.find(v => v.name === result.current);
+    const review = !current?.acceptedAt && last?.version && last.version === result.current
+      ? developerChoice(last.version, last.parent, options.historyArg, "", nextArgs)
+      : undefined;
     const blocked = last?.maxTokens && last.spendUnknown;
     if (out) {
       const { renderHistory } = await import("../../report/src/history");
@@ -151,6 +158,10 @@ export async function iterations(
           (s.reason ? " • " + s.reason : ""),
       ),
       ...(out ? ["History saved to " + out] : []),
+      ...(current?.acceptedAt
+        ? [`Accepted ${current.name} for review on ${current.acceptedAt}. Ask before testing another change.`]
+        : []),
+      ...(review ? ["Ask the developer before continuing. Preview with " + review.preview] : []),
       ...(result.pending && blocked
         ? [
             "Token usage is unknown. Review the stopped run, then close it with agent-lab abandon " +
@@ -168,7 +179,7 @@ export async function iterations(
             ]
           : []),
     ].join("\n");
-    return { result: { ...result, initial, out }, text, exitCode: 0 };
+    return { result: { ...result, initial, out, review }, text, exitCode: 0 };
   }
   if (command === "restore") {
     if (!out) throw Error("Choose a new file with --out FILE.");
@@ -210,10 +221,14 @@ export async function iterations(
     split: options.split ?? "dev",
     maxAttempts: limit ? Number(limit) : undefined,
     resume: options.resume,
+    continueFrom: options.continueFrom,
     pauseFile: options.pauseFile,
     onProgress: options.onProgress,
   });
   const { decision, current, previous, pending } = result;
+  const review = current !== previous
+    ? developerChoice(current, previous, options.historyArg, "", configArg)
+    : undefined;
   const report =
     "agent-lab report " +
     decision.evidence.base +
@@ -227,7 +242,7 @@ export async function iterations(
   if (out) {
     try {
       const { renderReport } = await import("../../report/src/index");
-      writeFileSync(out, renderReport(comparison, false), { flag: "wx", mode: 0o600 });
+      writeFileSync(out, renderReport(comparison, false, review ? { current, previous } : undefined), { flag: "wx", mode: 0o600 });
       reportSaved = true;
     } catch {
       warning = "History saved. Could not write report. Run " + report;
@@ -278,6 +293,7 @@ export async function iterations(
         ]
       : []),
     ...(warning ? [warning] : []),
+    ...(review ? ["Review the evidence with " + review.preview, promptText(review)] : []),
     ...(reportSaved ? ["Report saved to " + out] : !out ? [report] : []),
     ...(out && decision.evidence.complete && decision.evidence.labeled
       ? ["agent-lab checks " + decision.evidence.base + " " + decision.evidence.candidate]
@@ -296,6 +312,7 @@ export async function iterations(
   return {
     result: {
       ...result,
+      review,
       quality: correctness(comparison),
       bundle,
       out: reportSaved ? out : undefined,

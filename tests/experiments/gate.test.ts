@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { gate, correctness, junit } from "../../packages/runner/src/gate";
+import { gate, correctness, assessTests, junit } from "../../packages/runner/src/gate";
 import { compareRuns } from "../../packages/runner/src/compare";
 import { diagnose } from "../../packages/runner/src/diagnose";
 import { renderReport } from "../../packages/report/src/index";
@@ -29,13 +29,40 @@ test("promoting a relative improvement never excuses inherited errors", () => {
   const check = gate(comparison, { release: true, require: ["synthetic"] });
   expect(check).toMatchObject({
     exitCode: 1,
-    result: { selection: "promote", status: "fail", quality: { passed: 8, failed: 1, unknown: 0 } },
+    result: {
+      selection: "promote",
+      status: "fail",
+      quality: { passed: 8, failed: 1, unknown: 0 },
+      delta: { failures: { unchanged: 1, added: 0, unknown: 0 } },
+    },
   });
   expect(check.text).toContain("case-0 #1");
   const markup = renderReport(comparison, false);
   expect(markup).toContain("Release checks still block");
   expect(markup).toContain('href="#trial-0"');
   expect(junit(check.result)).toContain('tests="10" failures="1" errors="0"');
+});
+
+test("a new required failure counts once even when the trial was already unverified", () => {
+  const c = compareRuns(...pair(["WWV"], ["WVW"]));
+  const condition = (pass: boolean) => ({ name: "authorization", pass, detail: "private" });
+  for (const p of c.pairs) p.base!.grade!.checks.push(condition(true));
+  c.pairs[0].candidate!.grade!.checks.push(condition(true), condition(false));
+  // The second trial has no candidate authorization check. The third also lost verification.
+  c.pairs[2].candidate!.grade!.checks.push(condition(false));
+  expect(assessTests(c).failures).toEqual({ unchanged: 1, added: 1, unknown: 0 });
+  expect(assessTests(c, ["authorization"]).failures).toEqual({ unchanged: 0, added: 2, unknown: 1 });
+});
+
+test("correctness and citation losses count even without a lost verified result", () => {
+  const c = compareRuns(...pair(["CVV", "WVV"], ["WVV", "WVV"]));
+  const { result } = gate(c, { release: true });
+  expect(result.selection).toBe("reject");
+  expect(result.delta.lost).toHaveLength(0);
+  expect(result.delta.failures).toEqual({ unchanged: 1, added: 1, unknown: 0 });
+  // The second incorrect answer also loses previously valid citations.
+  c.pairs[3].base!.grade!.citations = true;
+  expect(assessTests(c).failures).toEqual({ unchanged: 0, added: 2, unknown: 0 });
 });
 
 test("an undefined relative gain cannot hide a known provider budget breach", () => {

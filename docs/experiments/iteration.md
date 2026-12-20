@@ -25,6 +25,8 @@ cmp agent.mjs recovered.mjs
 
 Change the candidate, describe the hypothesis in `.agent-lab/setup/lab.json`, and run `iterate` again. Both the rejected proposal and the original remain available. These checks can catch mistakes. Standalone functions cannot certify their own model usage, so even a correct proposal stays on hold for automatic promotion.
 
+Run `agent-lab triage BASE_ID CANDIDATE_ID` to prioritize individual failures. For a specific repair, collect the next comparison with `--bundle dev` and follow [the repair workflow](fixes.md). It can assess a fix even when the automatic version threshold is out of reach.
+
 ## A real project
 
 1. In the project root run `agent-lab setup --skills --json`. Look at `result.status`. Use the [setup guide](setup.md) for supported entry points, local prompts and case files. A detected library alone is a hint. Review executable adapters and graders before running them.
@@ -32,8 +34,24 @@ Change the candidate, describe the hypothesis in `.agent-lab/setup/lab.json`, an
 3. Edit the candidate only. Run `agent-lab iterate --split dev --out dev.html --json`. Open the file locally. A held development result needs review. Use fresh output paths. Rejected attempts stay in history. For a token budget, use `--max-tokens 50000` with a trusted provider. This pauses between attempts and includes both versions. An active attempt and its retries may exceed the cap. `--max-attempts 32` rejects plans over 32 total trials before starting. It does not limit model calls within one trial.
    The generated Ollama adapter preloads the model once just before the first actual attempt. An empty request verifies the loaded model without including examples. Check `result.preloadMs` for this shared startup cost, excluded from both measured arms. Reopening a paused run can incur a new preload. Timing can still vary with the machine and prompt cache.
 4. For a measured development candidate with no losses, run `agent-lab iterate --split final --out final.html --json`. The last development pair supplies the candidate lock. An explicit config lock must agree. A different candidate, missing measurements, an earlier rejection of the same proposal against this parent, or reuse of a final workload blocks this path. Use fresh source files and independent group IDs each time. Do not tune on these answers. The [decision policy](decisions.md) explains all promotion thresholds.
-5. Open a visual timeline with `agent-lab history --out versions.html`. Run `agent-lab history --json` to check the current version and the evidence for every attempt. The next `iterate` automatically measures the current version against the new candidate. `doctor`, `run` and `pair` use the configured files directly. Some study adapters pin a specific baseline and must be adapted before they can run an arbitrary successor. Only the entry file is versioned. Keep supporting code, dependencies, model and grader under independent version control.
-6. To recover any proposal, use `agent-lab restore CANDIDATE_RUN_ID --out attempt.mjs`. To roll the internal baseline back or forward use `agent-lab select v1` or `agent-lab select v2`. Only accepted versions are selectable. New version numbers never replace old ones. Each comparison measures change against its immediate parent. Check cumulative impact separately on a common workload.
+5. Open a visual timeline with `agent-lab history --out versions.html`. Run `agent-lab history --json` to check the current version and the evidence for every attempt. After a promotion, pause for the developer’s choice before the next experiment. `doctor`, `run` and `pair` use the configured files directly. Some study adapters pin a specific baseline and must be adapted before they can run an arbitrary successor. Only the entry file is versioned. Keep supporting code, dependencies, model and grader under independent version control.
+6. To recover any proposal, use `agent-lab restore CANDIDATE_RUN_ID --out attempt.mjs`. To roll the internal baseline back or forward use `agent-lab select v1` or `agent-lab select v2`. Only saved versions are selectable. New version numbers never replace old ones. Each comparison measures change against its immediate parent. Check cumulative impact separately on a common workload.
+
+## Choose what happens next
+
+A promotion saves a reversible baseline. Your coding agent should show the change in verified results, every lost pass, remaining failures, tokens and time. It can recommend what to try next. It must wait for your answer.
+
+For example, if history shows a promotion from v1 to v2, preview it offline with `agent-lab review v2`. Add `--require NAME` for each essential condition. Use the original project and config. A standalone bundle cannot establish the local version.
+
+| Your decision | Action |
+| --- | --- |
+| Accept for review | `agent-lab review v2 --out draft` records acceptance and writes private notes plus the exact `before` and `after` files. Repeat all required checks. |
+| Keep iterating from v2 | Agree on the next hypothesis and budget, edit the candidate, then run `agent-lab iterate --split dev --continue-from v2` with your limits. Use fresh cases for any later final. |
+| Return to v1 | `agent-lab select v1` switches the comparison baseline. Both versions remain recoverable. |
+
+Add `--target calendar.mjs` to the acceptance command to get `draft/change.patch` in place of two files. Use a plain project-relative file path matching the tested parent byte for byte. Symlinks and existing output directories are refused. Inspect the draft locally and run `git apply --check draft/change.patch` from the project root. Agent Lab never applies, publishes or deploys it.
+
+A successful export records the first acceptance time for this version. You can export another copy to a new directory. The release gate and original comparison stay intact. Immediately after a promotion, starting another study iteration requires the current version in `--continue-from` even after acceptance. Omit the flag for resumes and finals. This checkpoint prevents accidental retries. Anyone with local command access can supply the flag, so it cannot authenticate human consent.
 
 ## Recovery and integrity
 
@@ -45,6 +63,6 @@ Local records under `.agent-lab/` contain source, prompts, responses and private
 
 ## Machine output
 
-Use `--json` and inspect the envelope even on nonzero exits. `iterate` returns `previous`, `current`, `pending`, `budget` and `decision`. The decision includes `action`, `reasons`, `metrics`, `evidence` and `next`. Follow the two run IDs in `decision.evidence` to inspect or export. Exit 0 means promote, 1 reject, 2 hold or error. Check for `error` or an output `warning` before continuing. A report write failure does not erase the decision. `decide BASE_ID CANDIDATE_ID` and `decide BUNDLE` apply the same evidence checks without changing history. They cannot establish prior development selection or local workload freshness.
+Use `--json` and inspect the envelope even on nonzero exits. `iterate` returns `previous`, `current`, `pending`, `budget` and `decision`. After promotion, inspect `result.review.needsDecision` and present `result.review.choices` to the user. The decision includes `action`, `reasons`, `metrics`, `evidence` and `next`. Follow the two run IDs in `decision.evidence` to inspect or export. Exit 0 means promote, 1 reject, 2 hold or error. Check for `error` or an output `warning` before continuing. A report write failure does not erase the decision. `decide BASE_ID CANDIDATE_ID` and `decide BUNDLE` apply the same evidence checks without changing history. They cannot establish prior development selection or local workload freshness.
 
 The design draws on [MLflow's movable model aliases](https://mlflow.org/docs/latest/model-registry/) and [LangSmith's regression comparisons](https://docs.langchain.com/langsmith/evaluation-types). All receipts stay local.

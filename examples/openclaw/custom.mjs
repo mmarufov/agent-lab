@@ -247,46 +247,63 @@ export function compileScenarios(raw) {
   return rows;
 }
 
-/** @param {{policy?: string, scenarios?: string, conflicts?: boolean}} options */
+function readPolicy(cwd, file, flag) {
+  const code = readLocal(cwd, file, ".mjs", 65536);
+  const check = spawnSync(
+    process.execPath,
+    ["--check", "--input-type=module"],
+    {
+      input: code,
+      encoding: "utf8",
+      env: {},
+      timeout: 5000,
+    },
+  );
+  requireValid(
+    code.trim() && check.status === 0,
+    "Use a nonempty ES module with valid syntax for " + flag + ".",
+  );
+  return code;
+}
+
+/** @param {{base?: string, policy?: string, scenarios?: string, conflicts?: boolean}} options */
 export function readCustomization(
-  { policy, scenarios, conflicts },
+  { base, policy, scenarios, conflicts },
   cwd = process.cwd(),
 ) {
+  requireValid(
+    base === undefined || policy !== undefined,
+    "--base requires --policy.",
+  );
   requireValid(
     policy === undefined || !conflicts,
     "Choose either --policy or --conflicts.",
   );
+  /** @type {{
+   *   rows?: ReturnType<typeof compileScenarios>, sourceHash?: string,
+   *   baseCode?: string, baseFile?: string, code?: string, policyFile?: string
+   * }} */
   const result = {};
   if (scenarios !== undefined) {
     const raw = readLocal(cwd, scenarios, ".json", 1024 * 1024);
     result.rows = compileScenarios(raw);
     result.sourceHash = digest(raw);
   }
+  if (base !== undefined) {
+    result.baseCode = readPolicy(cwd, base, "--base");
+    result.baseFile = base;
+  }
   if (policy !== undefined) {
-    const code = readLocal(cwd, policy, ".mjs", 65536);
-    const check = spawnSync(
-      process.execPath,
-      ["--check", "--input-type=module"],
-      {
-        input: code,
-        encoding: "utf8",
-        env: {},
-        timeout: 5000,
-      },
-    );
-    requireValid(
-      code.trim() && check.status === 0,
-      "Use a nonempty ES module with valid syntax for --policy.",
-    );
-    result.code = code;
+    result.code = readPolicy(cwd, policy, "--policy");
+    result.policyFile = policy;
   }
   return result;
 }
 
 // Use only a config produced by config.mjs and a newly created run directory.
-/** @param {{code?: string, rows?: ReturnType<typeof compileScenarios>, sourceHash?: string}} custom */
+/** @param {ReturnType<typeof readCustomization>} custom */
 export function customize(root, config, custom) {
-  const { code, rows, sourceHash } = custom;
+  const { baseCode, code, rows, sourceHash } = custom;
   if (!code && !rows) return config;
   requireValid(
     !config.lock && config.cases.every((c) => c.split === "dev"),
@@ -299,6 +316,7 @@ export function customize(root, config, custom) {
     writeFileSync(file, bytes, { mode: 0o600, flag: "wx" });
     return file;
   };
+  const base = baseCode ? save("base.mjs", baseCode) : config.base;
   const candidate = code ? save("policy.mjs", code) : config.candidate;
   const cases = rows
     ? rows.map(({ id, group, source, labels }, i) => ({
@@ -314,6 +332,9 @@ export function customize(root, config, custom) {
     JSON.stringify(
       {
         sourceHash,
+        baseFile: custom.baseFile,
+        baseHash: baseCode && digest(baseCode),
+        policyFile: custom.policyFile,
         policyHash: code && digest(code),
         cases: rows?.map(({ id, group, source, labels }) => ({
           id,
@@ -328,6 +349,7 @@ export function customize(root, config, custom) {
   );
   return {
     ...config,
+    base,
     candidate,
     cases,
     hypothesis:
