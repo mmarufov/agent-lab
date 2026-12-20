@@ -1,9 +1,6 @@
-# Agent Lab demo roadmap
+# Deployment investigator design notes
 
-Written October 20, 2026. Target: tomorrow evening, October 21 in the user's
-local time. Updated October 21: steps 1, 2, and 3 are implemented locally;
-comparison and recording remain proposed work.
-Follow [PROJECT_DIRECTION.md](PROJECT_DIRECTION.md) for the project's purpose.
+This October 2026 plan covers the deployment investigator and its first comparison. See the [current guides](../README.md) for the local CLI.
 
 ## The demo we want
 
@@ -12,7 +9,7 @@ gets executable checks and a separate AI review, then compares the original agen
 with one proposed instruction change on the same cases.
 
 Working assumption: the change improves **our investigator's instructions**.
-The user wants to decide the editing approach when we reach the comparison step.
+The choice of editing approach was left open.
 They are considering a second agent that changes investigator instructions or
 other permitted implementation files, or directs the investigator to revise its
 own behavior. No editing mechanism or expanded source permissions are selected.
@@ -108,7 +105,7 @@ report. Legacy runs remain unassessed. Reopening reads the saved assessment.
 
 The four development cases are `missing-config`, `healthy-startup`,
 `recovered-startup`, and `no-logs`. They all target B and use the same task;
-expected answers remain outside investigator and reviewer requests. The [first live baseline](CASE_BASELINE.md) records one run per case plus one separate review, including reported costs and limitations. The web
+expected answers remain outside investigator and reviewer requests. The [first live baseline](../CASE_BASELINE.md) records one run per case plus one separate review, including reported costs and limitations. The web
 launch dialog and `pnpm lab:investigate --case <id>` run one selected case at a
 time. A candidate generator, reserved cases, and version comparisons remain next.
 
@@ -150,8 +147,8 @@ usage separately from the investigator's.
 Implemented October 21: a light-first Geist interface with dark mode, runs table,
 URL-based filters, linked evidence, independent checks, and review attempts on
 one page. Compact shadcn Trace/Collapsible steps show live activity in a resizable
-desktop panel, or below the task on phones. Following the user's latest clarification,
-the panel stays open after completion and closes only on request. Only steps with
+desktop panel, or below the task on phones.
+The panel stays open after completion and closes only on request. Only steps with
 inspectable details expand. Evidence checks and the independent review result
 remain below the answer on the left; Review answer stays in the activity panel. View activity and
 citations reopen a closed panel. Phones retain the evidence drawer. Legacy trace/review links select
@@ -176,8 +173,7 @@ vector store, deployment platform, or general workflow engine is needed here.
 
 #### Design and structure researched October 21
 
-The user wants a professional developer-tool interface with Vercel's visual feel
-and a foundation we can extend. Start with the actual saved investigation and
+Start with the actual saved investigation and
 review records. The UI must help someone follow an answer back to the returned
 evidence; appearance alone does not establish investigation or reviewer quality.
 
@@ -272,7 +268,7 @@ work, not prerequisites for a truthful recorded demo.
 
 ### Step 4: exactly what changes and how we compare
 
-Preserve the present investigator as baseline. Decide with the user at this step
+Preserve the present investigator as baseline. Decide
 whether a model proposes a patch for the runner to apply, a separate editing agent
 writes permitted candidate files, or the investigator proposes its own revision.
 The simplest initial option remains a proposed instruction revision, but it is
@@ -413,7 +409,7 @@ been verified for this roadmap, and no external deployment has been selected.
 Time-box this addition to one hour; it must not displace the working loop or video.
 
 An open-source app can provide externally authored software without needing access
-to someone else's production account. If the user chooses application repair,
+to someone else's production account. For application repair,
 the acceptance criterion becomes a reproduction test failing before the patch
 and passing afterward, plus regression tests and an isolated preview rerun.
 Rerunning the investigator or obtaining a reviewer's approval alone cannot prove
@@ -428,8 +424,7 @@ Use saved real executions for comparison playback and identify them as saved.
 Include one fresh run if the model connection is available; do not fake a live run.
 
 Verify evaluator failure cases, persistence/reopen, UI behavior, and the normal
-types/lint/build checks. Keep tested milestones reviewable; package a PR when the
-user asks to save the next checkpoint. No publication is implied by this roadmap.
+types/lint/build checks. Keep tested milestones reviewable.
 
 Deferred beyond this deadline: arbitrary third-party production repairs, broad
 autonomous source editing, automatic model routing, QuickJS/code-mode benchmarks,

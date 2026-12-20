@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest an improvement to how you test or compare agents.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a fictional case for public examples. Keep private prompts, traces and reports local.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Where do you get stuck?
+      description: What decision are you trying to make? Include any step you have to do by hand today.
+      placeholder: I can check whether my agent booked a meeting, but I have to inspect each invitation to see who got it.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like?
+      description: Give one example of a result you or your coding agent could act on.
+      placeholder: Flag a booking if the requested guest is missing, even when the event exists.
+    validations:
+      required: true

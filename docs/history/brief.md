@@ -1,6 +1,6 @@
-# Agent Lab
+# Original project brief
 
-Roadmap, originally written October 6, 2026. The repository now implements the local deployment simulation, saved-log retrieval, a live eve investigation CLI, PostgreSQL run records, a deterministic citation checker, and a separate persisted model review. Tests cover infrastructure, persistence, stream handling, evidence matching, and review boundaries. A UI, agent comparisons, and measured reviewer effectiveness remain planned. The broader product behavior and benchmark results described below are proposals, not measured outcomes. See the [README](README.md) for the runnable checkpoint.
+This October 2026 proposal describes the original workbench design. See the [current CLI](../../README.md) for implemented workflows and measured results.
 
 ## The idea
 
