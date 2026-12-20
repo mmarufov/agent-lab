@@ -2,17 +2,20 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { transaction } from "@agent-lab/lab/database";
+import { validatedContract } from "./mapper-evidence";
+import { checkMapperContract } from "./mapper-contract";
 import { runTicketAgent } from "./agent";
 import { assertRuntimeIdentity } from "./runtime-identity";
 import { readBaselineSource } from "./guest";
 import { callTicketService, event, type Queryable, type VerificationPool } from "./service";
 import { parseScenario, type RunDetail, type RunSummary, type Scenario, type Ticket, type Variant } from "./types";
-import { evidenceError, verifyTicketOutcome } from "./verifier";
+import { contractEvidenceError, evidenceError, verifyTicketOutcome } from "./verifier";
 
 export interface VerificationOptions {
   scenario: Scenario; source?: string; variant?: Variant; parentId?: string; runId?: string; signal?: AbortSignal;
 }
 type RunRow = {
+  mapper_contract: RunDetail["contract"];
   id: string; scenario: Scenario; source_hash: string; scenario_hash: string; assertion_hash: string; model_hash: string;
   parent_id: string | null; status: RunSummary["status"]; variant: Variant; stage: "allocated" | "executing" | "executed" | "sealed";
   started_at: Date; finished_at: Date | null; error: string | null; response: string | null; assertions: RunDetail["assertions"];
@@ -24,19 +27,24 @@ async function sourceDigest(...paths: string[]) {
   const parts = await Promise.all(paths.map(file => readFile(resolve("src/verification", file), "utf8")));
   return hash(JSON.stringify(parts));
 }
+const checkerFiles = ["mapper-contract.ts", "mapper-evidence.ts", "guest.ts"];
+const assertionFiles = ["verifier.ts", "types.ts", ...checkerFiles];
+
 async function identity(opts: VerificationOptions) {
   const scenario = parseScenario(opts.scenario);
   const source = opts.source ?? await readBaselineSource();
-  const [assertionHash, modelHash] = await Promise.all([sourceDigest("verifier.ts", "types.ts"), sourceDigest("agent.ts")]);
+  const [assertionHash, modelHash, checkerHash] = await Promise.all([
+    sourceDigest(...assertionFiles), sourceDigest("agent.ts"), sourceDigest(...checkerFiles),
+  ]);
   return { scenario, source, variant: opts.variant ?? "baseline", parentId: opts.parentId ?? null,
-    scenarioHash: hash(JSON.stringify(scenario)), sourceHash: hash(source), assertionHash, modelHash };
+    scenarioHash: hash(JSON.stringify(scenario)), sourceHash: hash(source), assertionHash, modelHash, checkerHash };
 }
 function sameIdentity(row: RunRow, spec: Awaited<ReturnType<typeof identity>>) {
   return row.source_hash === spec.sourceHash && row.scenario_hash === spec.scenarioHash && row.variant === spec.variant &&
     row.parent_id === spec.parentId && row.assertion_hash === spec.assertionHash && row.model_hash === spec.modelHash;
 }
 function summary(row: RunRow): RunSummary {
-  return { id: row.id, scenario: row.scenario, variant: row.variant, status: row.status, parentId: row.parent_id,
+  return { id: row.id, contract: row.mapper_contract && validatedContract(row.mapper_contract, row.source_hash), scenario: row.scenario, variant: row.variant, status: row.status, parentId: row.parent_id,
     sourceHash: row.source_hash, scenarioHash: row.scenario_hash, assertionHash: row.assertion_hash, modelHash: row.model_hash,
     startedAt: row.started_at.toISOString(), finishedAt: row.finished_at?.toISOString() ?? null,
     durationMs: row.finished_at ? row.finished_at.getTime() - row.started_at.getTime() : null };
@@ -82,7 +90,10 @@ export async function allocateVerification(pool: VerificationPool, opts: Verific
        VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING`,
       [id, spec.scenario, spec.sourceHash, spec.scenarioHash, spec.assertionHash, spec.modelHash, spec.variant, spec.parentId],
     );
-    if (added.rowCount) await event(db, id, "run", "Evaluation allocated", { model: "deterministic-fixture", customerContext: "customer-1042" });
+    if (added.rowCount) await event(db, id, "run", "Evaluation allocated", {
+      model: "deterministic-fixture", customerContext: "customer-1042",
+      checkerHash: spec.checkerHash, sourceHash: spec.sourceHash,
+    });
     else {
       const existing = (await db.query<RunRow>("SELECT * FROM verification_runs WHERE id=$1", [id])).rows[0];
       if (!sameIdentity(existing, spec)) throw new Error("Run ID already belongs to a different verification input");
@@ -146,14 +157,24 @@ export async function executeVerification(pool: VerificationPool, opts: Verifica
     if (!claimed.rowCount) return;
     try {
       await assertRuntimeIdentity(db, runId);
-      await event(db, runId, "run", "Agent execution started", { maxAttempts: spec.scenario.maxAttempts });
+      const operationId = randomUUID();
+      await event(db, runId, "run", "Agent execution started", { operationId, maxAttempts: spec.scenario.maxAttempts });
       const response = await runTicketAgent(spec.scenario,
-        (subject, attempt) => callTicketService(db, runId, spec.scenario, spec.source, subject, attempt, signal),
-        (step, decision) => event(db, runId, "model", "Deterministic model call", { step, decision }),
+        (subject, attempt) => callTicketService(db, runId, spec.scenario, spec.source, subject, attempt, signal, operationId),
+        (step, decision) => event(db, runId, "model", "Deterministic model call", { step, decision, subject: spec.scenario.subject, operationId, callId: "call-" + step }),
         signal,
       );
-      const saved = await db.query("UPDATE verification_runs SET response=$2,stage='executed' WHERE id=$1 AND stage='executing'", [runId, response]);
-      if (saved.rowCount) await event(db, runId, "run", "Agent returned its response", { response });
+      const contract = spec.variant === "candidate" ? {
+        sourceHash: spec.sourceHash,
+        checkerHash: spec.checkerHash,
+        ...await checkMapperContract(spec.source, signal),
+      } : null;
+      const saved = await db.query(
+        "UPDATE verification_runs SET response=$2,mapper_contract=$3,stage='executed' WHERE id=$1 AND stage='executing'",
+        [runId, response, contract]);
+      if (saved.rowCount) await event(db, runId, "run", "Agent returned its response", {
+        response, ...(contract ? { mapperReceipts: contract.receipts } : {}),
+      });
     } catch (error) {
       await stop(db, runId, opts.signal?.aborted ? "cancelled" : "error", error instanceof Error ? error.message : "Unknown execution error");
     }
@@ -171,14 +192,15 @@ export async function finishVerification(pool: VerificationPool, runId: string):
   if (!snapshot) throw new Error("Unknown verification run");
   if (snapshot.status !== "running") return snapshot;
   if (snapshot.response === null) throw new Error("Agent execution has not finished");
-  if (snapshot.assertionHash !== await sourceDigest("verifier.ts", "types.ts")) throw new Error("Verifier source changed during the run");
-  const integrityError = evidenceError(snapshot);
+  if (snapshot.assertionHash !== await sourceDigest(...assertionFiles)) throw new Error("Verifier source changed during the run");
+  const checkerHash = await sourceDigest(...checkerFiles);
+  const integrityError = contractEvidenceError(snapshot, checkerHash) ?? evidenceError(snapshot);
   if (integrityError) {
     await failVerification(pool, runId, integrityError);
     return (await getVerificationRun(pool, runId))!;
   }
   const assertions = verifyTicketOutcome(snapshot);
-  const status = assertions.every(check => check.passed) ? "passed" : "failed";
+  const status = assertions.every(check => check.passed) && snapshot.contract?.passed !== false ? "passed" : "failed";
   await transaction(pool, async db => {
     const sealed = await db.query(
       "UPDATE verification_runs SET assertions=$2::jsonb,status=$3,stage='sealed',finished_at=clock_timestamp() WHERE id=$1 AND stage='executed'",

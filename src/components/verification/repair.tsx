@@ -1,5 +1,7 @@
 "use client";
 
+import { reviewedStatus } from "@/verification/types";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,6 +26,7 @@ import {
   useRuns,
   stamp,
 } from "./shared";
+import { matchedTicketPair } from "@/verification/compare";
 import { Records } from "./run";
 
 function Comparison({
@@ -36,6 +39,7 @@ function Comparison({
   const metrics = (r: RunDetail) =>
     [
       ["Persisted tickets", r.tickets.length],
+      ["Mapper contract", r.variant === "baseline" ? "Not required" : r.contract ? (r.contract.passed ? "Passed" : "Failed") : "Unverified"],
       ["Fault receipts", r.events.filter((e) => e.kind === "fault").length],
       ["Tool attempts", r.attempts],
       ["Duration", duration(r.durationMs)],
@@ -46,11 +50,7 @@ function Comparison({
     ] as const;
   const before = metrics(original),
     after = metrics(candidate);
-  const aligned =
-    original.scenarioHash === candidate.scenarioHash &&
-    original.assertionHash === candidate.assertionHash &&
-    original.modelHash === candidate.modelHash &&
-    original.runtimeHash === candidate.runtimeHash;
+  const aligned = matchedTicketPair(original, candidate);
   return (
     <section className="vf-section">
       <div className="vf-section-bar">
@@ -64,14 +64,14 @@ function Comparison({
             <Link href={`/verification/${original.id}`}>
               Baseline <ArrowRight size={12} />
             </Link>
-            <Status value={original.status} />
+            <Status value={reviewedStatus(original)} />
           </div>
           <div>
             <small>After</small>
             <Link href={`/verification/${candidate.id}`}>
               Candidate <ArrowRight size={12} />
             </Link>
-            <Status value={candidate.status} />
+            <Status value={reviewedStatus(candidate)} />
           </div>
         </div>
         {before.map(([name, value], i) => (
@@ -106,10 +106,8 @@ function Comparison({
       <p className="vf-receipt-note">
         {aligned ? <Check size={14} /> : <CodeXml size={14} />}
         {aligned
-          ? candidate.runtimeHash
-            ? "Scenario, model, assertion and runtime digests match."
-            : "Scenario, model and assertion digests match."
-          : "Execution digests differ. Inspect both runs before interpreting changes."}
+          ? "Matched scenario, model, assertions and runtime. Candidate contract checked."
+          : "Unverified comparison. Complete, matched runs and a mapper contract are required."}
       </p>
       <details className="vf-panel vf-disclosure">
         <summary>Compare assertions, fault receipts and records</summary>
@@ -260,7 +258,7 @@ function SavedReplays({ originalId }: { originalId: string }) {
                 {stamp(run.startedAt)} · {duration(run.durationMs)}
               </small>
             </span>
-            <Status value={run.status} />
+            <Status value={reviewedStatus(run)} />
           </Link>
         ))}
       </div>
@@ -378,7 +376,7 @@ function Workspace({
               receipts
             </p>
           </div>
-          <Status value={original.status} />
+          <Status value={reviewedStatus(original)} />
         </div>
       )}
       {!parent && proposals.length > 1 && (

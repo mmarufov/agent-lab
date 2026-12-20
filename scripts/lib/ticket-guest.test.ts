@@ -67,3 +67,17 @@ describe.runIf(process.env.AGENT_LAB_DOCKER_TESTS === '1')('isolated ticket mapp
     expect(inventory().split('\n').filter(id => id && !initial.has(id))).toEqual([]);
   }, 20_000);
 });
+
+it("preserves the authored TypeScript mapper and shows a review-only CommonJS diff", async () => {
+  const { readTicketTool } = await import("../../src/verification/tool-file");
+  const { source, toolPath, originalSource } = await readTicketTool("examples/support-ticket/tool.ts");
+  expect(toolPath).toBe("examples/support-ticket/tool.ts");
+  expect(originalSource).toContain("export = makeTicketRequest");
+  expect(source).toContain("module.exports = makeTicketRequest");
+  expect(source).not.toContain("import type");
+  const diff = diffTicketTool(source, "replacement", toolPath);
+  expect(diff).toContain("Review only");
+  expect(diff).toContain(toolPath);
+  expect(diff).not.toContain("fixtures/verification");
+  expect(diffTicketTool("old", "new", "custom.cjs")).toContain("+++ b/custom.cjs");
+});

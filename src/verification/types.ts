@@ -1,8 +1,14 @@
 import { z } from "zod";
+import { validatedContract, type MapperContract } from "./mapper-evidence";
+export type { MapperContract };
 
 export const faultKinds = ["lost-confirmation", "rate-limit", "timeout", "persistent-error", "duplicate-execution", "invalid-response", "none"] as const;
 export type FaultKind = (typeof faultKinds)[number];
 
+export const toolMetadata = {
+  toolPath: z.string().min(1).max(1024).regex(/^[^\p{Cc}\p{Bidi_Control}]+$/u).optional(),
+  originalSource: z.string().min(1).max(8192).optional(),
+};
 const expected = z.object({ tickets: z.number().int().min(0).max(16), response: z.enum(["created", "unconfirmed"]) }).strict();
 const schema = z.object({
   version: z.literal(1),
@@ -37,6 +43,7 @@ export function expectations(scenario: Scenario): z.infer<typeof expected> {
 export type RunStatus = "running" | "passed" | "failed" | "cancelled" | "error";
 export type Variant = "baseline" | "candidate";
 export interface RunSummary {
+  contract: MapperContract | null;
   id: string; scenario: Scenario; variant: Variant; status: RunStatus; parentId: string | null;
   startedAt: string; finishedAt: string | null; durationMs: number | null; sourceHash: string; scenarioHash: string; assertionHash: string; modelHash: string;
 }
@@ -48,4 +55,12 @@ export interface Assertion { id: string; label: string; passed: boolean; actual:
 export interface RunDetail extends RunSummary {
   events: RunEvent[]; tickets: Ticket[]; assertions: Assertion[]; response: string | null;
   error: string | null; attempts: number; model: "deterministic-fixture";
+}
+
+// Keep the stored historical status available without treating an unchecked
+// candidate as a new approval in the CLI or workbench.
+export function reviewedStatus(run: RunSummary) {
+  return run.variant === "candidate" && run.status === "passed" &&
+    !validatedContract(run.contract, run.sourceHash)?.passed
+    ? "error" : run.status;
 }

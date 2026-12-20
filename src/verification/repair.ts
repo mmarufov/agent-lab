@@ -24,10 +24,14 @@ function patchLines(source: string, prefix: string) {
   return { count: lines.length, body };
 }
 
-export function diffTicketTool(before: string, after: string): string {
+export function diffTicketTool(before: string, after: string, path = TOOL_PATH): string {
   const a = patchLines(before, '-');
   const b = patchLines(after, '+');
-  return [`--- a/${TOOL_PATH}`, `+++ b/${TOOL_PATH}`, `@@ -1,${a.count} +1,${b.count} @@`,
+  // Generated CommonJS is not an applicable patch to a TypeScript file.
+  const review = path.endsWith('.ts') || path.startsWith('/') || path.split('/').includes('..');
+  const name = review ? 'executed-mapper.cjs' : path;
+  return [...(review ? [`Review only · Executed CommonJS for ${path}`] : []),
+    `--- a/${name}`, `+++ b/${name}`, `@@ -1,${a.count} +1,${b.count} @@`,
     ...a.body, ...b.body, ''].join('\n');
 }
 
@@ -42,8 +46,8 @@ function candidateFromOutput(output: string, original: string) {
   return candidate;
 }
 
-export async function proposeRepair({ source, evidence, signal }: {
-  source: string; evidence: string; signal?: AbortSignal;
+export async function proposeRepair({ source, evidence, signal, path = TOOL_PATH }: {
+  source: string; evidence: string; signal?: AbortSignal; path?: string;
 }): Promise<RepairProposal> {
   signal?.throwIfAborted();
   if (!source.trim() || Buffer.byteLength(source) > GUEST_SOURCE_LIMIT || !evidence.trim() || Buffer.byteLength(evidence) > 32768) {
@@ -92,7 +96,7 @@ export async function proposeRepair({ source, evidence, signal }: {
   });
   try {
     const turn = engine.prompt([
-      `Editable file: ${TOOL_PATH}\n${source}`,
+      `Executed mapper for: ${path}\n${source}`,
       `Observed run and earlier failed proposals:\n${evidence}`,
       'Design a replacement pure mapper that satisfies both service checks: (1) the first delivery and every retry of one logical task carry the same nonempty key, and (2) independent logical tasks have distinct keys even when their subjects match.',
       'Return the replacement source in the JSON field source.',
@@ -108,7 +112,7 @@ export async function proposeRepair({ source, evidence, signal }: {
     if (result.stopReason !== 'end_turn') throw new Error(`libfx finished with ${result.stopReason}`);
     const candidate = candidateFromOutput(output, source);
     return { source: candidate, model: LOCAL_MODEL, provider: 'libfx/ollama', usage: result.usage,
-      durationMs: Math.round(performance.now() - start), diff: diffTicketTool(source, candidate) };
+      durationMs: Math.round(performance.now() - start), diff: diffTicketTool(source, candidate, path) };
   } finally {
     await engine.close();
   }
