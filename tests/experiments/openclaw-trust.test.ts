@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
-  appendFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
+  symlinkSync, writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -18,6 +19,8 @@ beforeEach(() => {
   study = join(root, "study");
   const created = starter(project, "openclaw", resolve("packages/cli/src"));
   expect(created.result.command).toContain("--allow-local-runtime");
+  expect(created.text).toContain("pnpm 12.9.1");
+  expect(existsSync(join(project, "runtime/package-lock.json"))).toBe(false);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -32,6 +35,80 @@ it("requires separate install consent even for --check and an inherited digest",
     expect(p.stderr).toContain("--allow-local-runtime");
     expect(existsSync(study)).toBe(false);
   }
+});
+
+function prepare(audit: string, status = 0, version = "12.9.1") {
+  mkdirSync(study);
+  writeFileSync(join(root, "pnpm"), `#!/bin/sh
+echo "$*" >> steps
+case "$1" in
+  --version) echo '${version}' ;;
+  audit) echo '${audit}'; exit ${status} ;;
+  install) exit 1 ;;
+esac
+`, { mode: 0o700 });
+  const result = spawnSync(process.execPath, ["--input-type=module", "--eval",
+    `import { installOpenClaw } from "./runtime.mjs";
+     try { installOpenClaw(process.argv[1], { PATH: process.env.PATH }); }
+     catch (e) { console.error(e.message); process.exitCode = 2; }`, study], {
+    cwd: project, encoding: "utf8", env: { PATH: root },
+  });
+  expect(result.status).toBe(2);
+  const log = join(study, "steps");
+  return { error: result.stderr, steps: existsSync(log) ? readFileSync(log, "utf8") : "" };
+}
+
+const clean = {
+  advisories: {},
+  metadata: {
+    totalDependencies: 424,
+    vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0 },
+  },
+};
+
+it("refuses runtime drift before invoking a package manager", () => {
+  appendFileSync(join(project, "runtime/pnpm-workspace.yaml"), "\n# changed\n");
+  const { error, steps } = prepare(JSON.stringify(clean));
+  expect(error).toMatch(/Changed runtime\/pnpm-workspace.yaml/);
+  expect(steps).toBe("");
+});
+
+it("refuses linked runtime inputs even with identical bytes", () => {
+  const lock = join(project, "runtime/pnpm-lock.yaml");
+  rmSync(lock);
+  symlinkSync(resolve("examples/openclaw/runtime/pnpm-lock.yaml"), lock);
+  const { error, steps } = prepare(JSON.stringify(clean));
+  expect(error).toMatch(/regular/);
+  expect(steps).toBe("");
+});
+
+it("requires the reviewed pnpm version", () => {
+  const { error, steps } = prepare(JSON.stringify(clean), 0, "11.0.0");
+  expect(error).toMatch(/pnpm 12.9.1/);
+  expect(steps).toBe("--version\n");
+});
+
+it.each([
+  ["offline", "", 1],
+  ["failed command", JSON.stringify(clean), 1],
+  ["malformed", "not json", 0],
+  ["incomplete", "{}", 0],
+  ["partial graph", JSON.stringify({ ...clean, metadata: { ...clean.metadata, totalDependencies: 1 } }), 0],
+  ["invalid advisory list", JSON.stringify({ ...clean, advisories: [] }), 0],
+  ["advisory", JSON.stringify({ ...clean, advisories: { example: {} } }), 0],
+  ["low severity", JSON.stringify({ ...clean, metadata: { ...clean.metadata,
+    vulnerabilities: { ...clean.metadata.vulnerabilities, low: 1 } } }), 0],
+] as const)("blocks installation for a %s audit", (_reason, report, status) => {
+  const { error, steps } = prepare(report, status);
+  expect(error).toMatch(/audit.*Nothing installed.*demo --framework openclaw/);
+  expect(steps).toContain("audit --json --audit-level=info");
+  expect(steps).not.toContain("install");
+});
+
+it("only starts a frozen, scripts-off install after a clean audit", () => {
+  const { error, steps } = prepare(JSON.stringify(clean));
+  expect(steps).toMatch(/^--version\naudit .*\ninstall --frozen-lockfile --ignore-scripts --ignore-pnpmfile --no-trust-lockfile /);
+  expect(error).toMatch(/Frozen OpenClaw install failed/);
 });
 
 it("scopes OpenClaw inputs to the reviewed starter and pins helper changes without executing them", () => {
@@ -61,7 +138,8 @@ it("scopes OpenClaw inputs to the reviewed starter and pins helper changes witho
   const { host } = result;
   const paths = host.files.map((file: { path: string }) => file.path);
   for (const file of ["adapter.mjs", "cases/grade.mjs", "service.mjs", "calendar.py",
-    "tools.mjs", "prefetch.mjs", "runtime/package-lock.json", "runtime/requirements.txt"])
+    "tools.mjs", "prefetch.mjs", "runtime.mjs", "runtime/package.json", "runtime/pnpm-workspace.yaml",
+    "runtime/pnpm-lock.yaml", "runtime/requirements.txt"])
     expect(paths).toContain(join(project, file));
   expect(inspect(project, host.digest).result.host.authorized).toBe(true);
   appendFileSync(join(project, "service.mjs"), '\nthrow Error("should never run in doctor");\n');

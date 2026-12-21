@@ -1,0 +1,8 @@
+# Node-only guest with a local plugin. The bundled npm CLI serves Bun plugin
+# installs and brings its own vulnerable copies of tar and other libraries.
+packages: []
+nodeLinker: hoisted
+pmOnFail: error
+overrides:
+  'openclaw@2026.12.16>npm': '-'
+  'openclaw@2026.12.16>minimatch': '11.0.19'

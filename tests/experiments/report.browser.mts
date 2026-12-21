@@ -33,6 +33,67 @@ async function fits(page: Page) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
+async function sdkStudy(page: Page, file: string, width: number) {
+  await page.goto(pathToFileURL(file).href);
+  await expect(page.locator("script,iframe")).toHaveCount(0);
+  await expect(page.locator(".overview strong")).toHaveText([
+    "51.6% fewer tokens", "11 → 22 / 24 verified",
+  ]);
+  await fits(page);
+  const saving = page.locator("#efficiency");
+  await page.locator('.overview a[href="#efficiency"]').press("Enter");
+  await expect(saving).toBeFocused();
+  await expect(saving.locator("summary .result")).toHaveCount(16);
+  await expect(saving.locator(".stats")).toContainText("12 → 12 / 16");
+  await expect(saving.locator(".token-row strong")).toHaveText(["22,520", "10,890"]);
+  await saving.getByText("Input, output and cache tokens", { exact: true }).click();
+  await expect(saving.getByRole("table", { name: "Provider token counts" })).toContainText("Cache reads");
+  await fits(page);
+  await saving.getByRole("link", { name: "Back to overview" }).click();
+  await expect(page.locator("h1")).toBeInViewport();
+
+  await page.getByRole("navigation", { name: "Experiments" }).getByRole("link", { name: /reliability/ }).click();
+  const reliability = page.locator("#reliability");
+  await expect(reliability).toBeFocused();
+  await expect(reliability.locator("summary .result")).toHaveCount(24);
+  await expect(reliability).toContainText("Release checks fail");
+  const misses = reliability.locator("summary").filter({ hasText: "pr-526 /" });
+  await expect(misses).toHaveCount(2);
+  for (const trial of [1, 2]) {
+    await expect(misses.nth(trial - 1).locator(".result > span")).toHaveText([
+      "pr-526 / " + trial, "BLOCK 3329", "BLOCK 3322 ×", "BLOCK 3322 ×",
+    ]);
+  }
+  const trial = reliability.locator("details").filter({ has: page.getByText("pr-526 / 1", { exact: true }) });
+  const before = trial.getByLabel("Baseline tool response");
+  const after = trial.getByLabel("Candidate tool response");
+  await misses.first().press("Space");
+  await expect(before).toBeVisible();
+  await expect(after).toBeVisible();
+  const rows = JSON.parse(await before.innerText());
+  assert.deepEqual(rows.map((row: { id: number }) => row.id), [3320, 3329, 3322, 3328]);
+  assert.equal(rows[1].status, "queued");
+  assert.equal(rows[2].conclusion, "failure");
+  assert.deepEqual(JSON.parse(await after.innerText()), rows.slice(0, 3));
+  const left = await before.boundingBox(), right = await after.boundingBox();
+  assert(left && right);
+  if (width === 320) assert(right.y >= left.y + left.height);
+  else assert(right.x >= left.x + left.width);
+  await fits(page);
+  await misses.first().click();
+  await expect(after).toBeHidden();
+
+  await reliability.getByText("Development results and decision rules", { exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    reliability.getByRole("link", { name: "Held-out JSON" }).click(),
+  ]);
+  assert.equal(download.suggestedFilename(), "reliability-validation.json");
+  assert.deepEqual(JSON.parse(readFileSync(await download.path(), "utf8")),
+    JSON.parse(readFileSync("packages/cli/vercel-study/follow-up/validation/comparison.json", "utf8")));
+  await fits(page);
+}
+
 async function openNextSteps(page: Page) {
   const next = page.getByRole("complementary", { name: "Choose what happens next" });
   await expect(next).toContainText("agent-lab review v2");
@@ -188,6 +249,10 @@ try {
     "packages/cli/dist/agent-lab.mjs", "demo", "--framework", "openclaw", "--out", repairFile, "--json",
   ], {encoding:"utf8"}));
   assert.equal(study.recorded, true);
+  const sdkFile = resolve(dir, "sdk.html");
+  execFileSync(process.execPath, [
+    "packages/cli/dist/agent-lab.mjs", "demo", "--framework", "vercel-ai", "--out", sdkFile,
+  ]);
   const errors: string[] = [];
   for (const width of [1280, 320]) {
     const page = await browser.newPage({
@@ -303,6 +368,9 @@ try {
     await fits(page);
     assert.deepEqual(errors, []);
     console.log(width, "px · two recorded OpenClaw sets, repair and release checks passed");
+    await sdkStudy(page, sdkFile, width);
+    assert.deepEqual(errors, []);
+    console.log(width, "px · offline SDK study navigation, token counts, wrong run ID and download passed");
     await compactNavigation(page, compactFile, width);
     await namedHistory(page, width);
     assert.deepEqual(errors, []);

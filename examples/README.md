@@ -16,6 +16,7 @@ The first two examples run guests with the macOS sandbox or Docker on Linux. The
 
 | Implementation | What the host checks | Saved results |
 | --- | --- | --- |
+| [Vercel AI SDK](vercel-ai/) | CI verdicts, blocking run IDs and tool responses | [Two tool changes](vercel-ai/#recorded-comparisons) |
 | [OpenClaw](openclaw/) | Calendar events, ordered writes and the final reply | [Overlap check](../docs/experiments/openclaw/) |
 | [Aider](aider-locks/) | Exact edits to temporary copies of public lockfiles | [Context filter and retry](../docs/experiments/aider.md) |
 | [Pi](pi-ci/) | Diagnosis and citations against CI log evidence | [Context reduction](../docs/experiments/results.md) · [Citation repairs](../docs/experiments/pi-reliability.md) |

@@ -20,7 +20,7 @@ Linux with the [pinned image](../CONTRIBUTING.md#check-your-change).
 set -eu
 out="$(mktemp -d)/candidate"
 npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
-(cd packages/cli && npm audit signatures)
+(cd packages/cli && npm audit --audit-level=high && npm audit signatures)
 node --test scripts/release/artifact.test.mjs
 node scripts/release/prepare.mjs "$out"
 node tests/experiments/cli-packed.mjs "$out/agent-lab.tgz"
@@ -29,18 +29,18 @@ printf 'Inspect %s\n' "$out"
 ```
 
 The preparer creates a **new** directory. Review the tarball, `agent-lab.mjs`,
-LICENSE, notices and SHA256SUMS together. The reported `betaBlockers` do not prevent
+README, LICENSE, notices and SHA256SUMS together. The reported `betaBlockers` do not prevent
 a local rehearsal. With `--beta`, any blocker makes the command fail.
 Discard a failed build's output. Always test the exact archive being shipped.
 
 The [file list](../scripts/release/cli-files.txt) is intentionally narrow.
 The checker verifies the contents, package metadata, bounded size, absence
 of install hooks and separate runtime dependencies, lockfile origins and
-embedded notices. It screens for common private values, including the two
+embedded notices. It screens for common private values, including all six
 uncompressed study inputs. Review new examples, documentation, source,
 nested lockfiles and logs manually too. The [consumer test](../tests/experiments/cli-packed.mjs)
 installs the tarball offline with scripts disabled and compares the expanded
-replay against the recorded evidence byte for byte. These checks do not
+replays against the recorded evidence byte for byte. These checks do not
 authenticate an unfamiliar archive. Never execute a third-party build here.
 
 ## Owner setup before staging

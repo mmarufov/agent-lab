@@ -191,6 +191,10 @@ async function execute(argv: string[], repo: boolean) {
 
   const assets = fileURLToPath(new URL(".", import.meta.url));
   if (command === "demo" && (values.framework || values.bundle)) {
+    if (values.framework === "vercel-ai") {
+      const { sdkDemo } = await import("./sdk-demo");
+      return sdkDemo(assets, values.out, values.bundle);
+    }
     if (values.framework !== "openclaw") return fail();
     const { calendarDemo } = await import("./calendar-demo");
     return calendarDemo(assets, values.out, values.bundle);
@@ -389,6 +393,10 @@ async function execute(argv: string[], repo: boolean) {
     ? runner.verifyRecords(embedded["demo/comparison.json"], embedded["demo/SHA256SUMS"])
     : runner.verifyBundle(join(assets, repo ? "../demo" : "demo"))) :
     ids.length === 1 ? runner.verifyBundle(ids[0]) : runner.compare(ids[0], ids[1]);
+  if (command === "usage") {
+    const { usageCommand } = await import("./usage");
+    return usageCommand(c, ids.length === 1 ? ids[0] : undefined);
+  }
   if (command === "triage") {
     const { triage } = await import("./triage");
     return triage(c, values.require, ids.length === 1 ? positional(ids[0]) : undefined);

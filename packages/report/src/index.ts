@@ -1,4 +1,5 @@
 import { checkSummary, displayReasons, offlineEffects } from "../../runner/src/checks";
+import { tokenBreakdown } from "../../runner/src/usage";
 import { attachmentCount } from "../../runner/src/trace";
 import { assessTests, qualityLine } from "../../runner/src/gate";
 import { assessRuns, decide, type Decision } from "../../runner/src/decision";
@@ -14,7 +15,7 @@ import { nextStyles, nextSteps, type SavedVersion } from "./choices";
 
 // All record content goes into text nodes. Fragment names use local indexes,
 // never case keys, line IDs or other untrusted strings.
-function escapeText(value: string) {
+export function escapeText(value: string) {
   return value
     .replace(/[\p{Cc}\p{Bidi_Control}\u200b\ufeff]/gu, (c) =>
       c === "\n" || c === "\t"
@@ -26,7 +27,7 @@ function escapeText(value: string) {
     .replaceAll(">", "&gt;");
 }
 
-const styles = `
+export const styles = `
 :root {
   color-scheme: light dark;
   --paper:#fff; --ink:#16181e; --sub:#565e6c; --line:#dadde6;
@@ -96,6 +97,17 @@ tr:target { background:var(--tint) }
 ol { padding-left:2rem }
 ol li { padding:.35rem 0 }
 ol code { display:inline-block }
+.token-chart { border-block:1px solid var(--line); padding:1.25rem 0 .25rem }
+.token-chart h2 { margin:0 }
+.token-chart .row { justify-content:space-between; margin-bottom:1rem }
+.legend { display:flex; flex-wrap:wrap; gap:1rem; font-size:.875rem }
+.legend span::before { content:""; display:inline-block; width:.7rem; height:.7rem; background:var(--ink); margin-right:.4rem }
+.legend span + span::before { background:var(--blue) }
+.token-row { display:grid; grid-template-columns:5.5rem 1fr minmax(4.5rem,auto); gap:.7rem; align-items:center; margin-block:.5rem; font-size:.925rem }
+.token-row strong { text-align:right }
+.token-row svg { background:var(--wash) }
+.token-row .initial { fill:var(--ink) }
+.token-row .follow { fill:var(--blue) }
 @media screen {
   /* A native anchor selects the trial or source to lay out. Older browsers
      keep the full document visible. Printing always includes every trial. */
@@ -149,6 +161,41 @@ function reliabilityDetails(c: Comparison, r: NonNullable<Comparison["reliabilit
     <table aria-label="Reliability cost limits"><thead><tr>
       <th scope="col">Cost</th><th scope="col">Change</th><th scope="col">+10% limit</th>
     </tr></thead><tbody>${limit("Total tokens", r.tokenChange)}${limit("Total elapsed time", r.timeChange)}</tbody></table>`;
+}
+
+// Use a shared scale, even when one arm made more calls. The visible data
+// table carries the exact values for assistive technology and for print.
+export function tokenChart(c: Comparison) {
+  if (c.base.manifest.measurement !== "provider") return "";
+  const { base, candidate, changePercent } = tokenBreakdown(c);
+  if (!base.total || !candidate.total || !base.first || !candidate.first ||
+      !base.later || !candidate.later || changePercent === null ||
+      (base.calls <= base.attempts && candidate.calls <= candidate.attempts)) return "";
+  const max = Math.max(base.total.totalTokens, candidate.total.totalTokens);
+  const width = (n: number) => (100 * n / max).toFixed(4) + "%";
+  function row(name: string, first: number, later: number) {
+    return `<div class="token-row"><span>${name}</span>
+      <svg aria-hidden="true" width="100%" height="15" focusable="false">
+        <rect class="initial" width="${width(first)}" height="100%"/>
+        <rect class="follow" x="${width(first)}" width="${width(later)}" height="100%"/>
+      </svg><strong>${number(first + later)}</strong></div>`;
+  }
+  const delta = changePercent === 0 ? "Same number of tokens" :
+    percent(Math.abs(changePercent)) + (changePercent < 0 ? " fewer tokens" : " more tokens");
+  return `<section class="token-chart" aria-label="Tokens by model call">
+    <div class="row"><h2>${delta}</h2>
+      <span class="legend"><span>First call</span><span>Later calls</span></span></div>
+    ${row("Baseline", base.first.totalTokens, base.later.totalTokens)}
+    ${row("Candidate", candidate.first.totalTokens, candidate.later.totalTokens)}
+    <p class="note">First calls ${number(base.first.totalTokens)} → ${number(candidate.first.totalTokens)} · Later calls ${number(base.later.totalTokens)} → ${number(candidate.later.totalTokens)}. Includes cache traffic and unsuccessful attempts.</p>
+    <details><summary>Input, output and cache tokens</summary>
+      <table aria-label="Provider token counts">
+        <thead><tr><th scope="col">Tokens</th><th scope="col">Baseline</th><th scope="col">Candidate</th></tr></thead>
+        <tbody>${(["input", "output", "cacheRead", "cacheWrite"] as const).map((key, i) =>
+          `<tr><th scope="row">${["Input", "Output", "Cache reads", "Cache writes"][i]}</th><td>${number(base.total![key])}</td><td>${number(candidate.total![key])}</td></tr>`).join("")}</tbody>
+      </table>
+    </details>
+  </section>`;
 }
 
 function scorecard(c: Comparison, counts: Counts) {
@@ -692,7 +739,7 @@ function baselinePolicy(c: Comparison, d: Decision | null, severity: string, tes
     ${saved ? nextSteps(saved) : ""}${rules}`;
 }
 
-function* download(original: Comparison) {
+export function* download(original: Comparison) {
   const json = JSON.stringify(original);
   checkForCredentials(json);
   const data = Buffer.from(json);
@@ -782,6 +829,7 @@ function* reportParts(original: Comparison, recorded: boolean, saved?: SavedVers
   ${measurement === "fixture" ? '<p class="note">Fixture token counts demonstrate the workflow. They do not measure model performance.</p>' : ""}
   <p class="note">Private evidence · This page and the full JSON download contain source text, answers, tool data and code. Review both before sharing.</p>
 </section>
+${tokenChart(c)}
 <section><h2>Evidence for the decision</h2>${scorecard(c, counts)}${checkDetails(c)}</section>
 ${tasks}
 <section id="cases" tabindex="-1"><h2>Paired trials</h2>`;
@@ -802,9 +850,14 @@ export function renderReport(c: Comparison, recorded = false, saved?: SavedVersi
 // the finished file atomically and never replace an existing path or symlink.
 export async function writeReport(path: string, c: Comparison, recorded = false, saved?: SavedVersion) {
   const view = reportView(c);
+  await writeHtml(path, reportParts(c, recorded, saved, view));
+  return view.reassessed ?? { current: view.current, policy: view.policy };
+}
+
+export async function writeHtml(path: string, parts: Iterable<string>) {
   function* chunks() {
     let chunk = "";
-    for (const part of reportParts(c, recorded, saved, view)) {
+    for (const part of parts) {
       chunk += part;
       if (chunk.length >= 65536) {
         yield Buffer.from(chunk);
@@ -825,5 +878,4 @@ export async function writeReport(path: string, c: Comparison, recorded = false,
   } finally {
     await unlink(temporary);
   }
-  return view.reassessed ?? { current: view.current, policy: view.policy };
 }

@@ -25,6 +25,7 @@ const connection: Flag[] = ["name", "entry", "framework", "model", "port", "cand
 const limits: Flag[] = ["max-attempts", "max-tokens"];
 const collection: Flag[] = ["config", "entry", "split", "resume", "pause-file", "jsonl", ...limits];
 const grammar: Record<string, Grammar> = {
+  usage: { count: [1, 2], flags: [] },
   share: { count: [1], flags: ["out"] },
   "clean-logs": { count: [1], flags: ["apply"] },
   uninstall: { count: [0], flags: ["apply"] },

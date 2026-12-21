@@ -19,6 +19,8 @@ function invoke(...args: string[]) {
 it("uses only the current known local launcher in follow-up commands", () => {
   expect(commandFor("agent-lab.mjs")).toBe("node ./agent-lab.mjs");
   expect(commandFor(".agent-lab/bin/agent-lab.mjs")).toBe("node .agent-lab/bin/agent-lab.mjs");
+  expect(commandFor("packages/cli/dist/agent-lab.mjs")).toBe("node packages/cli/dist/agent-lab.mjs");
+  expect(commandFor(".agent-lab\\bin\\agent-lab.mjs")).toBe("node .agent-lab/bin/agent-lab.mjs");
   expect(commandFor("node_modules/.bin/agent-lab")).toBe("./node_modules/.bin/agent-lab");
   for (const entry of ["../private/agent-lab.mjs", "unexpected; echo secret", "/bin/agent-lab"])
     expect(commandFor(entry)).toBe("agent-lab");

@@ -31,7 +31,7 @@ function checkedText(value) {
   return value;
 }
 
-function readLocal(root, file, extension, maxBytes) {
+export function readLocal(root, file, extension, maxBytes) {
   const parts = file.replace(/^\.\//, "").split("/");
   requireValid(
     file.endsWith(extension) &&

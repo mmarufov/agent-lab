@@ -10,7 +10,15 @@ Review this starter and the CLI before launching. The launcher itself is a trust
 
 The launcher checks a static plan against the starter files, permits input reads under this starter's directory and passes the matching review digest only to the single `iterate` child. The digest covers the generated configuration and listed host files, including the starter lockfiles. It does not verify every installed dependency or isolate host code. Keep the files unchanged throughout the run. Never export a blanket approval into your shell.
 
-Use macOS with `sandbox-exec`, Node 24.16 or newer in the 24 series, npm, [uv](https://docs.astral.sh/uv/) and Ollama. The starter installs OpenClaw 2026.12.16 and Python dependencies into a fresh directory. This may download packages. Have the local 8B `qwen3:latest` model ready. The launcher checks the digest in `recorder.mjs` and never replaces your model. It starts its own local Ollama process with cloud access disabled.
+Use macOS with `sandbox-exec`, Node 24.16 or newer in the 24 series, [pnpm 12.9.1](https://pnpm.io/installation), [uv](https://docs.astral.sh/uv/) and Ollama. Have the local 8B `qwen3:latest` model ready. The launcher checks the digest in `recorder.mjs` and never replaces your model. It starts its own local Ollama process with cloud access disabled.
+
+Before installing anything, the launcher checks the pinned runtime files and runs `pnpm audit` against the public npm registry. This sends dependency names and versions and needs network access even with cached packages. Any reported vulnerability, failed audit or unreadable result stops setup. Inspect `pnpm audit` in the new directory, then retry in another fresh directory with a reviewed starter. For offline work use `agent-lab demo --framework openclaw`.
+
+The frozen install keeps OpenClaw 2026.12.16 and uses a new Node-only dependency tree. It updates `minimatch` and omits the npm CLI used for [Bun plugin installation](https://docs.openclaw.ai/install/bun-compatibility), which would bring vulnerable bundled dependencies into the guest. Use the launcher to keep those [pnpm overrides](https://pnpm.io/settings/dependency-resolution#overrides) in effect. The recorded study retains its original evidence. A fresh run does not recreate the historical dependency tree.
+
+**What you authorize on your Mac.** pnpm skips package scripts during installation. The first `openclaw.mjs --version` check lets OpenClaw complete its own preinstall and postinstall steps on the host, even for `--check`. The launcher sets `HOME` and `TMPDIR` to a private directory and clears `PATH`. The process still runs with your user permissions. Review the pinned OpenClaw release before proceeding. The guest sandbox applies to the later agent sessions.
+
+For Python 3.12, `uv` accepts only wheels matching the SHA-256 hashes in `runtime/requirements.txt`. The npm audit covers only Node dependencies.
 
 ```sh
 agent-lab init calendar-study --framework openclaw

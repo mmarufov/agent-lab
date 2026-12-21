@@ -1,1 +1,10 @@
-{"name":"openclaw-lab","private":true,"dependencies":{"openclaw":"2026.12.16"}}
+{
+  "name": "openclaw-lab",
+  "private": true,
+  "devEngines": {
+    "packageManager": { "name": "pnpm", "version": "12.9.1", "onFail": "error" }
+  },
+  "dependencies": {
+    "openclaw": "2026.12.16"
+  }
+}

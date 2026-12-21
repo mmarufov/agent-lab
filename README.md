@@ -1,47 +1,48 @@
 # Agent Lab
 
-A local CLI for testing changes to AI agents. Run two versions on the same tasks, verify what happened, and see exactly which cases improved or broke.
+**Did the change make your agent better?** Give Codex or Claude Code a local CLI to run both versions on the same tasks, check the answers and side effects, and show you exactly what got better or broke.
 
 [Quickstart](#quickstart) · [Coding agents](#use-with-codex-or-claude-code) · [Examples](examples/) · [Docs](docs/) · [Contributing](CONTRIBUTING.md)
 
-<a href="docs/experiments/openclaw/">
-  <picture>
-    <source media="(max-width: 640px)" srcset="docs/assets/calendar-small.svg">
-    <img src="docs/assets/calendar.svg" alt="OpenClaw calendar comparison. Verified attempts rose from 32 of 48 to 46 of 48, with no lost successes and two remaining failures.">
-  </picture>
-</a>
-
-In our [OpenClaw calendar experiment](docs/experiments/openclaw/), the model proposed the same moves in all 48 pairs. Adding an overlap check to the tool prevented **14 double bookings**. Agent Lab kept the fix as the new local baseline and flagged two remaining unauthorized writes.
-
 ## Quickstart
 
-Replay the saved moves with **Node.js 24**. No install, model or account required.
+With **Node.js 24** and npm, try a real experiment with a Vercel AI SDK agent.
 
 ```sh
 git clone https://github.com/mmarufov/agent-lab.git
 cd agent-lab
-node docs/experiments/openclaw/replay.mjs
+npm run demo
 ```
 
-Expect **32 → 46 verified** across 24 requests run twice. [See why two attempts still failed](docs/experiments/openclaw/README.md#why-the-release-check-still-failed).
+Open the printed HTML file. The first run downloads the CLI build tools. The report replays recorded model calls locally, with no account, API key, database or model setup.
+
+### Which check blocks the merge?
+
+We asked a `ToolLoopAgent` to read a fictional CI dashboard and name the first required check blocking a merge. We changed only what its tool returned to the model.
+
+| Change | Exact answers | Total tokens | Lost passes |
+| --- | ---: | ---: | ---: |
+| Send six fields per check | 12/16 → 12/16 | 22,520 → 10,890 **(−51.6%)** | 0 |
+| Hide optional and superseded runs | 11/24 → 22/24 | 16,195 → 15,294 **(−5.6%)** | 0 |
+
+The first change saved tokens. The report also showed that **every attempt that should have cleared was blocked**. That led to the second change, tested on a fresh set. The agent made the right clear-or-block decision all 24 times. Expand `pr-526` to see why two answers still failed. Both cited a failed run instead of the earlier queued one.
+
+[Inspect the source, cases and independent verifier](examples/vercel-ai/). Each comparison used local Qwen3 8B with two trials per request. Compare within rows only. A simple rule matched all 27 authored cases given the structured data. Use that rule for a fixed merge policy.
 
 ### Try the CLI
 
-From the same checkout on macOS or Linux, build just the CLI with Node.js 24 and npm. This skips the web app, database and model setup.
+From the same checkout, export the evidence and inspect where the tokens went.
 
 ```sh
-npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
-npm run --prefix packages/cli build
 lab="$PWD/packages/cli/dist/agent-lab.mjs"
-node "$lab" demo --framework openclaw --out results.html --bundle study
-node "$lab" share study/development
+node "$lab" demo --framework vercel-ai --bundle study
+node "$lab" usage study/efficiency/validation
+node "$lab" gate study/reliability/validation --release --require tool:checks --require answer
 ```
 
-Open `results.html` to review the follow-up on the two remaining writes. This replays recorded OpenClaw evidence offline. Both failures came from one request, `confirm-15`. The model asked to move a meeting to its existing time and then said it had moved. The revised tool refused the redundant write. The [study notes](packages/cli/calendar-study/) separate the targeted repair, other failures and the independent check.
+The final command exits 1. The second change earned a new local baseline with **11 fixes and zero lost passes**. The release check requires every citation to be correct. You can keep improving from the better version without releasing it.
 
-To inspect every trial, run `node "$lab" report study/development --out trials.html`. Open `trials.html` and find `confirm-15`. Compare the model's proposed time with the server's write history. Use `node "$lab" triage study/development --require authorized` to find the remaining unauthorized actions. Expect exit 1.
-
-For a fresh run, [find and fix duplicate SQLite writes](docs/experiments/repair-tutorial.md) or [connect OpenClaw](docs/experiments/openclaw.md). In the guides, replace `agent-lab` with `node "$lab"`. The absolute path works across directories in this shell. You can also [install the local package](docs/experiments/cli.md).
+For a fresh run, [fix duplicate SQLite writes](docs/experiments/repair-tutorial.md) or [connect your own agent](docs/experiments/setup.md). In the guides, replace `agent-lab` with `node "$lab"`. The absolute path works across directories in this shell. You can also [install the local package](docs/experiments/cli.md).
 
 ## Use with Codex or Claude Code
 
@@ -63,7 +64,7 @@ To remove the installed files, run `node "$lab" uninstall` with the same install
 
 ## What happens to a change?
 
-When a fix earns a new local version, your coding agent pauses. For the [calendar fix](docs/experiments/openclaw/), the choice was whether to keep **14 fixes and zero lost passes** or spend another round on the two remaining failures. We accepted v2 for review. The two unauthorized writes still block release.
+The installed skills tell your coding agent to pause after an improvement and ask you what to do next.
 
 Use `agent-lab review v2` in the study that saved v2 to [see the results and choose](docs/experiments/iteration.md#choose-what-happens-next). You can prepare the tested patch, continue from v2 with a new budget, or go back to v1.
 
@@ -72,11 +73,25 @@ Use `agent-lab review v2` in the study that saved v2 to [see the results and cho
 | Did the task succeed? | A verifier checks each answer, citation or observed write against the expected outcome. |
 | Where should I start? | `triage` groups repeated failures and points you to the exact trial, including writes hidden by a correct-looking reply. |
 | Did a small fix work? | [`verify-fix`](docs/experiments/fixes.md) checks a specific failure, lost passes and overhead. Estimate the cost of fresh validation before running it. |
+| Where did the tokens go? | `usage` splits first and later calls when recorded, counts failures and retries, and ranks changes by trial. |
 | Is the change worth keeping? | `iterate` weighs verified gains against regressions, tokens and time. It can advance the local baseline, reject a change or hold it for more evidence. |
 | Can it pass CI? | `gate` checks required conditions on every trial and can write JUnit results. A better version can still fail. |
 | Can I get the original back? | `history` lists saved versions. `restore` writes a copy to a new path. Your application stays untouched. |
 
 [Run your first comparison](docs/experiments/beta.md) · [Review the decision rules](docs/experiments/decisions.md) · [Inspect an offline report](docs/experiments/report.md)
+
+## Check what the agent actually did
+
+<a href="docs/experiments/openclaw/">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/assets/calendar-small.svg">
+    <img src="docs/assets/calendar.svg" alt="OpenClaw calendar comparison. Verified attempts rose from 32 of 48 to 46 of 48, with no lost successes and two remaining failures.">
+  </picture>
+</a>
+
+In our [OpenClaw calendar experiment](docs/experiments/openclaw/), the model proposed the same moves in all 48 pairs. Adding an overlap check to the tool prevented **14 double bookings**. Agent Lab kept the fix as the new local baseline and flagged two remaining unauthorized writes.
+
+Replay the saved moves with `node docs/experiments/openclaw/replay.mjs`. To inspect the follow-up fix, run `node "$lab" demo --framework openclaw --out calendar.html --bundle calendar-study`. Open `calendar.html` and compare the proposed meeting time with the server's write history. The [study notes](packages/cli/calendar-study/) cover the separate validation and remaining failures.
 
 ## More experiments
 

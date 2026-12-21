@@ -4,7 +4,9 @@ Run two versions against the same tasks, inspect the source behind each answer, 
 
 Start with the [local beta](beta.md) or [setup](setup.md), then follow the [versioned workflow](iteration.md). Run `agent-lab setup --skills` to connect supported projects and install both coding agent recipes locally. The [decision guide](decisions.md) explains why a promising comparison may still be held for review.
 
-From a checkout, run `pnpm install --frozen-lockfile` with pnpm 12.9.1. To use the CLI directly, run `export PATH="$PWD/bin:$PATH"` from its root. Switch to your target directory and run `agent-lab --help`. This launcher uses the checkout's Node and keeps data in the target directory. To install the CLI and skills into another project, build the single file first. The source launcher installs skills only.
+For the fastest start, run `npm run demo` in a fresh checkout with Node 24 and npm. It installs the locked CLI build tools with scripts disabled, builds the portable executable and writes an offline HTML report. Open the printed file. A repeat run preserves existing reports.
+
+For the full development workspace, run `pnpm install --frozen-lockfile` with pnpm 12.9.1. To use the CLI directly, run `export PATH="$PWD/bin:$PATH"` from its root. Switch to your target directory and run `agent-lab --help`. This launcher uses the checkout's Node and keeps data in the target directory. To install the CLI and skills into another project, build the single file first. The source launcher installs skills only.
 
 ## Use a single file
 
@@ -18,6 +20,18 @@ node "$lab" --version
 ```
 
 In a full pnpm workspace, use `pnpm build:cli` instead. Copy the trusted `packages/cli/dist/agent-lab.mjs` executable to the target directory, then review `node ./agent-lab.mjs install --preview` before running `node ./agent-lab.mjs install`. The same file includes the demo, guide, skills and example files. It needs Node 24. There is no npm install or account step. Substitute `node ./agent-lab.mjs` for `agent-lab` in the examples below. After installation, the project copy is available as `node .agent-lab/bin/agent-lab.mjs`.
+
+### Inspect tool usage
+
+```sh
+node "$lab" demo --framework vercel-ai --out ci.html --bundle study
+node "$lab" usage study/efficiency/validation
+node "$lab" usage study/reliability/validation --json
+```
+
+For project runs, pass `BASE_ID CANDIDATE_ID` instead of the bundle path. Look for changes after the tool call. In the first study, initial calls stayed at 4,370 tokens. Later calls fell from 18,150 to 6,520. Totals include failed attempts, retries and cached tokens. Prices and cache discounts depend on the provider. A trace with only totals cannot support a breakdown by call. Missing usage or incomplete scoring prevents a percentage comparison.
+
+The command ranks the five largest changes. JSON includes all trials and their case identifiers. Use `share BUNDLE` for aggregate counts. Use `gate` for a pass or fail decision.
 
 ### Upgrade an existing project
 

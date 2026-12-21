@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { embedded } from "./assets";
+import { embedded, shellArg } from "./assets";
 import { frameworkDependencies, frameworkExamples } from "./framework-template";
 import { frameworkName } from "./setup";
 import calendar from "./openclaw.json";
@@ -27,10 +27,10 @@ export function starter(dir: string, sdk: string, assets: string) {
     if (embedded) save("agent-lab.mjs", readFileSync(fileURLToPath(import.meta.url), "utf8"));
     const command =
       "node try-local.mjs run --allow-local-runtime" +
-      (embedded ? "" : " --cli " + JSON.stringify(join(assets, "../dist/agent-lab.mjs")));
+      (embedded ? "" : " --cli " + shellArg(join(assets, "../dist/agent-lab.mjs")));
     const steps =
       command +
-      "\n\nReview the starter and CLI before running. --allow-local-runtime authorizes dependency installation and local execution for fictional calendars on disposable servers. Requires macOS, Node 24.16+, npm, uv and Ollama with the pinned local Qwen3 model. See node try-local.mjs --help.";
+      "\n\nReview the starter and CLI before running. --allow-local-runtime authorizes dependency installation and local execution for fictional calendars on disposable servers. Requires macOS, Node 24.16+ (24.x), pnpm 12.9.1, registry access for pnpm audit, uv and Ollama with the pinned local Qwen3 model. See node try-local.mjs --help.";
     const guide =
       embedded?.["openclaw-guide.md"] ??
       readFileSync(join(assets, "../../../docs/experiments/openclaw.md"), "utf8");

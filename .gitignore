@@ -54,6 +54,7 @@ next-env.d.ts
 # Local experiment records
 .agent-lab/
 /demo.html
+/demo-*.html
 /agent-lab-cli-*.tgz
 /mmarufov-agent-lab-*.tgz
 /packages/cli/mmarufov-agent-lab-*.tgz

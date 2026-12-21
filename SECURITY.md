@@ -28,6 +28,10 @@ revoke it at the issuer first.
   host code you trust. Run unfamiliar software in a disposable, isolated
   environment with no personal files or credentials. Guest restrictions
   do not extend to arbitrary host code.
+- The [OpenClaw starter](docs/experiments/openclaw.md) installs a separate
+  runtime only with explicit approval. Its version check runs OpenClaw setup
+  code on the host even in check mode. Review the runtime and launcher first.
+  Use `agent-lab demo --framework openclaw` for an offline replay without it.
 - Prefer disposable services and test accounts. Never connect production
   calendars or grant deployment credentials for an evaluation. Token pauses
   cannot cap charges for an in-flight call, external tools or a coding assistant.

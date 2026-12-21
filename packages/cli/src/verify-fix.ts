@@ -37,9 +37,13 @@ function describe(s: Repair["development"]) {
     `Verified ${base.verified} → ${candidate.verified} of ${s.expected} • ${s.fixed} fixed • ${s.lost} lost`,
     `${s.failures.added} new failures • ${s.failures.unchanged} carried over • ${s.failures.unknown} unknown`,
     `${s.groups} groups • ${s.trials} trial(s) per case • ${s.measurement}`,
-    s.budget === "unknown"
-      ? "Resource comparison unavailable"
-      : `Total tokens ${base.tokens} → ${candidate.tokens} (${change(s.tokenChange)}) • Time ${base.elapsedMs} → ${candidate.elapsedMs} ms (${change(s.timeChange)})`,
+    [
+      s.tokenChange === null ? "Total tokens unknown"
+        : `Total tokens ${base.tokens} → ${candidate.tokens} (${change(s.tokenChange)})`,
+      s.timeChange === null ? "Time unknown"
+        : `Time ${base.elapsedMs} → ${candidate.elapsedMs} ms (${change(s.timeChange)})`,
+    ].join(" • "),
+    ...(s.budget === "unknown" ? ["Cost limit unknown. Both trusted token counts and timings are required."] : []),
     `Functional tests ${s.tests} • Automatic promotion ${s.selection === "promote" ? "eligible" : "withheld"} • Release ${s.release}`,
     ...(s.maxRelativeGain !== null && s.maxRelativeGain < 20
       ? [

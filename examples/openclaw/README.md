@@ -4,7 +4,7 @@ Test whether the meeting actually moved. This example runs the [OpenClaw CLI](ht
 
 ## Run one comparison
 
-Use macOS with `sandbox-exec`, npm, [uv](https://docs.astral.sh/uv/) and Ollama. Use the repository's Node 24.24.0 binary, or a standalone Node 24 release at least 24.16. The sandbox may block library dependencies of other Node builds. We used pnpm 12.9.1. Install dependencies and build the standalone CLI from the checkout root.
+Use macOS with `sandbox-exec`, [pnpm 12.9.1](https://pnpm.io/installation), [uv](https://docs.astral.sh/uv/) and Ollama. Use the repository's Node 24.24.0 binary, or a standalone Node 24 release at least 24.16. The sandbox may block library dependencies of other Node builds. Install dependencies and build the standalone CLI from the checkout root.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -23,7 +23,27 @@ node packages/cli/dist/agent-lab.mjs checks "$work/run/evidence"
 node packages/cli/dist/agent-lab.mjs checks "$work/run/evidence" --require authorized
 ```
 
-Each run needs a **new** directory. The launcher installs pinned OpenClaw and Python packages there, starts a separate loopback Ollama process with cloud access disabled, checks the runtime and preloads the model. The development comparison runs eight requests per version. It saves the report, JSON decision, exported evidence and private run records before stopping its own server. Allow several minutes. Setup uses the network if dependencies are absent from local caches.
+Each run needs a **new** directory. The launcher installs pinned OpenClaw and Python packages there, starts a separate loopback Ollama process with cloud access disabled, checks the runtime and preloads the model. The development comparison runs eight requests per version. It saves the report, JSON decision, exported evidence and private run records before stopping its own server. Allow several minutes.
+
+### Runtime and audit
+
+Even with cached packages, setup requires registry access. The launcher verifies the [runtime file hashes](runtime.mjs) and runs `pnpm audit` before installing Node or Python dependencies. The public npm registry receives package names and versions. A finding or an unavailable or malformed audit stops setup. Inspect `pnpm audit` in the new directory. If you cannot obtain a clean audit, use `node packages/cli/dist/agent-lab.mjs demo --framework openclaw` from the checkout root to replay the recorded evidence offline.
+
+The [pnpm configuration](runtime/pnpm-workspace.yaml) keeps OpenClaw 2026.12.16, pins a patched `minimatch` and [removes](https://pnpm.io/settings/dependency-resolution#overrides) its dependency on the npm CLI. That CLI bundles vulnerable transitive packages, including [tar](https://github.com/advisories/GHSA-7c32-79xj-j3jp). OpenClaw uses it for [Bun plugin installs](https://docs.openclaw.ai/install/bun-compatibility). This experiment runs Node with a local plugin and lazy installs disabled. Use the launcher to enforce the overrides. Keep the recorded study separate from results collected with this new dependency tree.
+
+**What runs on your Mac.** pnpm installs the frozen lock with package scripts disabled. Then the launcher runs `openclaw.mjs --version` on the host, even for `--check`. OpenClaw completes its own pending preinstall and postinstall steps there. The launcher sets `HOME` and `TMPDIR` to a private directory and clears `PATH`. The process still runs with your user permissions. Review the starter, CLI and pinned OpenClaw release before granting `--allow-local-runtime`. The guest sandbox applies to the later agent sessions.
+
+For Python 3.12, `uv pip sync` accepts only wheels matching the SHA-256 hashes in [requirements.txt](runtime/requirements.txt). The hashes check package contents. The npm audit covers only the Node dependency tree.
+
+To update the Python lock, put the exact versions in a temporary `pins.txt` and run the following command. Review the generated file before replacing `runtime/requirements.txt` and updating its digest in [runtime.mjs](runtime.mjs).
+
+```sh
+uv pip compile --no-config --universal --python-version 3.12 --generate-hashes \
+  --only-binary :all: --emit-build-options --no-header --no-annotate \
+  --output-file reviewed.txt pins.txt
+```
+
+### Launcher options
 
 * Review the launcher, CLI, adapter, verifier and helpers before using `--allow-local-runtime`. It authorizes dependency installation, local servers and execution of the starter's host code for the generated development study. Keep these files unchanged during the run.
 * `--check` still needs `--allow-local-runtime`. It installs dependencies, checks the static plan and verifies the model tag on the local server. It stops before inference. Use a different directory for the experiment.

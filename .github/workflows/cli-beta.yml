@@ -55,7 +55,7 @@ jobs:
           test "$(npm --version)" = 11.21.3
           npm stage publish --help > /dev/null
           npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
-          (cd packages/cli && npm audit signatures)
+          (cd packages/cli && npm audit --audit-level=high && npm audit signatures)
           node --test scripts/release/artifact.test.mjs
           if [ "$STAGE_BETA" = true ]; then
             node scripts/release/prepare.mjs "$RUNNER_TEMP/cli" --beta
@@ -150,6 +150,10 @@ jobs:
           cmp ../cli/agent-lab.mjs .agent-lab/bin/agent-lab.mjs
           node .agent-lab/bin/agent-lab.mjs demo --framework openclaw --out results.html
           test -s results.html
+          node .agent-lab/bin/agent-lab.mjs demo --framework vercel-ai --out sdk.html --bundle study
+          test -s sdk.html
+          node .agent-lab/bin/agent-lab.mjs verify-bundle study/reliability/validation
+          node .agent-lab/bin/agent-lab.mjs usage study/efficiency/validation
 
   stage:
     if: inputs.stage_beta && github.repository == 'mmarufov/agent-lab' && startsWith(github.ref, 'refs/tags/cli-v') && github.ref_protected

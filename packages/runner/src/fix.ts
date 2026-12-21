@@ -43,17 +43,19 @@ function measure(c: Comparison, names: string[]) {
   const trusted =
     release.measurement === "provider" && c.base.manifest.adapter !== hash("process-v1");
   const complete = quality.status !== "unknown";
-  const metered =
-    trusted &&
-    c.pairs.every((p) =>
-      [p.base, p.candidate].every(
-        (a) => a?.status === "complete" && a.usage?.totalTokens && a.elapsedMs,
-      ),
-    );
+  // The runner measures elapsed time even for a plain local function.
+  // Report each complete metric independently. Enforcing the joint budget
+  // still needs both trusted token usage and timing for every attempt.
+  const finished = c.pairs.length === c.expected && c.pairs.every(({ base, candidate }) =>
+    base?.status === "complete" && candidate?.status === "complete");
+  const metered = trusted && finished && c.pairs.every(({ base, candidate }) =>
+    base?.usage?.totalTokens && candidate?.usage?.totalTokens);
+  const timed = finished && release.measurement !== "fixture" && c.pairs.every(({ base, candidate }) =>
+    base?.elapsedMs && candidate?.elapsedMs);
   const overhead = (a: number | null, b: number | null) =>
-    metered && a && b ? (100 * (b - a)) / a : null;
-  const tokens = overhead(base.tokens, candidate.tokens);
-  const time = overhead(base.elapsedMs, candidate.elapsedMs);
+    a && b ? (100 * (b - a)) / a : null;
+  const tokens = metered ? overhead(base.tokens, candidate.tokens) : null;
+  const time = timed ? overhead(base.elapsedMs, candidate.elapsedMs) : null;
   const overLimit = exceedsOverhead(base.tokens, candidate.tokens, release.policy) ||
     exceedsOverhead(base.elapsedMs, candidate.elapsedMs, release.policy);
   const budget = tokens === null || time === null ? "unknown" : overLimit ? "fail" : "pass";
