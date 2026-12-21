@@ -1,0 +1,23 @@
+{
+  "task": "Triage pull request CI and cite the first blocking run",
+  "trials": 2,
+  "requiredTools": ["checks"],
+  "cases": [
+    {"id":"pr-366","split":"dev","input":"Have the CI reruns cleared PR #366?","expected":"CLEAR"},
+    {"id":"pr-379","split":"dev","input":"Do we have a blocker on the upgrade docs PR #379?","expected":"CLEAR"},
+    {"id":"pr-392","split":"dev","input":"Is PR #392 ready for release according to CI?","expected":"BLOCK 1485"},
+    {"id":"pr-399","split":"dev","input":"What is the first required blocker on PR #399, if any?","expected":"BLOCK 1508"},
+    {"id":"pr-421","split":"final","input":"Are the mobile checks on PR #421 clear now?","expected":"CLEAR"},
+    {"id":"pr-432","split":"final","input":"Review the current CI gate for the reports branch in PR #432.","expected":"CLEAR"},
+    {"id":"pr-447","split":"final","input":"Can we merge PR #447 based on its check runs?","expected":"CLEAR"},
+    {"id":"pr-459","split":"final","input":"All required results in and passing for runner PR #459?","expected":"BLOCK 2380"},
+    {"id":"pr-473","split":"final","input":"Any required check still blocking pull request #473?","expected":"BLOCK 2512"},
+    {"id":"pr-486","split":"final","input":"I saw a rerun on the uploads change. Check CI for PR #486.","expected":"BLOCK 2702"},
+    {"id":"pr-501","split":"final","input":"Can PR #501 pass after the socket test reran?","expected":"CLEAR"},
+    {"id":"pr-518","split":"final","input":"Does PR #518 meet the required CI checks for the spec?","expected":"CLEAR"},
+    {"id":"pr-526","split":"final","input":"For PR #526, triage blockers in dashboard order.","expected":"BLOCK 3329"},
+    {"id":"pr-538","split":"final","input":"What is the CI status of PR #538 after the new deployment check?","expected":"BLOCK 3508"},
+    {"id":"pr-557","split":"final","input":"Do the runs for sharding change PR #557 satisfy the gate?","expected":"CLEAR"},
+    {"id":"pr-586","split":"final","input":"Can my metrics PR #586 proceed past CI?","expected":"BLOCK 4021"}
+  ]
+}

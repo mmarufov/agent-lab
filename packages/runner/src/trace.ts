@@ -117,18 +117,22 @@ export function verifyProviderEvidence(trace: Trace, mode: EvidenceMode) {
     if (outcome.before !== outcome.after && !outcome.changes.length)
       throw Error("Host state changed with no recorded changes.");
   }
-  if (!callUsage) return;
-  if (retry)
+  if (retry && callUsage)
     throw Error("A file retry already supplies its own per-call usage.");
+  // Grading can fail after both sessions were billed. Reconcile retries here
+  // as well as ordinary turns so replay of an ungraded trace checks the cost.
+  const turns = callUsage ?? (retry && [retry.first.usage, retry.lastUsage]);
+  if (!turns) return;
   if (
     !usage ||
-    callUsage.length !== calls ||
-    callUsage.some((u) => !u.totalTokens) ||
+    turns.length !== calls ||
+    turns.some((u) => !u.totalTokens) ||
     (Object.keys(usage) as (keyof typeof usage)[]).some(
-      (key) => usage[key] !== callUsage.reduce((sum, turn) => sum + turn[key], 0),
+      (key) => usage[key] !== turns.reduce((sum, turn) => sum + turn[key], 0),
     )
   )
-    throw Error("Per-call usage does not reconcile with the attempt totals.");
+    throw Error(retry ? "Retry requires two fully billed provider calls." :
+      "Per-call usage does not reconcile with the attempt totals.");
 }
 
 export function verifyTrace(
@@ -141,14 +145,7 @@ export function verifyTrace(
   verifyProviderEvidence(trace, mode);
   if (trace.retry) {
     const { first, lastUsage, target } = trace.retry;
-    if (
-      !provider || trace.calls !== 2 || !trace.usage ||
-      first.usage.totalTokens === 0 || lastUsage.totalTokens === 0 ||
-      trace.providerAnswer === undefined ||
-      (Object.keys(lastUsage) as (keyof typeof lastUsage)[]).some(
-        k => trace.usage![k] !== first.usage[k] + lastUsage[k],
-      )
-    ) throw Error("Retry requires two fully billed provider calls.");
+    if (trace.providerAnswer === undefined) throw Error("Missing final retry provider answer.");
     const last = { ...trace, retry: undefined, usage: lastUsage, calls: 1 };
     for (const session of [first, last]) {
       const files = session.tools.filter(t => t.args.file === target);

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { load } from "./cases/load.mjs";
+import { runtimeFiles } from "./runtime.mjs";
 const [
   directory,
   modules,
@@ -31,8 +32,7 @@ console.log(
       hostFiles: [
         "config.mjs", "try-local.mjs", "cases/load.mjs", "custom.mjs",
         "recorder.mjs", "session.mjs", "service.mjs", "calendar.py",
-        "tools.mjs", "prefetch.mjs", "runtime/package.json",
-        "runtime/package-lock.json", "runtime/requirements.txt",
+        "tools.mjs", "prefetch.mjs", "runtime.mjs", ...runtimeFiles,
       ].map(path),
       settings: {
         modules: resolve(modules),

@@ -14,6 +14,8 @@ agent-lab report study/development --out trials.html
 
 Open `result.html` for the two sets side by side and `trials.html` to inspect `confirm-15`. The calendar time stayed the same but a server write occurred. This is an offline replay of actual recorded executions. See `study/README.md` for data provenance. For your own runs, `--out FILE.html` creates an HTML summary and `--out FILE.md` writes Markdown.
 
+Token counts and elapsed time appear separately. A local function can have a measured run time and no provider token data. The cost check stays unknown unless both measurements are complete and trusted. A functional repair alone cannot authorize release.
+
 ## Reproduce the issue
 
 Use a trusted CLI to preview `agent-lab doctor --config lab.json`. For a custom recorder, follow the [trust guide](trust.md) and supply `AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST` on each live command below. Recheck it if the config or host files change. Offline review and cost estimates do not need execution approval.

@@ -1,5 +1,9 @@
 # Test JavaScript agents with a local model
 
+To inspect recorded Vercel AI SDK runs on Node 24, use `agent-lab demo --framework vercel-ai --out ci.html --bundle study`. Open the report and run `agent-lab usage study/efficiency/validation` to see which model calls changed. This offline replay needs no SDK install or model.
+
+## Live requirements
+
 Use this path to compare the same agent before and after changing its instructions, graph or tools. Agent Lab runs your JavaScript SDK in a fresh macOS sandbox. A host recorder sends each model turn to a trusted, cloud-disabled [Ollama chat server](https://docs.ollama.com/api/chat) on loopback. You need Node 24, macOS with sandbox-exec, and an installed local GGUF chat model with at least 8,192 tokens of context. Choose a tool-capable model for tool tests. No cloud API key or account is needed.
 
 ## Try a starter

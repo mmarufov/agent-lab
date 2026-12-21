@@ -24,7 +24,7 @@ const blockers = betaBlockers(pkg, [...files.keys()], process.env.CLI_NPM_PACKAG
 if (mode === "--beta" && blockers.length) throw Error(blockers.join(". "));
 
 const sums = [sha256(readFileSync(archive)) + "  agent-lab.tgz"];
-for (const name of ["dist/agent-lab.mjs", "dist/ZOD-LICENSE.txt", "THIRD_PARTY_NOTICES.md", "LICENSE"]) {
+for (const name of ["dist/agent-lab.mjs", "dist/ZOD-LICENSE.txt", "README.md", "THIRD_PARTY_NOTICES.md", "LICENSE"]) {
   const data = files.get(name);
   assert(data.equals(readFileSync(join(cli, name))), "Build and tarball differ for " + name);
   const basename = name.replace(/^dist\//, "");

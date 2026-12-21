@@ -8,7 +8,8 @@ export const embedded = typeof __AGENT_LAB_ASSETS__ === "undefined" ? undefined 
 // Only suggest known project-local launchers when they started this process.
 // Never print an arbitrary executable path or select a different local binary.
 export function commandFor(entry: string) {
-  switch (entry) {
+  switch (entry.replaceAll("\\", "/")) {
+    case "packages/cli/dist/agent-lab.mjs": return "node packages/cli/dist/agent-lab.mjs";
     case "agent-lab.mjs": return "node ./agent-lab.mjs";
     case ".agent-lab/bin/agent-lab.mjs": return "node .agent-lab/bin/agent-lab.mjs";
     case "node_modules/.bin/agent-lab": return "./node_modules/.bin/agent-lab";

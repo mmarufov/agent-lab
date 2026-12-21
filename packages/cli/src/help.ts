@@ -5,6 +5,7 @@ type Command = { usage: string; summary: string; example: string };
 const connection = "[--name NAME] [--entry FILE] [--framework SDK] [--model MODEL] [--port N] [--candidate FILE --hypothesis TEXT] [--objective reliability|efficiency] [--skills]";
 
 export const commands: Record<string, Command> = {
+  usage: { usage: "usage BUNDLE | BASE_ID CANDIDATE_ID", summary: "Compare token use by model call and find which trials changed most.", example: "usage evidence --json" },
   share: { usage: "share BUNDLE [--out FILE]", summary: "Verify a bundle and print aggregate metrics without case details. No upload.", example: "share evidence --out metrics.json" },
   "clean-logs": { usage: "clean-logs RUN_ID [--apply DIGEST]", summary: "Preview removal of raw logs for one finished local run.", example: "clean-logs exp-…" },
   uninstall: {usage:"uninstall [--apply DIGEST]",summary:"Preview moving matching project skills and CLI to a local backup.",example:"uninstall"},
@@ -27,7 +28,7 @@ export const commands: Record<string, Command> = {
   select: { usage: "select VERSION [--config FILE] [--reason TEXT]", summary: "Move the local baseline to an accepted version without changing source.", example: "select v1" },
   abandon: { usage: "abandon BASE_ID [--config FILE] [--reason TEXT]", summary: "Close a stopped iteration, preserving its evidence. Does not stop a process.", example: "abandon exp-…" },
   guide: { usage: "guide [TOPIC]", summary: "Read a short offline guide or the complete manual.", example: "guide beta" },
-  demo: { usage: "demo [--framework openclaw [--bundle DIR]] [--out FILE]", summary: "Replay a saved comparison offline. Choose OpenClaw for real calendar evidence.", example: "demo --framework openclaw --out results.html --bundle study" },
+  demo: { usage: "demo [--framework vercel-ai|openclaw [--bundle DIR]] [--out FILE]", summary: "Replay an AI SDK or OpenClaw experiment offline.", example: "demo --framework vercel-ai --out results.html --bundle study" },
   init: { usage: "init [--effects | --framework SDK] [DIR]", summary: "Start a process example or test SQLite writes with --effects.", example: "init warehouse" },
   doctor: { usage: "doctor [--config FILE] [--entry FILE] [--split NAME]", summary: "Inspect files, planned attempts and host permissions without executing code.", example: "doctor --config lab.json" },
   run: { usage: "run --variant base|candidate [--config FILE] [--entry FILE] [--split NAME] [--max-attempts N] [--max-tokens N] [--resume ID] [--pause-file FILE] [--jsonl]", summary: "Execute one arm on development tasks. For final use pair --split final.", example: "run --variant base" },
@@ -138,10 +139,19 @@ export function help(command: string, repo: boolean) {
       "This permanently removes recognized raw logs. Recorded attempts still contain private data.",
       "See agent-lab guide privacy for retained files and independent audit considerations."
     );
+    if (command === "usage") policy.push(
+      "Verify a comparison offline. Totals include incorrect attempts and retries.",
+      "First and later calls appear only when each token count can be attributed.",
+      "Use --json for every trial and input, output and cache token counts.",
+      "Trial IDs may be sensitive. Use share for an aggregate-only summary.",
+      "Exit 0 means analysis succeeded. Use gate to enforce a release policy."
+    );
     if (command === "demo") policy.push(
       "No model, account or server required. The default is a small synthetic fixture.",
-      "With --framework openclaw, verify the full recorded development and validation",
-      "comparisons. --bundle DIR exports both sets. Exit 0 means the replay succeeded.",
+      "With --framework vercel-ai, inspect the cost of a CI tool in an AI SDK agent.",
+      "With --framework openclaw, inspect the recorded calendar repair.",
+      "Both verify development and validation comparisons. --bundle DIR exports them.",
+      "Exit 0 means the replay succeeded. Use gate --release to check readiness.",
     );
     if (command === "triage") policy.push(
       "Offline diagnosis. Use --json for all cases, including individual trial results.",
@@ -172,7 +182,7 @@ export function help(command: string, repo: boolean) {
   return [
     "Agent Lab • Compare agent changes on the same tasks and verify real outcomes.",
     "",
-    "  View a saved comparison   agent-lab demo --out demo.html",
+    "  Inspect a tool change     agent-lab demo --framework vercel-ai --out results.html",
     "  Inspect OpenClaw          agent-lab demo --framework openclaw --out results.html",
     "  Fix duplicate writes      agent-lab guide repair-tutorial",
     "  Connect a coding agent    agent-lab install --preview",
@@ -180,7 +190,7 @@ export function help(command: string, repo: boolean) {
     "  Try your labeled cases    agent-lab start --entry agent.mjs",
     ...group("Get started", ["guide", "install", "uninstall", "doctor", "demo", "init", "cases", "setup", "start"]),
     ...group("Run an experiment", ["run", "pair", "iterate", "compare"]),
-    ...group("Investigate a result", ["diagnose", "triage", "inspect", "checks", "verify-fix", "gate"]),
+    ...group("Investigate a result", ["diagnose", "triage", "usage", "inspect", "checks", "verify-fix", "gate"]),
     ...group("Choose a version", ["decide", "history", "review", "restore", "select", "abandon"]),
     ...group("Review the evidence", ["report", "export", "verify-bundle", "share", "clean-logs"]),
     "",

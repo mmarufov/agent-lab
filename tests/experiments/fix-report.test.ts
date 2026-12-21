@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
+import { summary } from "../../packages/cli/src/verify-fix";
 import { renderFix } from "../../packages/report/src/fix";
 import { verifyFix } from "../../packages/runner/src/fix";
 import { hash } from "../../packages/runner/src/trace";
@@ -124,7 +125,27 @@ test("unmatched checks and incomplete provider usage stay unknown", () => {
   expect(page).toContain("16 unmatched");
   expect(page).toContain("No trusted cost comparison available");
   expect(page).toMatch(/Release · <strong[^>]*>UNKNOWN/);
-  expect(page).not.toMatch(/Developer decision|-3%|1,600 →/);
+  expect(page).not.toContain("Developer decision");
+  expect(page).toContain("1,600 → 1,552");
+  expect(page).toContain("-3%");
+  expect(page).toMatch(/Tokens<\/th><td colspan="2" class="unknown">Unknown/);
+});
+
+test("a local function has observed timing even without provider usage", () => {
+  const data = reportComparison(pair(["W", "V"], ["V", "V"],
+    { split: "dev", measurement: "instrumented", tokens: null, time: 105 }));
+  const result = verifyFix(data, "case-0", []);
+  expect(result.development).toMatchObject({ timeChange: 5, tokenChange: null, budget: "unknown" });
+  expect(summary(result).join("\n")).toContain("Total tokens unknown • Time 200 → 210 ms (+5.00%)");
+  expect(renderFix(result)).toContain("200 → 210");
+});
+
+test("missing trial timings never imply free execution", () => {
+  const data = reportComparison(pair(["W"], ["V"], { split: "dev", time: 0 }));
+  const result = verifyFix(data, "case-0", []);
+  expect(result).toMatchObject({ status: "unknown",
+    development: { timeChange: null, tokenChange: 0, budget: "unknown" } });
+  expect(summary(result).join("\n")).toContain("Total tokens 100 → 100 (0.00%) • Time unknown");
 });
 
 test("escapes record text, checks credentials and permits only its hashed stylesheet", () => {

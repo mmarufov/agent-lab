@@ -46,13 +46,22 @@ jobs:
           mkdir "$RUNNER_TEMP/standalone"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/standalone"
           cd "$RUNNER_TEMP/standalone"
-          npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
+          npm run demo
+          test -s demo.html
+          npm_config_offline=true npm run demo
+          cmp demo.html demo-2.html
+          node examples/vercel-ai/verify.mjs --all
+          node --test examples/vercel-ai/verify.test.mjs
           node --test scripts/release/artifact.test.mjs
           node scripts/release/prepare.mjs "$RUNNER_TEMP/cli-artifact"
-          node packages/cli/dist/agent-lab.mjs demo --out demo.html
-          test -s demo.html
+          node packages/cli/dist/agent-lab.mjs demo --out fixture.html
+          test -s fixture.html
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - run: pnpm install --frozen-lockfile
+      - name: Audit workspace and optional Node-only OpenClaw runtime
+        run: |
+          pnpm audit --audit-level high
+          (cd examples/openclaw/runtime && pnpm audit --audit-level info)
       - run: pnpm db:migrate
       - name: Prepare the pinned image for both guest runners
         run: |
@@ -109,11 +118,16 @@ jobs:
           mkdir "$RUNNER_TEMP/standalone"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/standalone"
           cd "$RUNNER_TEMP/standalone"
-          npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
+          npm run demo
+          test -s demo.html
+          npm_config_offline=true npm run demo
+          cmp demo.html demo-2.html
+          node examples/vercel-ai/verify.mjs --all
+          node --test examples/vercel-ai/verify.test.mjs
           node --test scripts/release/artifact.test.mjs
           node scripts/release/prepare.mjs "$RUNNER_TEMP/cli-artifact"
-          node packages/cli/dist/agent-lab.mjs demo --out demo.html
-          test -s demo.html
+          node packages/cli/dist/agent-lab.mjs demo --out fixture.html
+          test -s fixture.html
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm test tests/experiments

@@ -28,3 +28,10 @@ minimumReleaseAgeExclude:
   - '@workflow/world-vercel@5.9.2'
   - '@workflow/world@5.4.4'
   - workflow@5.9.2
+
+# These workbench packages pin affected releases or exclude the patched major.
+overrides:
+  '@vercel/cli-auth@0.0.1>zod': 4.6.7
+  '@vercel/cli-config@0.2.7>zod': 4.6.7
+  'eve@0.71.0>undici': 8.12.4
+  'minimatch@10': 11.0.19

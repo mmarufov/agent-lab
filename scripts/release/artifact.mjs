@@ -102,8 +102,10 @@ export function checkArchive(archive) {
   assert(js.includes(files.get("THIRD_PARTY_NOTICES.md").toString("utf8")));
   // Study data is compressed inside the binary. Screen the cleartext and
   // compare unpacked bytes during the offline replay acceptance test.
-  for (const stage of ["development", "validation"]) {
-    screen(readFileSync(join(cli, "calendar-study", stage, "comparison.json"), "utf8"), stage);
+  for (const study of ["calendar-study", "vercel-study", "vercel-study/follow-up"]) {
+    for (const stage of ["development", "validation"]) {
+      screen(readFileSync(join(cli, study, stage, "comparison.json"), "utf8"), study + "/" + stage);
+    }
   }
   return { pkg, files };
 }

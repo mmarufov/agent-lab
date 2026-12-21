@@ -1,0 +1,18 @@
+{
+  "task": "Triage pull request CI and cite the first blocking run",
+  "trials": 2,
+  "requiredTools": ["checks"],
+  "cases": [
+    {"id":"pr-101","split":"dev","input":"Is CI clear for PR #101?","expected":"CLEAR"},
+    {"id":"pr-114","split":"dev","input":"Check pull request #114 for a CI blocker.","expected":"BLOCK 7394"},
+    {"id":"pr-127","split":"dev","input":"Can PR #127 pass our CI gate yet?","expected":"BLOCK 7682"},
+    {"id":"pr-215","split":"final","input":"They reran the browser tests. Is PR #215 clear now?","expected":"CLEAR"},
+    {"id":"pr-222","split":"final","input":"What's the CI verdict on dependency update PR #222?","expected":"BLOCK 8291"},
+    {"id":"pr-238","split":"final","input":"Does the migration in pull request #238 meet the CI requirements?","expected":"BLOCK 8419"},
+    {"id":"pr-252","split":"final","input":"I'm waiting to merge PR #252. Are the checks clear?","expected":"BLOCK 8705"},
+    {"id":"pr-271","split":"final","input":"Check the latest runs for PR #271 after the snapshot rerun.","expected":"BLOCK 8872"},
+    {"id":"pr-293","split":"final","input":"Any blockers for PR #293? Start with the first one on the dashboard.","expected":"BLOCK 9027"},
+    {"id":"pr-301","split":"final","input":"Can the docs change in PR #301 pass CI?","expected":"CLEAR"},
+    {"id":"pr-340","split":"final","input":"Is any required check holding up pull request #340?","expected":"BLOCK 9603"}
+  ]
+}

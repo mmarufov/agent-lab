@@ -53,11 +53,16 @@ const assets = ["SKILL.md", "demo/comparison.json", "demo/SHA256SUMS",
   ...JSON.parse(readFileSync("src/effects.json", "utf8")).map(file => "effects/" + file),
   ...JSON.parse(readFileSync("src/files.json", "utf8")).map(file => "process/" + file)];
 const embedded = Object.fromEntries(assets.map(file => [file, readFileSync("dist/" + file, "utf8")]));
-embedded["calendar/README.md"] = readFileSync("calendar-study/README.md", "utf8");
-for (const stage of ["development", "validation"]) {
-  const root = "calendar-study/" + stage + "/";
-  embedded["calendar/" + stage] = gzipSync(readFileSync(root+"comparison.json"), {level:9}).toString("base64");
-  embedded["calendar/" + stage + ".sha256"] = readFileSync(root+"SHA256SUMS","utf8");
+for (const study of ["calendar-study", "vercel-study", "vercel-study/follow-up"]) {
+  if (!study.includes("/")) embedded[study + "/README.md"] = readFileSync(study + "/README.md", "utf8");
+  for (const stage of ["development", "validation"]) {
+    const key = study + "/" + stage;
+    const bytes = gzipSync(readFileSync(key + "/comparison.json"), { level: 9 });
+    // RFC 1952 OS=255. Do not encode the build machine's OS into the executable.
+    bytes[9] = 255;
+    embedded[key] = bytes.toString("base64");
+    embedded[key + ".sha256"] = readFileSync(key + "/SHA256SUMS", "utf8");
+  }
 }
 for (const topic of topics) embedded[topic+"-guide.md"]=readFileSync("../../docs/experiments/"+topic+".md","utf8");
 for (const name of JSON.parse(readFileSync("src/openclaw.json", "utf8"))) {

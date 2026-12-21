@@ -112,6 +112,53 @@ const preview = install("--preview");
 assert.equal(preview.preview, true);
 assert.equal(preview.files.filter(f => f.action === "create").length, 4);
 assert.deepEqual(readdirSync(portableRoot), ["agent-lab.mjs"]);
+// Inspect each study outside the checkout, including the non-zero release
+// verdict. Local improvements alone must never turn the release check green.
+{
+  const demo = ["demo", "--framework", "vercel-ai"];
+  const study = JSON.parse(alone(...demo, "--out", "sdk.html", "--bundle", "sdk-study", "--json")).result;
+  assert.equal(study.recorded, true);
+  assert.equal(study.framework, "vercel-ai");
+  assert.deepEqual(study.studies.map(s => [
+    s.key, s.usage.quality.base, s.usage.quality.candidate, s.usage.quality.losses,
+    s.usage.base.total.totalTokens, s.usage.candidate.total.totalTokens,
+    s.falseBlocks, s.falseClearances, s.selection, s.release,
+  ]), [
+    ["efficiency", 12, 12, 0, 22520, 10890, 4, 0, "promote", "fail"],
+    ["reliability", 11, 22, 0, 16195, 15294, 0, 0, "promote", "fail"],
+  ]);
+  assert.match(readFileSync(join(portableRoot, "sdk.html"), "utf8"), /3329/);
+  assert.deepEqual(readFileSync(join(portableRoot, "sdk-study/README.md")),
+    readFileSync(join(packageDir, "vercel-study/README.md")));
+  for (const { key, usage, validation } of study.studies) {
+    const source = join(packageDir, "vercel-study", key === "efficiency" ? "" : "follow-up");
+    for (const split of ["development", "validation"]) {
+      for (const file of ["comparison.json", "SHA256SUMS"]) {
+        assert.deepEqual(readFileSync(join(portableRoot, "sdk-study", key, split, file)),
+          readFileSync(join(source, split, file)));
+      }
+    }
+    const path = join("sdk-study", key, "validation");
+    const receipt = JSON.parse(alone("usage", path, "--json")).result;
+    assert.equal(receipt.id, validation);
+    assert.equal(receipt.trials.length, usage.expected);
+    assert.deepEqual(receipt.base, usage.base);
+    assert.deepEqual(receipt.candidate, usage.candidate);
+    assert.equal(receipt.trials.reduce((sum, trial) => sum + trial.delta, 0), usage.delta);
+    assert.equal(JSON.parse(alone("verify-bundle", path, "--json")).result.comparison.id, validation);
+    const blocked = exec(process.execPath, [portable, "gate", path, "--release", "--require",
+      "tool:checks", "--require", "answer"], 1, portableRoot);
+    assert.match(blocked.stdout, /FAIL .* release/);
+  }
+  for (const args of [
+    [...demo, "--out", "sdk.html", "--bundle", "unused"],
+    [...demo, "--bundle", "sdk-study", "--out", "unused"],
+    [...demo, "--out", "unused", "--bundle", "./unused"],
+    [...demo, "--framework", "openclaw", "--out", "unused"],
+    ["usage", "sdk-study/efficiency/validation", "--out", "unused"],
+  ]) exec(process.execPath, [portable, ...args], 2, portableRoot);
+  assert.ok(!existsSync(join(portableRoot, "unused")));
+}
 // The real OpenClaw example must replay entirely from the portable file.
 const study = ["demo", "--framework", "openclaw", "--bundle", "calendar-replay", "--out", "repair.html"];
 const replay = JSON.parse(alone(...study,"--json")).result;
@@ -268,6 +315,11 @@ for (const name of ["openclaw","openai-agents","vercel-ai","langgraph"]) {
   alone("init","--framework",name,name);
   const project=join(portableRoot,name);
   if(name==="openclaw"){
+    for (const file of ["runtime.mjs", "runtime/package.json", "runtime/pnpm-lock.yaml",
+      "runtime/pnpm-workspace.yaml", "runtime/requirements.txt"]) {
+      assert.deepEqual(readFileSync(join(project, file)), readFileSync(join("examples/openclaw", file)));
+    }
+    assert.ok(!existsSync(join(project, "runtime/package-lock.json")));
     assert.match(exec(process.execPath,["try-local.mjs","--help"],0,project).stdout,/scenarios/);
     assert.deepEqual(readFileSync(join(project,"agent-lab.mjs")),readFileSync(portable));
     assert.match(readFileSync(join(project,"README.md"),"utf8"),/scenarios/);

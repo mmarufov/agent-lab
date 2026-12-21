@@ -1,35 +1,23 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
-import { exportBundle, verifyBundle, verifyRecords } from "../../runner/src/bundle";
+import { exportBundle } from "../../runner/src/bundle";
 import { verifyFix } from "../../runner/src/fix";
 import { renderFix } from "../../report/src/fix";
-import { embedded } from "./assets";
+import { recorded, studyNotes } from "./recorded";
 import { outputPath } from "./destinations";
 import { summary } from "./verify-fix";
 
 const checks = ["calendar", "authorized", "history", "decision"];
 const target = "confirm-15";
 
-// Both distributions use the same original, unmodified evidence bytes.
-// Expand only when a developer chooses this study.
-function recorded(root: string, name: "development" | "validation") {
-  if (!embedded) return verifyBundle(join(root, name));
-  const data = gunzipSync(Buffer.from(embedded["calendar/" + name], "base64"), {
-    maxOutputLength: 8 * 1024 * 1024,
-  });
-  return verifyRecords(data.toString("utf8"), embedded["calendar/" + name + ".sha256"]);
-}
-
 export function calendarDemo(assets: string, out?: string, bundle?: string) {
-  const root = join(assets, "../calendar-study");
   const report = out ? outputPath(out) : undefined;
   if (bundle && report === outputPath(bundle)) throw Error("Use separate report and bundle paths.");
 
-  const dev = recorded(root, "development");
-  const final = recorded(root, "validation");
+  const dev = recorded(assets, "calendar-study", "development");
+  const final = recorded(assets, "calendar-study", "validation");
   const repair = { ...verifyFix(dev, target, checks, final), needsDecision: false };
-  const credit = embedded?.["calendar/README.md"] ?? readFileSync(join(root, "README.md"), "utf8");
+  const credit = studyNotes(assets, "calendar-study");
   const notice =
     "Includes adapted SMCalFlow 2.0 data by Semantic Machines and collaborators, Microsoft (CC BY-SA 4.0).";
   const example = {

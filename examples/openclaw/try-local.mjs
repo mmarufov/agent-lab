@@ -2,7 +2,6 @@
 // This convenience launcher intentionally cannot rerun or promote a final.
 import { spawnSync, spawn } from "node:child_process";
 import {
-  copyFileSync,
   mkdirSync,
   writeFileSync,
   readFileSync,
@@ -18,6 +17,7 @@ import { parseArgs } from "node:util";
 import { get, model, digest, sha } from "./recorder.mjs";
 import { load } from "./cases/load.mjs";
 import { customize, readCustomization } from "./custom.mjs";
+import { installOpenClaw } from "./runtime.mjs";
 const here = import.meta.dirname;
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -36,7 +36,7 @@ if (values.help || positionals.length !== 1) {
   console.log(
     "node try-local.mjs NEW_DIRECTORY --allow-local-runtime [--conflicts | [--base FILE.mjs] --policy FILE.mjs] [--scenarios FILE.json] [--check] [--cli /path/to/agent-lab.mjs]\n" +
       "Review this starter and CLI before using --allow-local-runtime. It allows dependency installation, local servers and this starter's host code for a single development study.\n" +
-      "Requires macOS, Node 24.16+ (24.x), npm, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
+      "Requires macOS, Node 24.16+ (24.x), pnpm 12.9.1, registry access for pnpm audit, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
   );
   process.exit(values.help ? 0 : 2);
 }
@@ -91,16 +91,16 @@ async function main() {
   load(join(here, "data"), "dev");
   process.umask(0o077);
   mkdirSync(root, { mode: 0o700 });
-  for (const f of ["package.json", "package-lock.json", "requirements.txt"])
-    copyFileSync(join(here, "runtime", f), join(root, f));
   writeFileSync(join(root, ".gitignore"), "*\n");
-  run("uv", ["venv", "--python", "3.12", ".venv"]);
+  const pkg = installOpenClaw(root, environment);
+  run("uv", ["venv", "--no-config", "--python", "3.12", ".venv"]);
   const python = join(root, ".venv/bin/python");
-  run("uv", ["pip", "sync", "--python", python, "requirements.txt"]);
-  run("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit", "--userconfig=/dev/null"]);
+  run("uv", [
+    "pip", "sync", "--no-config", "--python", python,
+    "--require-hashes", "--only-binary", ":all:", "requirements.txt",
+  ]);
   // The upstream launcher completes its own installation on first use. Guest
   // sessions only have read access to the package, so do this before doctor.
-  const pkg = join(root, "node_modules", "openclaw");
   const isolated = join(root, "install-home");
   mkdirSync(isolated, { mode: 0o700 });
   const version = run(
@@ -111,7 +111,7 @@ async function main() {
       env: {
         HOME: isolated,
         TMPDIR: isolated,
-        PATH: process.env.PATH,
+        PATH: "",
         OPENCLAW_NO_RESPAWN: "1",
         OPENCLAW_DISABLE_BONJOUR: "1",
         OPENCLAW_DISABLE_MDNS: "1",

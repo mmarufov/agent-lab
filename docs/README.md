@@ -1,6 +1,6 @@
 # Agent Lab documentation
 
-Start with the [offline replay](../README.md#quickstart) to inspect a result or [compare a change in your own project](experiments/beta.md). The CLI works locally. You only need the web app for the ticket and deployment workbenches.
+Start with `npm run demo` to [replay an AI SDK experiment](../examples/vercel-ai/) or [compare a change in your own project](experiments/beta.md). The CLI works locally. You only need the web app for the ticket and deployment workbenches.
 
 ## From a failing case to a decision
 
