@@ -1,43 +1,38 @@
 import { displayReasons, offlineEffects } from "../../runner/src/checks";
-import { embedded } from "./assets";
+import { ZodError } from "zod";
+import { boundedFile } from "../../runner/src/inputs";
+import { hostScope, withHostPolicy } from "../../runner/src/host";
+import { classifyHost } from "./trust";
+import { argumentsFor, wantsJson } from "./arguments";
+import { checkDestinations } from "./destinations";
+import { embedded, invocation, positional, option } from "./assets";
 import { correctness,qualityLine } from "../../runner/src/gate";
-import { decide } from "../../runner/src/decision";
+import { currentAssessment, scoredCounts, scoredPair } from "../../runner/src/compare";
+import { assessRuns, decide } from "../../runner/src/decision";
 import { unscored } from "../../runner/src/diagnose";
 import { attachmentCount } from "../../runner/src/trace";
-import { existsSync, realpathSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { existsSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs, stripVTControlCharacters } from "node:util";
+import { stripVTControlCharacters } from "node:util";
 import { cliEnvelopeSchema, comparisonSchema, type Comparison, type Run } from "../../contracts/src/experiment";
 import { commands, help } from "./help";
 import { version } from "../package.json";
 import files from "./files.json";
 import effects from "./effects.json";
 import topics from "./topics.json";
-
-const options = {
-  draft: { type: "string" }, plan: { type: "boolean" },
-  validation: {type: "string"}, run: {type: "boolean"},
-  upgrade: { type: "boolean" }, preview: { type: "boolean" },
-  target: { type: "string" }, "continue-from": { type: "string" },
-  base:{type:"string"}, framework: {type:"string"}, port:{type:"string"}, objective:{type:"string"}, candidate:{type:"string"}, hypothesis:{type:"string"},
-  bundle:{type:"string"}, release:{type:"boolean"}, junit:{type:"string"},
-  effects: { type: "boolean" }, reason: { type: "string" }, name: { type: "string" }, model: { type: "string" }, "max-tokens": { type: "string" },
-  entry: { type: "string" }, skills: { type: "boolean" }, "max-attempts": { type: "string" },
-  config: { type: "string" }, split: { type: "string" }, variant: { type: "string" },
-  case: { type: "string" }, resume: { type: "string" }, out: { type: "string" },
-  "pause-file": { type: "string" },
-  require: { type: "string", multiple: true },
-  json: { type: "boolean" }, jsonl: { type: "boolean" },
-} as const;
+import { PrivacyError, share, warnPrivateOutput } from "./privacy";
 
 // Keep terminal controls and directional overrides out of human output.
 function plain(text: string) {
   return stripVTControlCharacters(text).replace(/[\p{Cc}\p{Cf}]/gu, c => c === "\n" ? c : " ");
 }
 
-function shellArg(value: string) {
-  return /^[A-Za-z0-9._/-]+$/.test(value) ? value : "'" + value.replaceAll("'", `'"'"'`) + "'";
+function limit(name: string, value?: string) {
+  if (value === undefined) return;
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))
+    throw Error("--" + name + " must be a positive integer.");
+  return Number(value);
 }
 
 function measurement(run: Run) {
@@ -58,19 +53,21 @@ function reliabilitySummary(r: NonNullable<Comparison["reliability"]>) {
   ];
 }
 
-function assess(c:Comparison){
-  if(c.verdict==="ship")return decide(c);
+function assess(c:Comparison, decision?: ReturnType<typeof decide>){
+  if(c.verdict==="ship")return decision ?? decide(c);
   if(c.verdict==="inconclusive" && c.base.manifest.measurement==="provider"){
-    const policy=decide(c);
+    const policy=decision ?? decide(c);
     // A relative gain can be undefined while a hard budget breach is known.
     if(policy.action==="reject")return policy;
   }
 }
-function summarize(c: Comparison, assessment = assess(c)) {
+function summarize(record: Comparison, decision?: ReturnType<typeof decide>, c = currentAssessment(record)) {
+  const counts = scoredCounts(c);
+  const assessment = assess(c, decision);
   const { base, candidate } = c.totals;
   // The immutable experiment verdict and the version decision answer
   // different questions. Name both when a developer reopens a bundle.
-  const selection = assessment ?? (c.verdict === "inconclusive" ? decide(c) : undefined);
+  const selection = assessment ?? (c.verdict === "inconclusive" ? decision ?? decide(c) : undefined);
   const blocked = selection && selection.action !== "promote";
   const offline = offlineEffects(c);
   const value = (n: number | null) => n == null ? "unknown" : n.toFixed(1);
@@ -79,25 +76,27 @@ function summarize(c: Comparison, assessment = assess(c)) {
       selection?.action === "promote" ? "ELIGIBLE FOR LOCAL REVIEW" : c.verdict.toUpperCase()) + (c.reliability ? " • Reliability" : "") +
       " • " + c.base.manifest.split + " • " + measurement(c.base) + " • " + c.id,
     ...(selection && c.verdict === "inconclusive" ? ["Experiment inconclusive for automatic promotion."] : []),
+    !record.policy && "Original verdict (policy 1) • " + record.verdict + ". Current assessment uses policy 2.",
     qualityLine(correctness(c)),
     ...displayReasons(c, blocked ? selection.reasons : c.reasons),
     ...(base.timeouts + candidate.timeouts ? [
       (base.timeouts + candidate.timeouts) + " timed out. Incomplete pairs are unscored."
     ] : []),
-    (base.timeouts + candidate.timeouts ? "Recorded attempts" :
+    (counts.scored < c.expected ? "Recorded attempts" :
       "Verified " + base.verified + "/" + c.expected + " → " + candidate.verified + "/" + c.expected + "   Coverage") +
       " " + base.attempts + " → " + candidate.attempts + " of " + c.expected,
-    ...(c.reliability && !offline ? reliabilitySummary(c.reliability) : []),
+    !counts.scored && "No scored pairs",
+    ...(counts.scored === c.expected && c.reliability && !offline ? reliabilitySummary(c.reliability) : []),
     !offline && "Total tokens " + (base.tokens ?? "unknown") + " → " + (candidate.tokens ?? "unknown") +
       "   Per verified " + value(base.perVerified) + " → " + value(candidate.perVerified) +
       "   Savings " + (c.savings === null ? "unknown" : value(c.savings) + "%"),
-    "Correct " + base.correct + " → " + candidate.correct + ([c.base, c.candidate].some(run => run.attempts.some(attachmentCount)) ? "   Evidence checks " : "   Citations ") + base.citations + " → " + candidate.citations +
+    counts.scored === c.expected && "Correct " + base.correct + " → " + candidate.correct + ([c.base, c.candidate].some(run => run.attempts.some(attachmentCount)) ? "   Evidence checks " : "   Citations ") + base.citations + " → " + candidate.citations +
       "   Format " + base.format + " → " + candidate.format + "   Unsupported " + base.unsupported + " → " + candidate.unsupported,
-    "Verified pairs " + c.wins + " wins / " + c.ties + " ties / " + c.losses + " losses" +
+    counts.scored > 0 && "Verified pairs " + counts.wins + " wins / " + counts.ties + " ties / " + counts.losses + " losses" +
       (offline ? "" : (c.reliability ? "   Exploratory 95% savings interval " : "   Exploratory 95% interval ") +
       (c.interval ? c.interval.map(n=>value(n)+"%").join(" to ") : "unavailable")),
     "Model calls " + base.calls + " → " + candidate.calls + "   Tool calls " + base.tools + " → " + candidate.tools + "   Time " + base.elapsedMs + " → " + candidate.elapsedMs + " ms",
-    c.losses && "Lost pairs: " + c.pairs.filter(p=>p.base?.verified && p.candidate && !p.candidate.verified &&
+    counts.losses && "Lost pairs: " + c.pairs.filter(p=>scoredPair(p.base,p.candidate) && p.base?.verified && p.candidate && !p.candidate.verified &&
       p.candidate.status === "complete").map(p=>p.caseId+" #"+p.trial).join(", "),
     c.regressions.length && "Regressions: " + c.regressions.join(", "),
     c.improvements.length && "Improvements: " + c.improvements.join(", "),
@@ -107,11 +106,13 @@ function summarize(c: Comparison, assessment = assess(c)) {
 function describe(run: Run, focus?: string) {
   const m = run.manifest;
   const attempts = run.attempts.filter(a => !focus || a.caseId === focus);
+  const suggested = attempts.find(a => a.status !== "complete") ??
+    attempts.find(a => !a.verified) ?? attempts[0];
   const expected = (focus ? 1 : m.cases.length) * m.trials;
   return [
     m.id + " • " + m.variant + " • " + m.split + " • " + measurement(run) +
       (m.objective ? " • " + m.objective : ""),
-    attempts.filter(a => a.verified).length + "/" + expected + " verified • " + attempts.length + " recorded",
+    (attempts.some(unscored) ? "Unscored probe • " : attempts.filter(a => a.verified).length + "/" + expected + " verified • ") + attempts.length + " recorded",
     ...attempts.flatMap(a => {
       const attached = a.tools.slice(0, attachmentCount(a));
       return [
@@ -144,7 +145,8 @@ function describe(run: Run, focus?: string) {
       ];
     }),
     attempts.some(unscored) && "Probe ran without an independent label. Add expected answers before measuring quality.",
-    focus ? "Use --json for full source and event records." : "Next: agent-lab inspect " + m.id + " --case " + m.cases[0].id,
+    focus ? "Use --json for full source and event records." :
+      suggested && "Next: " + invocation + " inspect " + m.id + " --case " + suggested.caseId,
   ].filter(Boolean).join("\n");
 }
 
@@ -153,40 +155,21 @@ function response(result: unknown, text: string, exitCode = 0) {
 }
 
 async function execute(argv: string[], repo: boolean) {
-  const [command, ...args] = argv;
-  if (!command || ["help", "--help", "-h"].includes(command) || args.includes("--help") || args.includes("-h")) {
-    const text = help(command === "help" ? args.find(a => !a.startsWith("-")) ?? "" :
-      command && !command.startsWith("-") ? command : "", repo);
+  const { command, ids, values, usage, topic, showVersion } = argumentsFor(argv);
+  if (topic !== undefined) {
+    const text = help(topic, repo);
     return response({ help: text }, text);
   }
-  if (["--version", "-v", "version"].includes(command)) return response({ version }, version);
-  if (!Object.hasOwn(commands, command)) throw new Error("Unknown command. See agent-lab --help.");
-  const usage = commands[command].usage;
-  const { values, positionals: ids, tokens } = parseArgs({ args, options, allowPositionals: true, tokens: true });
-  const seen = new Set<string>();
-  for (const token of tokens) {
-    if (token.kind !== "option") continue;
-    if ((seen.has(token.name) && token.name !== "require") || (token.name !== "json" && !usage.match(/--[a-z-]+/g)?.includes("--" + token.name)) ||
-        (token.value !== undefined && !token.value.trim())) throw new Error("Invalid option. Usage: " + usage);
-    seen.add(token.name);
-  }
+  if (showVersion) return response({ version }, version);
   const fail = (): never => { throw new Error("Usage: agent-lab " + usage); };
-  const count: Record<string, number[]> = { "verify-fix":[1], triage: [1, 2], guide:[0,1], review:[1], cases:[0,1], gate:[0,1,2], diagnose: [1], checks: [1, 2], decide: [1, 2], select: [1], abandon: [1], restore: [1], init: [0, 1], inspect: [1], compare: [2], export: [2], report: [1, 2], "verify-bundle": [1] };
-  if (!(Object.hasOwn(count, command) ? count[command] : [0]).includes(ids.length)) fail();
+  checkDestinations(command, ids, values);
 
-  // A bundle and a history ledger have strict directory contents. A new
-  // report inside either would silently invalidate evidence on the next read.
-  for (const output of [values.out, values.junit, values.bundle, values.draft]) {
-    if (!output || !existsSync(dirname(output))) continue;
-    const parent = realpathSync.native(dirname(output));
-    if (existsSync(join(parent, "comparison.json")) && existsSync(join(parent, "SHA256SUMS")))
-      throw Error("Choose an output path outside the sealed evidence bundle.");
-    const ledger = resolve(".agent-lab/history");
-    if (parent === ledger || parent.startsWith(ledger + sep))
-      throw Error("Choose an output path outside the version history.");
-    if (/[/\\]\.agent-lab[/\\]exp-[0-9a-f-]{36}(?:[/\\]|$)/i.test(parent))
-      throw Error("Choose an output path outside the recorded runs.");
+  if (command === "share") return share(ids[0], values.out);
+  if (command === "clean-logs") {
+    const { cleanLogs } = await import("./clean-logs");
+    return cleanLogs(ids[0], values.apply);
   }
+  warnPrivateOutput(command, values);
 
   if (command === "verify-fix") {
     const { run, plan, validation, config, draft, target, out } = values;
@@ -197,15 +180,24 @@ async function execute(argv: string[], repo: boolean) {
     } else if ((config && !plan) || values.bundle || values.entry || values.resume ||
         values["max-attempts"] || values["max-tokens"] || values.jsonl) return fail();
   }
-  if(command==="gate"){
-    if(ids.length ? values.config || values.entry : !values.config || values.release) return fail();
+  if (command === "gate") {
+    if (ids.length ? values.config || values.entry || values.resume ||
+        values["max-attempts"] || values["max-tokens"] : !values.config || values.release) return fail();
   }
+  const limits = {
+    maxAttempts: limit("max-attempts", values["max-attempts"]),
+    maxTokens: limit("max-tokens", values["max-tokens"]),
+  };
 
   const assets = fileURLToPath(new URL(".", import.meta.url));
   if (command === "demo" && (values.framework || values.bundle)) {
     if (values.framework !== "openclaw") return fail();
     const { calendarDemo } = await import("./calendar-demo");
     return calendarDemo(assets, values.out, values.bundle);
+  }
+  if (command === "uninstall") {
+    const { uninstall } = await import("./setup");
+    return uninstall(values.apply);
   }
   if(command==="install"){
     const {install}=await import("./setup");
@@ -216,11 +208,13 @@ async function execute(argv: string[], repo: boolean) {
     return generateCases({input:ids[0],out:values.out});
   }
   if (command === "setup" || command === "start") {
+    const scope = hostScope.getStore();
+    if (scope && command === "start" && values.model) scope.localModel = true;
     const options={ assets, repo, name: values.name, model: values.model, entry: values.entry, skills: values.skills,
       candidate:values.candidate, hypothesis:values.hypothesis, framework:values.framework, objective:values.objective,port:values.port };
     if(command==="start"){
       const {start}=await import("./start");
-      return start(options,event=>console.error(values.jsonl?JSON.stringify({version:1,...event}):plain(event.run+" • "+event.message)));
+      return start({ ...options, ...limits },event=>console.error(values.jsonl?JSON.stringify({version:1,...event}):plain(event.run+" • "+event.message)));
     }
     const { setup } = await import("./setup");
     return setup(options);
@@ -252,9 +246,8 @@ async function execute(argv: string[], repo: boolean) {
     return response({ dir }, "Created " + dir + ". In that directory run agent-lab doctor --config lab.json then agent-lab pair.");
   }
   const node = process.versions.node;
-  if (command === "doctor" && !node.startsWith("24.")) throw new Error("Use Node 24. Found " + node + ".");
   if (command === "doctor" && !values.config && !values.split && !values.entry) {
-    return response({ node }, "Node " + node + " • offline CLI ready. Check execution with agent-lab doctor --config lab.json.");
+    return response({ node }, "Node " + node + " • offline CLI ready. Inspect a configuration with " + invocation + " doctor --config lab.json.");
   }
   const runner = await import("../../runner/src/index");
   const auto = ".agent-lab/setup/lab.json";
@@ -272,9 +265,9 @@ async function execute(argv: string[], repo: boolean) {
     if (state?.source === "unchecked" && !values.resume)
       throw Error("Custom entry. Include --entry FILE with the original project-relative path so drift can be checked.");
     if (state?.stale && !values.resume)
-      throw Error(state.warning + " For a fresh snapshot, run agent-lab setup --name NAME --entry " + shellArg(state.entry!));
+      throw Error(state.warning + " For a fresh snapshot, run " + invocation + " setup --name NAME" + option("entry", state.entry!));
     if ((command === "pair" || command === "iterate") && state && !values.resume &&
-        JSON.parse(readFileSync(config, "utf8")).hypothesis === "Describe the candidate change before comparing.") {
+        JSON.parse(boundedFile(config).toString("utf8")).hypothesis === "Describe the candidate change before comparing.") {
       const message = "The history will use a placeholder. Describe the change in hypothesis in " + config + " before your next comparison.";
       console.error(values.jsonl ? JSON.stringify({version:1,message}) : plain(message));
     }
@@ -284,41 +277,53 @@ async function execute(argv: string[], repo: boolean) {
     const { verifyFixCommand } = await import("./verify-fix");
     return verifyFixCommand(ids[0], {
       config, target: values.case!, require: values.require, validation: values.validation,
-      run: values.run, bundle: values.bundle, limit: values["max-attempts"], budget: values["max-tokens"],
+      run: values.run, bundle: values.bundle, ...limits,
       plan: values.plan, draft: values.draft, file: values.target,
       resume: values.resume, out: values.out,
       onProgress: event => console.error(values.jsonl ? JSON.stringify({version:1,...event}) : plain(event.run+" • "+event.message)),
     });
   }
-  const historyArg = values.config ? " --config " + shellArg(config) : "";
+  const historyArg = values.config ? option("config", config) : "";
   if (command === "review") {
     const { review } = await import("./review");
     const required = values.require ?? [];
-    const requireArg = required.map(n => " --require " + shellArg(n)).join("");
+    const requireArg = required.map(n => option("require", n)).join("");
     return review(config, ids[0], { historyArg, requireArg, required, out: values.out, target: values.target });
   }
   if (["iterate", "decide", "history", "select", "abandon", "restore"].includes(command)) {
     const { iterations } = await import("./iteration");
     return iterations(command, ids, {
-      config, bundle:values.bundle, bundleArg: command === "decide" && ids.length === 1 ? shellArg(ids[0]) : undefined, reason: values.reason, split: values.split, resume: values.resume, limit: values["max-attempts"], budget: values["max-tokens"], out: values.out,
-      pauseFile: values["pause-file"], configArg: historyArg + (values.entry ? " --entry " + shellArg(values.entry) : ""),
+      config, entry: values.entry, bundle:values.bundle, bundleArg: command === "decide" && ids.length === 1 ? positional(ids[0]) : undefined, reason: values.reason, split: values.split, resume: values.resume, ...limits, out: values.out,
+      pauseFile: values["pause-file"], configArg: historyArg + (values.entry ? option("entry", values.entry) : ""),
       historyArg, continueFrom: values["continue-from"],
       onProgress: event => console.error(values.jsonl ? JSON.stringify({ version: 1, ...event }) : plain(event.run + " • " + event.message)),
     });
   }
-  const resume = (id: string) => "Resume missing work: agent-lab " + command +
-    (command === "run" ? " --variant " + values.variant : "") + " --config " + shellArg(config) +
-    (values.entry ? " --entry " + shellArg(values.entry) : "") + " --split " + shellArg(values.split ?? "dev") + " --resume " + id +
-    (values["pause-file"] ? " --pause-file " + shellArg(values["pause-file"]) : "");
   if (command === "doctor") {
     const details = await runner.doctor(config, values.split);
-    return response({ ...details, node }, "Preflight passed (guest not run) • Node " + node + " • " + details.cases + " cases • " + details.identity +
-      (details.changed ? "\nNext: agent-lab pair --config " : "\nCandidate matches the baseline. Measure it before editing.\nNext: agent-lab run --variant base --config ") +
-      shellArg(config) + (values.entry ? " --entry " + shellArg(values.entry) : "") + " --split " + shellArg(details.split));
+    const host = details.host;
+    const preview = [
+      "Static check • Node " + node + " • " + details.split + " • " + details.measurement,
+      details.cases + " cases × " + details.trials + " trials • " + details.attemptsPerArm +
+        " attempts per version • " + details.pairedAttempts + " attempts across both versions",
+      "Attempt timeout " + details.timeoutMs + " ms • Local records under .agent-lab/",
+      "No adapter, verifier, guest or model ran. Runtime availability is checked on execution.",
+      host.kind === "offline" ? "Host • bundled offline code" : "Host • " + host.kind + " • " + host.destination,
+      ...host.files.map(f => "  " + JSON.stringify(f.path) + "  " + f.sha256),
+      ...(!host.authorized ? [
+        "Review the source, configuration, dependencies and spending permissions before running.",
+        "Approval digest • " + host.digest,
+        "Supply AGENT_LAB_TRUST_DIGEST only for a reviewed command. See agent-lab guide trust.",
+      ] : []),
+    ].join("\n");
+    return response({ ...details, node }, preview +
+      (details.changed ? "" : "\nCandidate matches the baseline. Measure it before editing.") +
+      "\nNext: " + invocation + (details.changed ? " pair" : " run --variant base") +
+      option("config", config) + (values.entry ? option("entry", values.entry) : "") + option("split", details.split));
   }
   if (command === "diagnose") {
     const { diagnose } = await import("../../runner/src/diagnose");
-    return diagnose(runner.inspect(ids[0]));
+    return diagnose(runner.inspect(ids[0]), invocation);
   }
   if (command === "inspect") {
     const run = runner.inspect(ids[0]);
@@ -330,15 +335,28 @@ async function execute(argv: string[], repo: boolean) {
   }
   if (command === "run" || command === "pair" || command === "compare") {
     let c: Comparison;
+    let budget: Awaited<ReturnType<typeof runner.run>>["budget"] = null;
+    const resume = (id: string) => {
+      if (budget?.spent === null)
+        return "Usage unknown. Inspect the failed attempt before doing any more work.";
+      return (budget?.reached ? "Get approval for a total above " + budget.spent + " tokens.\n" : "") +
+        "Resume missing work: " + invocation + " " + command +
+        (command === "run" ? " --variant " + values.variant : "") + option("config", config) +
+        (values.entry ? option("entry", values.entry) : "") + option("split", values.split ?? "dev") + " --resume " + id +
+        (values["pause-file"] ? option("pause-file", values["pause-file"]) : "") +
+        (limits.maxAttempts ? " --max-attempts " + limits.maxAttempts : "") +
+        (budget ? " --max-tokens " + (budget.reached ? "APPROVED_TOTAL" : budget.maxTokens) : "");
+    };
     if (command === "compare") c = runner.compare(ids[0], ids[1]);
     else {
       const variant = command === "pair" ? "both" : values.variant;
       if (variant !== "both" && variant !== "base" && variant !== "candidate") return fail();
       if (command === "run" && variant === "both") return fail();
       const result = await runner.run({
-        config, split: values.split ?? "dev", variant, resume: values.resume, pauseFile: values["pause-file"],
+        config, ...limits, split: values.split ?? "dev", variant, resume: values.resume, pauseFile: values["pause-file"],
         onProgress: event => console.error(values.jsonl ? JSON.stringify({ version: 1, ...event }) : plain(event.run + " • " + event.message)),
       });
+      budget = result.budget;
       if (!result.comparison) {
         const run = result.runs[0];
         const incomplete = run.attempts.length !== run.manifest.cases.length * run.manifest.trials ||
@@ -353,7 +371,7 @@ async function execute(argv: string[], repo: boolean) {
     comparisonSchema.parse(c);
     const next = command === "pair" && (c.base.attempts.length < c.expected || c.candidate.attempts.length < c.expected)
       ? resume(c.base.manifest.id)
-      : "Next: agent-lab report " + c.base.manifest.id + " " + c.candidate.manifest.id + " --out report.html";
+      : "Next: " + invocation + " report " + c.base.manifest.id + " " + c.candidate.manifest.id + " --out report.html";
     const selection = assess(c);
     const exit = selection ? (selection.action === "promote" ? 0 : selection.action === "reject" ? 1 : 2)
       : c.verdict === "illustrative" ? 0 : c.verdict === "inconclusive" ? 2 : 1;
@@ -361,7 +379,7 @@ async function execute(argv: string[], repo: boolean) {
   }
   if (command==="gate") {
     const {gateCommand}=await import("./gate");
-    return gateCommand(ids,{...values,config,onProgress:event=>console.error(plain(event.run+" • "+event.message))});
+    return gateCommand(ids,{...values,...limits,config,onProgress:event=>console.error(plain(event.run+" • "+event.message))});
   }
 
   const recorded = command === "demo";
@@ -371,10 +389,9 @@ async function execute(argv: string[], repo: boolean) {
     ? runner.verifyRecords(embedded["demo/comparison.json"], embedded["demo/SHA256SUMS"])
     : runner.verifyBundle(join(assets, repo ? "../demo" : "demo"))) :
     ids.length === 1 ? runner.verifyBundle(ids[0]) : runner.compare(ids[0], ids[1]);
-  comparisonSchema.parse(c);
   if (command === "triage") {
     const { triage } = await import("./triage");
-    return triage(c, values.require, ids.length === 1 ? shellArg(ids[0]) : undefined);
+    return triage(c, values.require, ids.length === 1 ? positional(ids[0]) : undefined);
   }
   if (command === "checks") {
     const { checkSummary, describeChecks, requireChecks } = await import("../../runner/src/checks");
@@ -389,27 +406,43 @@ async function execute(argv: string[], repo: boolean) {
   }
   if (command === "export" && out) {
     runner.exportBundle(c, out);
-    return response({ id: c.id, out }, "Exported " + c.id + ". Review before sharing.\nNext: agent-lab verify-bundle " + shellArg(out));
+    return response({ id: c.id, out }, "Exported " + c.id + ". Review before sharing.\nNext: " + invocation + " verify-bundle " + positional(out));
   }
+  // verifyBundle and compare already checked the original runs and bytes.
+  // Keep those bytes available for export, with one current-policy view.
+  let view;
   if (out) {
-    const { renderReport } = await import("../../report/src/index");
-    writeFileSync(out, renderReport(c, recorded), { flag: "wx", mode: 0o600 });
+    const { writeReport } = await import("../../report/src/index");
+    view = await writeReport(out, c, recorded);
+  } else if (!c.policy) {
+    view = assessRuns(c.base, c.candidate);
   }
-  const next = out ? "Open " + out + " in your browser." : recorded ? "Next: agent-lab demo --out demo.html" :
-    "Next: agent-lab report " + shellArg(ids[0]) + " --out report.html";
-  return response({ recorded, out, comparison: c, selection:decide(c).action, quality:correctness(c) },
-    (recorded ? "RECORDED DEMO • no execution\n" : command === "verify-bundle" ? "Bundle verified • recorded evidence matches the comparison\n" : "") + summarize(c) + "\n" + next);
+  const current = view?.current ?? c;
+  const next = out ? "Open " + out + " in your browser." : recorded ? "Next: " + invocation + " demo --out demo.html" :
+    "Next: " + invocation + " report " + positional(ids[0]) + " --out report.html";
+  const decision = view?.policy ?? decide(current);
+  return response({ recorded, out, comparison: c, policy: decision.evidence.policy, selection: decision.action, quality: correctness(current) },
+    (recorded ? "RECORDED DEMO • no execution\n" : command === "verify-bundle" ? "Bundle verified • recorded evidence matches the comparison\n" : "") + summarize(c, decision, current) + "\n" + next);
 }
 
 export async function cli(argv: string[], repo = false) {
-  const json = argv.includes("--json");
+  const json = wantsJson(argv);
   const command = argv[0] ?? "help";
   try {
-    const { result, text, exitCode } = await execute(argv, repo);
+    if (!process.versions.node.startsWith("24.")) throw Error("Use Node 24. Found " + process.versions.node + ".");
+    const { result, text, exitCode } = await withHostPolicy(
+      classifyHost, false,
+      () => execute(argv, repo),
+    );
     console.log(json ? JSON.stringify(cliEnvelopeSchema.parse({ version: 1, command, exitCode, result })) : plain(text));
     process.exitCode = exitCode;
   } catch (error) {
-    const message = error instanceof SyntaxError ? "Invalid JSON. Check the input files and records." :
+    const message = (command === "share" || command === "clean-logs") && !(error instanceof PrivacyError)
+      ? "Check arguments and choose an output outside protected evidence."
+      : error instanceof ZodError
+      ? "Invalid input or evidence. Review the schema in agent-lab guide cli. First issue: " +
+        (error.issues[0]?.code ?? "invalid format") + "."
+      : error instanceof SyntaxError ? "Invalid JSON. Check the input files and records." :
       plain(error instanceof Error ? error.message : "Command failed.");
     const hint = command === "doctor" ? "Check the config path and runtime. See agent-lab doctor --help." :
       "See agent-lab " + (Object.hasOwn(commands, command) ? command + " " : "") + "--help.";

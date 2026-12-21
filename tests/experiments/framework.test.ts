@@ -18,6 +18,7 @@ import {
   frameworkExamples,
   type Framework,
 } from "../../packages/cli/src/framework-template";
+import { ollamaAdapter } from "../../packages/cli/src/ollama-template";
 import { execute, type Guest } from "../../packages/runner/src/sandbox";
 import { verifyTrace, traceSchema } from "../../packages/runner/src/trace";
 
@@ -81,7 +82,20 @@ beforeEach(async () => {
           }
         : { model: model.name, done: true, done_reason: "load", message: { content: "" } },
     };
-    res.end(JSON.stringify(replies[req.url ?? ""]));
+    const body = JSON.stringify(replies[req.url ?? ""]);
+    if (request.messages?.length && fault === "encoding") {
+      // Both would decode as U+FFFD without strict byte validation. Split
+      // the legal character over two HTTP chunks.
+      const [head, tail] = body.split("BILLING");
+      res.write(head);
+      if (seen.length === 1) {
+        res.write(Buffer.from([0xef]));
+        res.write(Buffer.from([0xbf, 0xbd]));
+      } else res.write(Buffer.from([0xff]));
+      res.end(tail);
+      return;
+    }
+    res.end(body);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -97,16 +111,35 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+it("distinguishes a valid split replacement character from invalid local model bytes", async () => {
+  fault = "encoding";
+  const path = join(root, "prompt.mjs");
+  writeFileSync(path, ollamaAdapter);
+  const adapter = await import(/* @vite-ignore */ pathToFileURL(path).href);
+  const settings = { model: model.name, port };
+  const code = "Classify";
+  await adapter.doctor(root, settings, code);
+  const invoke = (trial: number) => {
+    const raw = join(root, "trial-" + trial);
+    mkdirSync(raw);
+    return adapter.invoke({
+      code, settings, source, raw, trial, seed: 42, signal: AbortSignal.timeout(5000), timeoutMs: 5000,
+    });
+  };
+  await expect(invoke(1)).resolves.toMatchObject({ answer: "\uFFFD" });
+  await expect(invoke(2)).rejects.toThrow(/UTF-8/);
+  expect(existsSync(join(root, "trial-2", "provider.json"))).toBe(false);
+});
+
 async function trial(framework: Framework, code: string, project?: string) {
   if (!project) {
     // No network or package installation in the default suite. The wire
     // protocol cases below use fetch from the sandbox to submit raw messages.
     const directory = join(root, "node_modules", "@openai", "agents");
     mkdirSync(directory, { recursive: true });
-    writeFileSync(
-      join(directory, "package.json"),
-      JSON.stringify({ name: "@openai/agents", version: "1.0.0" }),
-    );
+    const manifest = Buffer.from(JSON.stringify({ name: "@openai/agents", version: "1.0.0" }));
+    if (fault === "manifest encoding") manifest[manifest.indexOf("1.0.0")] = 0xff;
+    writeFileSync(join(directory, "package.json"), manifest);
     writeFileSync(join(root, "package-lock.json"), "{}");
   }
   const path = join(root, "adapter.mjs");
@@ -239,7 +272,22 @@ it.runIf(supported)("isolates project files and denies direct access to the mode
   expect((await trial("openai-agents", code)).calls).toBe(1);
 });
 
+it.runIf(supported)("rejects malformed SDK request bytes before forwarding to the model", async () => {
+  const code = wire(`
+    messages.unshift({ role: "system", content: "BAD_BYTE" });
+    const bytes = Buffer.from(JSON.stringify({messages,model}));
+    bytes[bytes.indexOf("BAD_BYTE")] = 0xff;
+    await fetch(baseURL+"/chat/completions", {
+      method:"POST", headers:{authorization:"Bearer "+apiKey}, body:bytes,
+    });
+    return "BILLING";
+  `);
+  await expect(trial("openai-agents", code)).rejects.toThrow(/UTF-8/);
+  expect(seen).toHaveLength(0);
+});
+
 it.runIf(supported).each([
+  ["manifest encoding", "", "SDK manifest must be valid UTF-8"],
   ["drift", "", "Installed SDK or lock changed"],
   ["cache", "await send({messages,model})", "invalid accounting"],
   ["fake", "", "Missing complete"],

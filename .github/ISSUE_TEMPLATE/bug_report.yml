@@ -12,7 +12,7 @@ body:
     attributes:
       label: Environment
       description: Include the OS, `node --version`, and `agent-lab --version` or the checkout commit. Mention how you installed it.
-      placeholder: macOS, Node 24, Agent Lab 0.4.0, standalone file
+      placeholder: macOS, Node 24, Agent Lab 0.5.0-beta.2, standalone file
     validations:
       required: true
   - type: textarea

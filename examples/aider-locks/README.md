@@ -26,7 +26,7 @@ Use the full lockfile for download integrity, availability, wheel compatibility 
 
 The recorder runs on macOS with Node 24, `sandbox-exec`, uv and Ollama. [Install the local Agent Lab CLI](../../docs/experiments/cli.md#build-the-package-from-a-checkout) and return to this checkout. Use a fresh directory outside Git worktrees for the cases, the Python environment and live runs. Aider looks for a parent Git configuration at startup even with `--no-git`. A parent `.git` pointer file can cause a sandbox permission error. Setup downloads public dependency packages, tokenizer tables and immutable GitHub files. The model requests stay on loopback.
 
-Start a dedicated local Ollama process on an unused port. The tested model is Qwen3 8B Q4_K_M with digest `500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`. If the tag changes, the doctor will reject it. Do not reuse a busy inference server for timing.
+Start a dedicated local Ollama process on an unused port. The tested model is Qwen3 8B Q4_K_M with digest `500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`. If the tag changes, the adapter rejects it when execution begins. Do not reuse a busy inference server for timing.
 
 ```sh
 OLLAMA_HOST=127.0.0.1:31439 OLLAMA_NUM_PARALLEL=1 OLLAMA_CONTEXT_LENGTH=32768 OLLAMA_NO_CLOUD=1 ollama serve
@@ -46,9 +46,12 @@ TIKTOKEN_CACHE_DIR="$work/venv/tiktoken" "$py" -I -c 'import tiktoken; tiktoken.
 "$py" "$example/corpus.py" --out "$work/cases"
 node "$example/config.mjs" "$work/cases" "$work/venv" 31439
 cd "$work"
+export AGENT_LAB_INPUT_ROOT="$example"
 agent-lab doctor --config cases/dev-config.json
-agent-lab pair --config cases/dev-config.json --split dev --json > dev.json
+AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST agent-lab pair --config cases/dev-config.json --split dev --json > dev.json
 ```
+
+The config points back to the example directory. Keep that read root for the session. Before each pair, [review the static preview and code](../../docs/experiments/trust.md) and substitute the digest for that specific config. The final split needs a separate review.
 
 Development evidence alone cannot authorize adoption. A completed development run can exit 2. Check the result before continuing. Inspect the actual file Aider received, its answer and the evidence links.
 
@@ -66,7 +69,7 @@ For a new study reserve unseen repositories before tuning. These public examples
 lock=$(shasum -a 256 "$example/compact.py" | cut -d' ' -f1)
 node "$example/config.mjs" cases venv 31439 "$lock"
 agent-lab doctor --config cases/final-config.json --split final
-agent-lab pair --config cases/final-config.json --split final --json --jsonl > final.json
+AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST agent-lab pair --config cases/final-config.json --split final --json --jsonl > final.json
 ```
 
 Keep the evidence even on a trade-off, rejection or inconclusive decision. Check exit codes and read the reasons. Choose fresh paths for the export and report.

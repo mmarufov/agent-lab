@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { localHttp } from "../src/verification/local-http";
-import { parseArgs, stripVTControlCharacters } from "node:util";
-import { setTimeout as delay } from "node:timers/promises";
+import { parseArgs } from "node:util";
+import { plain, repositoryCommand } from "../packages/lab/src/repository-command";
+import { loadTicket, waitForTicket } from "./lib/ticket-poll";
 import { defaultScenario, parseScenario, reviewedStatus, type RunDetail } from "../src/verification/types";
 import { z } from "zod";
 import { readTicketTool } from "../src/verification/tool-file";
@@ -10,19 +11,8 @@ import type { Proposal } from "../src/verification/proposals";
 
 const endpoint = process.env.LAB_BASE_URL ?? "http://127.0.0.1:3417";
 const request: ReturnType<typeof localHttp> = (path, body, signal) => localHttp(endpoint)(path, body, signal);
-function plain(text: string) {
-  return stripVTControlCharacters(text).replace(/[\p{Cc}\p{Bidi_Control}]/gu, c => c === "\n" ? c : " ");
-}
-const load = async (id: string) => (await request<{run:RunDetail & {runtimeHash: string | null}}>(`/api/verification/${encodeURIComponent(id)}`)).run;
-async function wait(id: string) {
-  const deadline = Date.now()+180_000;
-  for (;;) {
-    const run = await load(id);
-    if (run.status !== "running") return run;
-    if (Date.now()>deadline) throw new Error(`Timed out waiting for ${id}; the saved trial can still be inspected.`);
-    await delay(300);
-  }
-}
+const load = async (id: string) => (await loadTicket(request, id)).run;
+const wait = async (id: string) => (await waitForTicket(request, id)).run;
 function summary(run: RunDetail) {
   return plain([`${run.id}  ${reviewedStatus(run).toUpperCase()}  ${run.scenario.name}`,
     `Tickets: ${run.tickets.length}   Attempts: ${run.attempts}   Duration: ${run.durationMs} ms`,
@@ -33,9 +23,8 @@ function summary(run: RunDetail) {
       : "Mapper contract: UNVERIFIED"),
     run.error, `Inspect ${new URL("/verification/"+run.id,endpoint)}`].filter(Boolean).join("\n"));
 }
-async function main() {
-  const command = process.argv[2];
-  const {values,positionals,tokens} = parseArgs({args:process.argv.slice(3),tokens:true,allowPositionals:true,options:{
+export async function ticketCommand([command, ...args]: string[]) {
+  const {values,positionals,tokens} = parseArgs({args,tokens:true,allowPositionals:true,options:{
     json:{type:"boolean"}, candidate:{type:"string"}, tool:{type:"string"},
   }});
   const flags = tokens.filter(t => t.kind === "option");
@@ -90,9 +79,4 @@ async function main() {
   }
   throw new Error("Usage: pnpm lab recover <run-id> | repair <baseline-id> | replay <baseline-id> <candidate.cjs> | compare <baseline-id> <candidate-run-id> [--json]");
 }
-void main().catch(error=>{
-  const message = plain(error instanceof Error ? error.message : "Verification command failed.");
-  if (process.argv.includes("--json")) console.log(JSON.stringify({version:1, command:process.argv[2], exitCode:2, error:{message,hint:"See pnpm lab --help."}}));
-  else console.error(message);
-  process.exitCode=2;
-});
+if (require.main === module) void repositoryCommand(process.argv.slice(2), ticketCommand);

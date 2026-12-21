@@ -5,7 +5,8 @@ import { exportBundle, verifyBundle, verifyRecords } from "../../runner/src/bund
 import { verifyFix } from "../../runner/src/fix";
 import { renderFix } from "../../report/src/fix";
 import { embedded } from "./assets";
-import { outputPath, summary } from "./verify-fix";
+import { outputPath } from "./destinations";
+import { summary } from "./verify-fix";
 
 const checks = ["calendar", "authorized", "history", "decision"];
 const target = "confirm-15";

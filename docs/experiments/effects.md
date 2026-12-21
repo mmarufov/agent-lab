@@ -1,6 +1,6 @@
 # Test what the agent actually changed
 
-An agent can say “queued once” and add two records. A text-only test accepts both replies. Try a deliberately broken change on an isolated SQLite database with Node 24. Nothing leaves the machine. On macOS the built-in sandbox runs the guest. Linux needs a running Docker daemon and a cached `node:24-slim` image.
+An agent can say “queued once” and add two records. A text-only test accepts both replies. Try a deliberately broken change on an isolated SQLite database with Node 24. Nothing leaves the machine. On macOS the built-in sandbox runs the guest. Linux needs a running Docker daemon and a cached `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` image.
 
 ```sh
 agent-lab init --effects outbox
@@ -31,9 +31,9 @@ Run this alongside `decide` in CI. It does not modify the project's version hist
 
 Start with the outbox example. Keep labels and service access in trusted host code. Give the guest narrowly scoped actions in a disposable test environment. Replace the database setup, action validation, execution and state queries in `adapter.mjs`. Record both the actual result and every successful write, including a write followed by an undo. Compare the full stored state, allowed effects, extra writes, and delivered answer in `grade.mjs`. Independently exercise a no-op, an incorrect write and the correct operation before trusting the grader.
 
-A custom configuration names a reviewed ESM module in `adapter`, an independent host script in `verifier`, and optional runtime parameters in `settings`. Both are executable code. Only entry files are fingerprinted automatically. Include hashes of extra code and pinned dependency versions in the runtime description.
+A custom configuration names a reviewed ESM module in `adapter`, an independent host script in `verifier`, and optional runtime parameters in `settings`. Both are executable code. List helper paths and dependency locks under `hostFiles` for the [host approval check](trust.md). Include remaining dependencies in the runtime description.
 
-* Export `doctor(root, settings, base)`. Check prerequisites and return a stable non-secret runtime identity. This runs during preflight without executing the guest.
+* Export `doctor(root, settings, base)`. Check prerequisites and return a stable non-secret runtime identity. This function runs only when starting an approved experiment. The CLI's `doctor --config` preview never calls it.
 * Export `invoke({ root, settings, source, task, code, variant, trial, seed, timeoutMs, signal, home, cwd, raw, execute })`. Each invocation gets a fresh workspace. Write proposed code to a guest entry and use `await execute({ cwd, home, entry, args, stdin })`. Never import the proposal into your host. Keep `raw` private. The adapter never receives labels.
 * Return `{ tools, answer, events, calls, usage, outcome }`. Each tool record has `id, name, args, result, error, sent`. Use null for `sent` without independently captured provider requests. Offline events include `tool ID` in execution order, followed by `settled`. With no model, select `measurement: "instrumented"`, set `calls: 0`, `usage: null` and omit `callUsage`. This evidence cannot promote a model change. A bare subprocess cannot declare its own host observations.
 * `outcome` holds nonempty strings `before` and `after` plus an array of strings `changes`. Serialize consistently. Initial snapshots must match byte for byte. A changed snapshot requires a nonempty journal. Collect both via the service or storage layer. A guest's description of a write is insufficient.

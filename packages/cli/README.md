@@ -1,37 +1,95 @@
 # Agent Lab CLI
 
-Compare a proposed agent change with its baseline. See exactly which tasks improved, which regressed and which writes happened despite identical replies.
+Test a change to an AI agent on the same tasks as the original. See which
+cases improved, which regressed and which writes changed behind identical
+replies. Runs and evidence stay in your project.
 
-## Build from a fresh checkout
+## Use a verified download
 
-With Node.js 24 and npm, run these commands at the repository root.
+With Node.js 24, keep the executable outside your target project. If you received a standalone file, set `lab="$PWD/agent-lab.mjs"` in its directory. For a verified tarball, use a fresh directory and run
 
 ```sh
-npm ci --prefix packages/cli --ignore-scripts
+npm install --offline --ignore-scripts --no-audit --no-fund ./agent-lab.tgz
+lab="$PWD/node_modules/@mmarufov/agent-lab/dist/agent-lab.mjs"
+```
+
+Run `node "$lab" --version`, then `node "$lab" demo --framework openclaw --out results.html --bundle study`. A local npm install also provides `./node_modules/.bin/agent-lab`. Use the absolute `lab` path if you change directory. Verify release checksums before running downloaded files.
+
+## Try a recorded repair from source
+
+Use a fresh checkout, current Node.js 24 and npm. From the repository root,
+build only the CLI. No account, model, database or web server is required.
+
+```sh
+npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
 npm run --prefix packages/cli build
 lab="$PWD/packages/cli/dist/agent-lab.mjs"
 node "$lab" demo --framework openclaw --out results.html --bundle study
+node "$lab" share study/development
 ```
 
-Open `results.html` for a recorded OpenClaw repair, costs and separate validation. Run `node "$lab" report study/development --out trials.html` to inspect the exact write on `confirm-15`. The example uses disposable calendars and includes adapted [SMCalFlow 2.0](https://microsoft.github.io/task_oriented_dialogue_as_dataflow_synthesis/) data by Semantic Machines and collaborators, Microsoft, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See `study/README.md` for changes and attribution.
+Open `results.html` to review the fix and separate validation. Use
+`node "$lab" report study/development --out trials.html` to inspect the
+write to an unchanged calendar time on `confirm-15`. The example uses
+fictional calendars and adapted [SMCalFlow 2.0](https://microsoft.github.io/task_oriented_dialogue_as_dataflow_synthesis/)
+data under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+See `study/README.md` for the method, limitations and attribution.
 
-The standalone file includes the guide, starter files and coding agent skills. Keep the absolute path in this shell and use `node "$lab"` for the `agent-lab` commands below. The full pnpm workspace builds the same file with `pnpm build:cli`.
+## Connect a coding agent
 
-## Local beta
-
-Use Node 24. With the trusted tarball installed, use `agent-lab` on PATH or `./node_modules/.bin/agent-lab`. With the portable file, substitute `node /absolute/path/to/agent-lab.mjs`. No account is required. Run `agent-lab install` in your project to add the Codex and Claude Code recipes and a project-local copy of the executable. Installation never executes your project.
+Keep the absolute path above or use a verified standalone executable. In a
+trusted target project, preview first. Installation adds a project-local
+copy and matching Codex and Claude Code skills without executing your agent.
 
 ```sh
-agent-lab guide beta
-agent-lab init --effects outbox
-cd outbox
-agent-lab iterate --out review.html --bundle evidence
+node "$lab" install --preview
+node "$lab" install
+node .agent-lab/bin/agent-lab.mjs guide beta
 ```
 
-Expect rejection and exit 1. Open `review.html` and inspect the two duplicate writes. Use `agent-lab gate evidence --require journal --junit checks.xml` for CI. A bundle can verify correctly while the candidate fails its checks. The SQLite starter needs a macOS sandbox or Docker on Linux. No model is involved.
+Reload your coding agent's skills. Ask it to compare a specific change,
+show lost cases and wait for your decision. For upgrades, run the **new**
+executable from outside the project copy with `install --preview`, then
+`install --upgrade` to back up and replace changed files. To remove a
+project copy, use that same verified installer with `uninstall` to preview
+the operation. Review the plan before applying the displayed digest.
+Experiment history remains in the project.
 
-Use `agent-lab triage evidence --require journal` to see the failed trials. Follow `agent-lab guide repair-tutorial` to test the repair. For your own code, `agent-lab guide fixes` covers a targeted check, a cost estimate before fresh validation and a local review patch. To update an older install, run the new executable with `install --preview`, review changes, then use `install --upgrade` to back up and replace the local CLI and skills.
+## Run a fresh comparison
 
-After a trusted final comparison saves a new version, your coding agent should pause. Preview with `agent-lab review v2` using the version from history. Choose whether to prepare a local draft, test another edit, or switch back. See `agent-lab guide iteration` for the commands. Acceptance never overrides failed release checks.
+Use a new directory on macOS with the built-in sandbox or on Linux with
+Docker and the pinned guest image from `node "$lab" guide beta`. A disposable
+SQLite outbox lets you verify real writes with no model or delivery service.
 
-Use `agent-lab guide --help` for short offline sections. Start with `guide cases` to import examples, `guide frameworks` for JavaScript SDKs with local Ollama or `guide openclaw` for isolated calendar servers. Only run reviewed host adapters and verifiers. Keep reports and evidence private until you have checked their contents.
+```sh
+node "$lab" init --effects outbox
+cd outbox
+node "$lab" doctor --config lab.json
+node "$lab" iterate --out review.html --bundle evidence
+```
+
+Expect exit 1. The candidate duplicates two writes. Inspect the failed
+checks with `node "$lab" triage evidence --require journal` and follow
+`node "$lab" guide repair-tutorial` to test a repair. A targeted fix can
+pass even when a full release is still blocked.
+
+## Keep experiments private
+
+Read `node "$lab" guide trust` and review custom host code, dependencies
+and costs before authorizing a run.
+The guest sandbox does not isolate custom host code. Use separate test
+accounts and disposable environments. Some live starters require macOS,
+other software and dependency downloads. Use `node "$lab" guide --help`
+to find an integration. A coding assistant may send its inputs to a
+separate service.
+
+Keep raw evidence and reports private. `share` produces aggregate counts
+without uploading the bundle. See `node "$lab" guide privacy` for local
+cleanup and the [security policy](https://github.com/mmarufov/agent-lab/blob/main/SECURITY.md)
+for confidential reporting. The CLI remains a local beta.
+
+## License
+
+Agent Lab's original code is licensed under [MIT](LICENSE). See the
+[third-party notices](THIRD_PARTY_NOTICES.md) for bundled software and
+the calendar study data.

@@ -1,7 +1,7 @@
 import type { Comparison } from "../../contracts/src/experiment";
 import { checkSummary, requireChecks } from "./checks";
 import { decide } from "./decision";
-import { unscored } from "./diagnose";
+import { scoredCounts, scoredPair } from "./compare";
 
 export function requiredChecks(names: string[]) {
   const required = [...new Set(names)];
@@ -17,16 +17,7 @@ export function assessTests(c: Comparison, names: string[] = []) {
   let added = 0;
   const rows = c.pairs.map(({ caseId, trial, base, candidate }) => {
     const common = { caseId, trial };
-    if (
-      !base ||
-      !candidate ||
-      !base.grade ||
-      !candidate.grade ||
-      base.status !== "complete" ||
-      candidate.status !== "complete" ||
-      unscored(base) ||
-      unscored(candidate)
-    )
+    if (!base?.grade || !candidate?.grade || !scoredPair(base, candidate))
       return { ...common, status: "unknown", regression: false, reasons: ["Incomplete or unscored pair"] };
     const missing = required.filter(
       (n) => ![base.grade, candidate.grade].every((g) => g?.checks.some((k) => k.name === n)),
@@ -103,25 +94,18 @@ export function gate(c: Comparison, options: { require?: string[]; release?: boo
   const checks = checkSummary(c);
   const lost: { caseId: string; trial: number }[] = [],
     fixed: typeof lost = [];
-  let scored = 0;
+  const counts = scoredCounts(c);
   for (const { caseId, trial, base, candidate } of c.pairs) {
-    if (
-      base?.status !== "complete" ||
-      candidate?.status !== "complete" ||
-      unscored(base) ||
-      unscored(candidate)
-    )
-      continue;
-    scored++;
+    if (!base || !candidate || !scoredPair(base, candidate)) continue;
     if (base.verified && !candidate.verified) lost.push({ caseId, trial });
     if (!base.verified && candidate.verified) fixed.push({ caseId, trial });
   }
   const delta = {
     baseHash: c.base.manifest.sourceHash,
     candidateHash: c.candidate.manifest.sourceHash,
-    baseVerified: c.totals.base.verified,
-    candidateVerified: c.totals.candidate.verified,
-    scored,
+    baseVerified: counts.base,
+    candidateVerified: counts.candidate,
+    scored: counts.scored,
     lost,
     fixed,
     failures,
@@ -130,6 +114,9 @@ export function gate(c: Comparison, options: { require?: string[]; release?: boo
   };
   const result = {
     comparison: c.id,
+    policy: decision.evidence.policy,
+    historyChecked: false,
+    ...(!c.policy && { recordedVerdict: c.verdict }),
     delta,
     mode,
     status,
@@ -143,12 +130,14 @@ export function gate(c: Comparison, options: { require?: string[]; release?: boo
   };
   const text = [
     status.toUpperCase() + " • " + mode + " • " + c.id,
-    "Verified " +
+    ...(!c.policy ? ["Recorded verdict (policy 1) " + c.verdict + ". Current assessment uses policy 2."] : []),
+    (counts.scored ? "Verified " +
       delta.baseVerified +
       " → " +
       delta.candidateVerified +
       " of " +
-      c.expected +
+      counts.scored + " scored pairs" : "No scored pairs") +
+      (counts.scored < c.expected ? " • " + (c.expected - counts.scored) + " unscored" : "") +
       " • " +
       lost.length +
       " lost • " +
@@ -170,6 +159,7 @@ export function gate(c: Comparison, options: { require?: string[]; release?: boo
     ...(quality.failed
       ? [`Unchanged failures ${failures.unchanged} • new failures ${failures.added}`]
       : []),
+    ...(options.release ? ["Offline assessment. Confirm holdout freshness in the original project history."] : []),
     ...(options.release && selection === "promote" && status !== "pass"
       ? ["The change qualifies for local use. The release check does not undo an accepted version."]
       : []),

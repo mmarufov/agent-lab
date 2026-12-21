@@ -120,3 +120,24 @@ it("never executes a discovered config, nonlocal code or an unlabeled probe", as
     result: { executed: false },
   });
 });
+
+it.each([
+  '// import { generateText } from "ai"',
+  '/* import("@openai/agents"); import "ai" */',
+  'const sample = \'import { Agent } from "@openai/agents"\';',
+  'const sample = `from "ai"`;',
+  'const sample = /import "ai"/;',
+])("ignores non-module text when choosing a runtime %s", example => {
+  write("agent.mjs", example + '\nexport default () => "ok";');
+  expect(create().result.created).toMatchObject({ mode: "standalone", warning: null });
+});
+
+it("uses literal SDK imports, with explicit selection for ambiguous modules", () => {
+  write("agent.mjs", 'export default () => import(/* lazy */ "ai")');
+  expect(create().result.created?.mode).toBe("vercel-ai");
+  write("agent.mjs", 'import "ai"; import "@openai/agents"; export default x => x');
+  expect(() => create({name:"ambiguous"})).toThrow(/Multiple SDKs/);
+  expect(existsSync(file(".agent-lab/setups/ambiguous"))).toBe(false);
+  expect(create({ name:"manual", framework:"standalone" }).result.created)
+    .toMatchObject({mode:"standalone",warning:expect.stringContaining("Bundle dependencies")});
+});

@@ -1,3 +1,4 @@
+import { fixtureEnv } from "./host.fixture";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -220,6 +221,7 @@ test("a trusted adapter can pass observations and provider events to an independ
     function cli(status: number, args: string[]) {
       const p = spawnSync(process.execPath, ["--import", tsx, resolve("scripts/lab.ts"), ...args], {
         cwd,
+        env: fixtureEnv(cwd),
         encoding: "utf8",
         timeout: 10000,
       });

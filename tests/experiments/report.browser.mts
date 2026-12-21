@@ -1,13 +1,13 @@
 // Run after building the CLI. No application server or model is needed.
 import {tmpdir} from "node:os";
 import { strict as assert } from "node:assert";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium, expect, type Page } from "@playwright/test";
 import type { Comparison } from "../../packages/contracts/src/experiment";
-import { renderReport } from "../../packages/report/src/index";
+import { renderReport, writeReport } from "../../packages/report/src/index";
 import { renderHistory } from "../../packages/report/src/history";
 import { compareRuns } from "../../packages/runner/src/compare";
 import { interrupted, repeated, reportComparison, reportHistory } from "./report.fixture";
@@ -89,7 +89,85 @@ async function check(page: Page, file: string, c: Comparison) {
   await download(page, c);
 }
 
+// A copyable command has to work verbatim in the project it came from.
+// Assert exact expected argv before executing it directly, without a shell.
+async function namedHistory(page: Page, width: number) {
+  const cwd = mkdtempSync(resolve(dir, "developer-"));
+  const file = (name: string) => resolve(cwd, name);
+  copyFileSync("packages/cli/dist/agent-lab.mjs", file("agent-lab.mjs"));
+  const lab = "node ./agent-lab.mjs ";
+  function run(expected: number, args: string[]) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["./agent-lab.mjs", ...args, "--json"], {
+      cwd, encoding: "utf8", timeout: 15000,
+    });
+    assert.equal(status, expected, stdout + stderr);
+    return JSON.parse(stdout).result;
+  }
+  writeFileSync(file("-agent.mjs"), "export default text => text.trim()\n");
+  writeFileSync(file("agent-lab.cases.json"), JSON.stringify({
+    task: "Preserve leading zeros", cases: [{ input: " 012 ", expected: "012" }],
+  }));
+  const setup = run(0, ["setup", "--name", "custom", "--entry=./-agent.mjs"]);
+  assert.equal(setup.config, ".agent-lab/setups/custom/lab.json");
+  assert.match(setup.next, /--entry=-agent\.mjs/);
+  const candidate = "export default text => String(Number(text))\n";
+  writeFileSync(file(setup.created.candidate), candidate);
+  writeFileSync(file("stop"), "");
+  const config = "--config " + setup.config;
+  const launch = "iterate " + config + " --entry=-agent.mjs --split dev";
+  const paused = run(2, [...launch.split(" "), "--pause-file", "stop"]);
+  assert.ok(paused.pending);
+  const history = run(0, ["history", "--config", setup.config, "--out", "history.html"]);
+  const { base, candidate: id } = history.iterations[0];
+  assert.equal(base, paused.pending);
+  await page.goto(pathToFileURL(file("history.html")).href);
+  await page.getByText("Inspect runs and recover this candidate").click();
+  await fits(page);
+  const commands = page.locator("#run-0 pre code");
+  const resume = await commands.filter({ hasText: " --resume " }).innerText();
+  const restore = await commands.filter({ hasText: " restore " }).innerText();
+  assert.equal(resume, lab + launch + " --resume " + base);
+  assert.equal(restore, lab + "restore " + id + " --out " + id + ".txt " + config);
+  const resumed = run(1, resume.slice(lab.length).split(" "));
+  assert.equal(resumed.pending, null);
+  assert.equal(resumed.decision.metrics.scored, 1);
+  assert.equal(resumed.decision.metrics.losses, 1);
+  run(0, restore.slice(lab.length).split(" "));
+  assert.equal(readFileSync(file(id + ".txt"), "utf8"), candidate);
+  console.log(width, "px · copied named history commands resume a real run and restore the exact candidate");
+}
+
+async function compactNavigation(page: Page, path: string, width: number) {
+  await page.goto(pathToFileURL(path).href);
+  await expect(page.locator("article:visible")).toHaveCount(0);
+  const last = page.locator("#row-299 a");
+  await last.focus();
+  await page.keyboard.press("Enter");
+  const trial = page.locator("#trial-299");
+  await expect(trial).toBeFocused();
+  await expect(page.locator("article:visible")).toHaveCount(1);
+  await trial.getByRole("link", { name: /Full source/ }).click();
+  const source = page.locator(".source:target");
+  await expect(source).toBeFocused();
+  await expect(source).toContainText("L0001 confirmed 2");
+  await source.getByRole("link", { name: "Trial 90", exact: true }).click();
+  await expect(page.locator("#trial-289")).toBeFocused();
+  await page.locator("#trial-289").getByRole("link", { name: /Same answer/ }).first().click();
+  await expect(page.locator("#b200")).toBeFocused();
+  await page.locator("#trial-200").getByRole("link", { name: /Citation 1/ }).first().click();
+  await expect(page.locator("#b200-ref-0")).toBeFocused();
+  await page.locator("#b200-ref-0").getByRole("link", { name: /Tool result/ }).click();
+  await expect(page.locator("#b200-tool-0")).toBeInViewport();
+  await page.locator("#trial-200").getByRole("link", { name: "Back to trial row" }).last().click();
+  await expect(page.locator("#row-200")).toBeFocused();
+  await fits(page);
+  console.log(width, "px · compact trials, shared evidence, source and keyboard navigation passed");
+}
+
 try {
+  const compactFile = resolve(dir, "compact.html");
+  const rows = Array<string>(3).fill("V".repeat(100));
+  await writeReport(compactFile, compareRuns(...pair(rows, rows)));
   const hostile = interrupted();
   hostile.base.attempts[0].answer += "🧪" + "x".repeat(2000);
   const file = resolve(dir, "hostile.html");
@@ -225,6 +303,9 @@ try {
     await fits(page);
     assert.deepEqual(errors, []);
     console.log(width, "px · two recorded OpenClaw sets, repair and release checks passed");
+    await compactNavigation(page, compactFile, width);
+    await namedHistory(page, width);
+    assert.deepEqual(errors, []);
     await page.close();
   }
 } finally {

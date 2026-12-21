@@ -1,7 +1,8 @@
 import { writeDraft } from "./draft";
 import { gate } from "../../runner/src/gate";
 import { reviewVersion } from "../../runner/src/history";
-import { initialRun } from "./setup";
+import { invocation, option } from "./assets";
+import { initialRun, historyEntry } from "./setup";
 
 export function developerChoice(
   version: string,
@@ -10,7 +11,7 @@ export function developerChoice(
   requireArg = "",
   iterateArg = historyArg,
 ) {
-  const preview = `agent-lab review ${version}${historyArg}${requireArg}`;
+  const preview = `${invocation} review ${version}${historyArg}${requireArg}`;
   const choices = [
     { action: "accept", label: "Accept for review", command: preview + " --out draft" },
     {
@@ -18,12 +19,12 @@ export function developerChoice(
       label: "Keep iterating from " + version,
       before:
         "Agree on a budget, edit the candidate and hypothesis, and repeat --entry FILE for a custom setup.",
-      command: `agent-lab iterate${iterateArg} --split dev --continue-from ${version}`,
+      command: `${invocation} iterate${iterateArg} --split dev --continue-from ${version}`,
     },
     {
       action: "return",
       label: "Return to " + parent,
-      command: "agent-lab select " + parent + historyArg,
+      command: invocation + " select " + parent + historyArg,
     },
   ];
   return { needsDecision: true, preview, question: "What would you like to do next?", choices };
@@ -68,12 +69,13 @@ export function review(config: string, version: string, options: ReviewOptions) 
     .map((r) => `${r.caseId} #${r.trial} • ${r.reasons.join(", ")}`);
   const result = { version, parent, release, totals: comparison.totals };
   if (!out) {
+    const entry = historyEntry(config);
     const decision = developerChoice(
       version,
       parent,
       historyArg,
       requireArg,
-      initialRun(config)?.args,
+      initialRun(config)?.args ?? historyArg + (entry ? option("entry", entry) : ""),
     );
     return {
       result: { ...result, ...decision, acceptedAt, needsDecision: !acceptedAt },

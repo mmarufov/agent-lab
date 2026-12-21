@@ -36,6 +36,24 @@ function validation(before = ["VV", "VV"], after = ["VV", "VV"]) {
   return reportComparison(runs);
 }
 
+test("renaming cases and converting line endings cannot make imported development inputs fresh", () => {
+  function withSource(c: ReturnType<typeof reportComparison>, text: string) {
+    for (const { manifest, attempts } of [c.base, c.candidate]) {
+      const row = manifest.cases[0];
+      row.source = text;
+      row.sourceHash = hash(text);
+      for (const a of attempts.filter(a => a.caseId === row.id)) {
+        a.tools[0].result = a.tools[0].sent = text;
+        if (a.verified) a.answer = a.providerAnswer = text;
+      }
+    }
+    return reportComparison([c.base, c.candidate]);
+  }
+  const dev = withSource(development(), "L0001 confirmed 0\nL0002 same");
+  const final = withSource(validation(), "L0001 confirmed 0\r\nL0002 same");
+  expect(() => verifyFix(dev, "case-0", [], final)).toThrow(/separate/);
+});
+
 test("separates the target, validation, costs, promotion and release", () => {
   const result = verifyFix(development(), "case-0", ["synthetic"], validation());
   const html = renderFix(result);

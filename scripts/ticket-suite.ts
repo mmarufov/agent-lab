@@ -1,7 +1,7 @@
 // Import a reviewed JavaScript mapper separately against every completed control.
 import { createHash } from "node:crypto";
 import { readTicketTool } from "../src/verification/tool-file";
-import { setTimeout as delay } from "node:timers/promises";
+import { waitForTicket } from "./lib/ticket-poll";
 import { matchedTicketPair } from "../src/verification/compare";
 import { localHttp } from "../src/verification/local-http";
 import {
@@ -16,18 +16,9 @@ const request = localHttp();
 async function run(input: unknown) {
   const { id } = await request<{ id: string }>("/api/verification", input);
   console.error("Ticket trial", id);
-  const signal = AbortSignal.timeout(180_000);
-  for (;;) {
-    const { run } = await request<{ run: Trial }>(
-      "/api/verification/" + id,
-      undefined,
-      signal,
-    );
-    if (run.status === "passed" || run.status === "failed") return run;
-    if (run.status !== "running")
-      throw Error(run.id + " " + (run.error || run.status));
-    await delay(300, undefined, { signal });
-  }
+  const { run } = await waitForTicket(request, id);
+  if (run.status === "passed" || run.status === "failed") return run;
+  throw Error(run.id + " " + (run.error || run.status));
 }
 
 function observation(r: Trial) {

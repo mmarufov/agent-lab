@@ -1,10 +1,13 @@
+import { parse as parseModule } from "es-module-lexer/js";
+import { checkGroups, checkLimits, type RunLimits } from "../../runner/src/limits";
 import { checkCaseFields, checkForCredentials } from "../../contracts/src/portable";
 import { frameworkAdapter, type Framework } from "./framework-template";
 import { fileURLToPath } from "node:url";
-import { embedded } from "./assets";
+import { embedded, invocation, option } from "./assets";
 import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  accessSync,
   closeSync,
   constants,
   fstatSync,
@@ -15,6 +18,7 @@ import {
   readFileSync,
   readSync,
   renameSync,
+  rmSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -88,6 +92,19 @@ function local(root: string, path: string, createParents = false) {
   if (!info) return undefined;
   if (!info.isFile()) throw Error("Expected a regular file for " + path);
   return file;
+}
+
+// Check the closest existing ancestor before publishing a snapshot. Never
+// create installation directories while planning or follow a project link.
+function writableParent(root: string, path: string) {
+  local(root, path);
+  let parent = dirname(join(root, path));
+  while (!lstatSync(parent, { throwIfNoEntry: false })) {
+    const next = dirname(parent);
+    if (parent === next) throw Error("Missing project directory.");
+    parent = next;
+  }
+  accessSync(parent, constants.W_OK | constants.X_OK);
 }
 
 function read(root: string, path: string, limit = 1) {
@@ -190,6 +207,23 @@ export function checkOrigin(root: string, entry?: string, name?: string, model?:
   } as const;
 }
 
+// Display a checked relative name in follow-up commands. Snapshot drift checks
+// still require the original path explicitly and never dereference this hint.
+export function historyEntry(config: string, supplied?: string) {
+  const root = process.cwd();
+  const path = relative(root, resolve(config));
+  if (!/^\.agent-lab\/(setup|setups\/[A-Za-z0-9][\w-]{0,79})\/lab\.json$/.test(path)) return;
+  const raw = read(root, dirname(path) + "/origin.json");
+  if (!raw) return;
+  const origin = receipt.parse(JSON.parse(raw));
+  const pointer = read(root, dirname(path) + "/followup.json");
+  const value = supplied?.replace(/^\.\//, "") ?? (pointer ? z.string().regex(entryPattern).parse(JSON.parse(pointer)) : undefined);
+  if (value) checkForCredentials(value);
+  if (value && (!entryPattern.test(value) || sha(value) !== origin.path))
+    throw Error("Use the original --entry for this snapshot.");
+  return value ?? (entryOptions.some(p => sha(p) === origin.path) ? undefined : "FILE");
+}
+
 // Link start's single-arm dev run to this generated snapshot. Never treat a
 // project-supplied run ID as a file path, or a solo run as a matched pair.
 export function initialRun(config: string) {
@@ -208,7 +242,7 @@ export function initialRun(config: string) {
     throw Error("Initial entry and setup receipt disagree.");
   const entry = saved.entry ?? entryOptions.find((p) => sha(p) === origin.path) ?? "FILE";
   checkForCredentials(entry);
-  return { ...saved, source: origin.source, args: " --config " + path + " --entry " + entry };
+  return { ...saved, entry, source: origin.source, args: option("config", path) + option("entry", entry) };
 }
 
 function write(root: string, path: string, contents: string) {
@@ -264,6 +298,9 @@ function planInstall(root: string, assets: string, repo: boolean, options: Insta
       "Preserving a different " + replacements[0].path +
       ". Use install --preview to inspect changes, then install --upgrade to back up and replace.",
     );
+  if (!options.preview)
+    for (const file of plan)
+      if (file.action !== "unchanged") writableParent(root, file.path);
   const backup = replacements.length ? ".agent-lab/backups/" + randomUUID() : null;
   if (backup && local(root, backup)) throw Error("Backup path already exists.");
 
@@ -323,6 +360,55 @@ function planInstall(root: string, assets: string, repo: boolean, options: Insta
   return { skills, files, apply, requiresUpgrade: !!backup };
 }
 
+// Retire only the three fixed files matching this exact installer. Preserve
+// locally edited recipes and retain every version, report and log.
+export function uninstall(apply?: string) {
+  if (!embedded) throw Error("Use the same portable or npm executable that installed this project.");
+  const root = process.cwd();
+  const skill = embedded["SKILL.md"];
+  const cli = ".agent-lab/bin/agent-lab.mjs";
+  const code = readFileSync(fileURLToPath(import.meta.url), "utf8");
+  const current = read(root, cli, 16);
+  if (current !== code)
+    throw Error("No matching project executable. Use the trusted installer of the same version.");
+  const paths = [".agents/skills/agent-lab/SKILL.md", ".claude/skills/agent-lab/SKILL.md", cli];
+  const files = paths.map(path => {
+    const contents = read(root, path, path === cli ? 16 : 1);
+    const matches = contents === (path === cli ? code : skill);
+    return { path, action: matches ? "move" : contents === undefined ? "absent" : "keep edited",
+      hash: contents === undefined ? null : sha(contents) };
+  });
+  const digest = sha(JSON.stringify({ root, files }));
+  const preview = apply === undefined;
+  const backup = preview ? null : ".agent-lab/backups/uninstalled-" + randomUUID();
+  if (backup) {
+    if (apply !== digest) throw Error("Installation changed. Preview uninstall again.");
+    local(root, backup, true);
+    mkdirSync(join(root, backup), { mode: 0o700 });
+    write(root, backup + "/.gitignore", "*\n");
+    for (const file of files) {
+      if (file.action !== "move") continue;
+      const saved = backup + "/" + file.path;
+      local(root, saved, true);
+      const path = local(root, file.path);
+      const value = read(root, file.path, file.path === cli ? 16 : 1);
+      if (!path || value === undefined || sha(value) !== file.hash)
+        throw Error("Installation changed. Inspect " + backup + " and preview again.");
+      renameSync(path, join(root, saved));
+    }
+  }
+  return {
+    result: { preview, files, backup, ...(preview && { digest }) },
+    text: [
+      preview ? "Uninstall preview • No files changed." : "Moved matching files to " + backup,
+      ...files.map(f => f.action + " • " + f.path),
+      "Experiment data, backups and edited files stay in place.",
+      ...(preview ? ["After review, repeat uninstall with --apply " + digest] : []),
+    ].join("\n"),
+    exitCode: 0,
+  };
+}
+
 export function install(assets: string, repo: boolean, options: InstallOptions = {}) {
   const root = process.cwd();
   const detected = discover(root);
@@ -372,7 +458,7 @@ import { readFileSync as __agentLabRead } from "node:fs";
 }
 `;
 
-const adapter = `import { writeFileSync, chmodSync } from "node:fs";
+export const adapter = `import { writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 export async function doctor() { return "standalone-esm/1"; }
 export async function invoke({ code, cwd, home, source, task, execute }) {
@@ -390,7 +476,7 @@ export async function invoke({ code, cwd, home, source, task, execute }) {
 }
 `;
 
-function grader(allowed?: string[], requiredTools: string[] = []) {
+export function grader(allowed?: string[], requiredTools: string[] = []) {
   return String.raw`import { readFileSync } from "node:fs";
 const vocabulary = ${JSON.stringify(allowed ?? null)};
 const { source, labels, answer, tools } = JSON.parse(readFileSync(0, "utf8"));
@@ -420,7 +506,7 @@ console.log(JSON.stringify({
     { name: "input", pass: citations, detail: "Original input matched the execution record" },
     { name: "format", pass: format, detail: !vocabulary ? "String only. No vocabulary constraint configured." : format ? "Answer belongs to allowedAnswers" : "Returned text is outside allowedAnswers." }
   ],
-  refs: citations ? [{ line: index + 1, quote: lines[index], toolId: "input" }] : [],
+  refs: citations ? [{ line: index + 1, quote: Array.from(lines[index].trim().slice(0, 512)).slice(0, 240).join(""), toolId: "input" }] : [],
 }));
 `;
 }
@@ -486,11 +572,17 @@ function numbered(input: string, code: string) {
   );
 }
 
-// A textual hint only. It deliberately avoids resolving packages or running
-// project code, and never exposes a specifier that might contain credentials.
+// Only module syntax, never comment text or strings. No resolution or execution.
+function moduleImports(code: string) {
+  try {
+    return parseModule(code)[0].flatMap(({ n, d }) => n && d !== -2 ? [n] : []);
+  } catch {
+    return [];
+  }
+}
+
 function importAdvisory(code: string) {
-  const imports = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)["']([^"'\s]+)["']/g;
-  for (const [, name] of code.matchAll(imports)) {
+  for (const name of moduleImports(code)) {
     if (!isBuiltin(name))
       return "Possible external imports. Only one file is available in the sandbox. Bundle dependencies first, then use setup --name bundled --entry agent-bundle.mjs. See agent-lab guide.";
   }
@@ -510,14 +602,12 @@ export function frameworkName(value: string): Framework {
   return value as Framework;
 }
 function detectFramework(code: string) {
-  const names = new Set(
-    Array.from(code.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)["']([^"'\s]+)["']/g), (m) => m[1]),
-  );
+  const names = new Set(moduleImports(code));
   const found = (Object.keys(sdks) as Framework[]).filter((key) => names.has(sdks[key]));
   if (found.length > 1) throw Error("Multiple SDKs detected. Choose one with --framework.");
   return found[0];
 }
-type Connection = {
+type Connection = RunLimits & {
   model?: string;
   framework?: string;
   objective?: string;
@@ -526,14 +616,14 @@ type Connection = {
   hypothesis?: string;
 };
 
-function connect(root: string, setupDir: string, file: string, options: Connection) {
+function connect(root: string, setupDir: string, file: string, options: Connection, install?: () => void) {
   const { model, hypothesis, objective } = options;
   if (!entryPattern.test(file))
     throw Error("Choose a relative, non-hidden .mjs, .js or .txt entry inside this project.");
   const prompt = file.endsWith(".txt");
   const code = read(root, file);
   if (prompt && options.framework) throw Error("Frameworks require an ESM entry, not a prompt.");
-  const framework = options.framework
+  const framework = options.framework === "standalone" ? undefined : options.framework
     ? frameworkName(options.framework)
     : !prompt && code
       ? detectFramework(code)
@@ -569,6 +659,7 @@ function connect(root: string, setupDir: string, file: string, options: Connecti
   if (change && !datasetText)
     throw Error("Supply independent labels in agent-lab.cases.json first. See agent-lab cases --help.");
   const data = cases(datasetText);
+  checkGroups(data.cases);
   if (data.cases.some((c) => !c.input.trim() || (c.expected !== null && !c.expected.trim())))
     throw Error("Use nonempty input and expected text for each labeled case.");
   // Offline ESM uses JSON strings and preserves escaped NUL in exact inputs and labels.
@@ -597,7 +688,11 @@ function connect(root: string, setupDir: string, file: string, options: Connecti
       data.cases.some((c) => !vocabulary.includes(c.expected!)))
   )
     throw Error("Use unique allowedAnswers and an expected answer from that list for every case.");
-  if (data.cases.length * (data.trials ?? 1) > 10000) throw Error("Use at most 10000 trials per arm.");
+  // Refuse an over-budget start before creating a snapshot or installing skills.
+  const trials = data.trials ?? (provider && data.cases[0].expected !== null ? 3 : 1);
+  const planned = data.cases.filter(c => c.split === "dev").length * trials * (change ? 2 : 1);
+  checkLimits(options, planned, provider);
+  if (data.cases.length * trials > 10000) throw Error("Use at most 10000 trials per arm.");
   const longest = Buffer.byteLength(candidate) > Buffer.byteLength(code) ? candidate : code;
   if (prompt && Buffer.byteLength(longest) > 6500) throw Error("Limit the prompt to 6500 UTF-8 bytes.");
   const inputs = data.cases.map(({ input }) =>
@@ -615,58 +710,71 @@ function connect(root: string, setupDir: string, file: string, options: Connecti
   if (lstatSync(join(root, setupDir), { throwIfNoEntry: false }))
     throw Error("Preserving existing " + setupDir + ". Review incomplete setup before retrying.");
   if (!ignored) write(root, ".agent-lab/.gitignore", "*\n");
-  mkdirSync(join(root, setupDir), { mode: 0o700 });
-  const put = (name: string, contents: string) => write(root, setupDir + "/" + name, contents);
-  put(".gitignore", "*\n");
-  put(
-    "origin.json",
-    JSON.stringify({
-      version: 1,
-      path: sha(file),
-      source: sha(code),
-      cases: datasetText === undefined ? null : sha(datasetText),
-      ...(model && { model: sha(model) }),
-      ...(change && { proposed: sha(candidate) }),
-    }) + "\n",
-  );
   const ext = prompt ? ".txt" : ".mjs";
-  put("base" + ext, code);
-  put("candidate" + ext, candidate);
-  put("adapter.mjs", framework ? frameworkAdapter : prompt ? ollamaAdapter : adapter);
-  put("grade.mjs", grader(vocabulary, data.requiredTools));
-  rows.forEach(({ source, labels }, i) => {
-    const { expected } = data.cases[i];
-    put(source, inputs[i]);
-    put(labels, JSON.stringify({ expected }) + "\n");
-  });
-  put(
-    "lab.json",
-    JSON.stringify(
-      {
+  const staging = setupDir + "-" + randomUUID() + ".tmp";
+  mkdirSync(join(root, staging), { mode: 0o700 });
+  const put = (name: string, contents: string) => write(root, staging + "/" + name, contents);
+  try {
+    put(".gitignore", "*\n");
+    // Metadata for rendering commands only. Never open a file named by it.
+    if (!entryOptions.includes(file)) put("followup.json", JSON.stringify(file) + "\n");
+    put(
+      "origin.json",
+      JSON.stringify({
         version: 1,
-        task: data.task,
-        ...(objective === "reliability" && { objective }),
-        measurement: provider ? "provider" : "instrumented",
-        adapter: "adapter.mjs",
-        ...(provider && {
-          settings: {
-            port,
-            model: model ?? null,
-            ...(framework && { framework, modules: "node_modules" }),
-          },
-        }),
-        base: "base" + ext,
-        candidate: "candidate" + ext,
-        verifier: "grade.mjs",
-        hypothesis: hypothesis ?? "Describe the candidate change before comparing.",
-        timeoutMs: provider ? 120000 : 10000,
-        trials: data.trials ?? (provider && data.cases[0].expected !== null ? 3 : 1),
-        cases: rows,
-      },
-      null,
-      2,
-    ) + "\n",
-  );
+        path: sha(file),
+        source: sha(code),
+        cases: datasetText === undefined ? null : sha(datasetText),
+        ...(model && { model: sha(model) }),
+        ...(change && { proposed: sha(candidate) }),
+      }) + "\n",
+    );
+    put("base" + ext, code);
+    put("candidate" + ext, candidate);
+    put("adapter.mjs", framework ? frameworkAdapter : prompt ? ollamaAdapter : adapter);
+    put("grade.mjs", grader(vocabulary, data.requiredTools));
+    rows.forEach(({ source, labels }, i) => {
+      const { expected } = data.cases[i];
+      put(source, inputs[i]);
+      put(labels, JSON.stringify({ expected }) + "\n");
+    });
+    put(
+      "lab.json",
+      JSON.stringify(
+        {
+          version: 1,
+          task: data.task,
+          ...(objective === "reliability" && { objective }),
+          measurement: provider ? "provider" : "instrumented",
+          adapter: "adapter.mjs",
+          ...(provider && {
+            settings: {
+              port,
+              model: model ?? null,
+              ...(framework && { framework, modules: "node_modules" }),
+            },
+          }),
+          base: "base" + ext,
+          candidate: "candidate" + ext,
+          verifier: "grade.mjs",
+          hypothesis: hypothesis ?? "Describe the candidate change before comparing.",
+          timeoutMs: provider ? 120000 : 10000,
+          trials,
+          cases: rows,
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+    if (lstatSync(join(root, setupDir), { throwIfNoEntry: false }))
+      throw Error("Setup already exists. Choose a new name.");
+    // A failed optional install must leave the setup name available for retry.
+    install?.();
+    renameSync(join(root, staging), join(root, setupDir));
+  } catch (error) {
+    rmSync(join(root, staging), { recursive: true, force: true });
+    throw error;
+  }
   return {
     entry: file,
     cases: rows.length,
@@ -688,6 +796,7 @@ export function setup(
     entry?: string;
     name?: string;
     skills?: boolean;
+    starting?: boolean;
     cwd?: string;
   },
 ) {
@@ -724,26 +833,33 @@ export function setup(
   )
     throw Error("Use these options on a fresh snapshot. Supply --entry FILE and an unused --name NAME.");
   const install = options.skills ? planInstall(root, options.assets, options.repo) : undefined;
-  const created = !existing && entry ? connect(root, setupDir, entry, options) : undefined;
+  if (!existing && entry) {
+    writableParent(root, generated);
+    if (options.starting && options.candidate) {
+      writableParent(root, ".agent-lab/history/.gitignore");
+      writableParent(root, ".agent-lab/history/" + sha(generated) + "/.writer");
+    }
+  }
+  const created = !existing && entry ? connect(root, setupDir, entry, options, install?.apply) : undefined;
   const config = existing ?? (created ? generated : null);
-  install?.apply();
+  if (!created) install?.apply();
   const skills = install?.skills ?? [];
-  const prefix = "agent-lab setup" + (options.name ? " --name " + options.name : "");
-  const check = entry && !entryOptions.includes(entry) ? " --entry " + entry : "";
+  const prefix = invocation + " setup" + (options.name ? " --name " + options.name : "");
+  const check = entry && !entryOptions.includes(entry) ? option("entry", entry) : "";
   const next =
     origin?.source === "unchecked"
       ? prefix + " --entry FILE"
       : origin?.stale
-        ? "agent-lab setup --name NAME --entry " + origin.entry
+        ? invocation + " setup --name NAME" + option("entry", origin.entry!)
         : created?.warning
-          ? "agent-lab guide"
+          ? invocation + " guide"
           : config
-            ? config === generated
-              ? "agent-lab run --variant base --config " + config + check
-              : "agent-lab doctor --config " + config
+            ? created?.mode === "standalone"
+              ? invocation + " run --variant base --config " + config + check
+              : invocation + " doctor --config " + config + check
             : entries.length > 1
-              ? prefix + " --entry " + entries[0]
-              : "agent-lab guide";
+              ? prefix + option("entry", entries[0])
+              : invocation + " guide";
   const status = created ? "created" : existing ? "existing" : "discovery";
   const text = [
     "Node " +
@@ -762,8 +878,8 @@ export function setup(
         (created.cases === 1 ? " case." : " cases."),
     created &&
       !created.labeled &&
-      "Unscored smoke probe. Add agent-lab.cases.json, then run setup --name labeled --entry " +
-        entry +
+      "Unscored smoke probe. Add agent-lab.cases.json, then run setup --name labeled" +
+        option("entry", created.entry) +
         ".",
     created?.labeled &&
       !created.vocabularyChecked &&

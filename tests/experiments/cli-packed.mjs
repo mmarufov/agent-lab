@@ -1,8 +1,15 @@
-// Acceptance test deliberately imports no source or workspace dependencies.
+// Run consumer checks on a supplied release tarball or a fresh local pack.
+// No product source, workspace runtime or registry access inside the consumer.
+import { verifyOrder } from "./order-consumer.mjs";
+import { verifySetup } from "./setup-consumer.mjs";
+import { verifyCollection } from "./collection-consumer.mjs";
+import { verifyRecovery } from "./recovery-consumer.mjs";
+import { checkArchive, sha256 } from "../../scripts/release/artifact.mjs";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -46,19 +53,20 @@ function exec(bin, args, expected = 0, directory = cwd) {
   return p;
 }
 console.log("Clean project", root);
-const packages = JSON.parse(
-  exec("npm", ["pack", "--json", "--pack-destination", root], 0, packageDir)
-    .stdout,
-);
-// npm 12 keys its pack output by package name. Older versions return an array.
-const [packed] = Object.values(packages);
-assert.equal(packed.name, "@agent-lab/cli");
-for (const { path } of packed.files) {
-  assert.match(
-    path,
-    /^(package\.json|README\.md|dist\/(agent-lab\.mjs|SKILL\.md|guide\.md|ZOD-LICENSE\.txt|(?:process|effects)\/[\w.-]+|demo\/[\w.-]+|schema\/\w+\.json))$/,
+const supplied = process.argv[2];
+const archive = join(root, "agent-lab.tgz");
+if (supplied) {
+  copyFileSync(resolve(supplied), archive);
+} else {
+  const packages = JSON.parse(
+    exec("npm", ["pack", "--json", "--pack-destination", root], 0, packageDir).stdout,
   );
+  // npm 12 keys output by package name. Older versions return an array.
+  const [packed] = Object.values(packages);
+  copyFileSync(join(root, packed.filename), archive);
 }
+const { pkg, files } = checkArchive(archive);
+const integrity = sha256(readFileSync(archive));
 writeFileSync(
   join(root, "package.json"),
   '{"name":"external-project","private":true}\n',
@@ -69,14 +77,29 @@ exec("npm", [
   "--ignore-scripts",
   "--no-audit",
   "--no-fund",
-  "./" + packed.filename,
+  "./agent-lab.tgz",
 ]);
 const bin = join(root, "node_modules/.bin/agent-lab");
+assert.ok(readFileSync(bin).equals(files.get("dist/agent-lab.mjs")));
+assert.equal(exec(bin, ["--version"]).stdout.trim(), pkg.version);
+// Unsupported runtimes must fail before any project mutation. Simulate the
+// reported version here so the suite still needs only Node 24.
+const wrongRuntime = "Object.defineProperty(process.versions, 'node', {value:'25.0.0'})";
+const wrongNode = exec(process.execPath, [
+  "--import", "data:text/javascript," + encodeURIComponent(wrongRuntime),
+  bin, "init", "unsupported-entry",
+], 2);
+assert.match(wrongNode.stderr, /Node 24/);
+assert.ok(!existsSync(join(root, "unsupported-entry")));
 // Move just the executable outside the install. No companion files, model,
 // credentials or package resolution are required for this path.
 const portableRoot = mkdtempSync(join(scratch, "lab-single-file-"));
 const portable = join(portableRoot, "agent-lab.mjs");
 copyFileSync(bin, portable);
+await verifyOrder(portable, scratch);
+await verifyRecovery(portable, scratch);
+await verifyCollection(portable, scratch);
+verifySetup(portable, scratch);
 const alone = (...args) => exec(process.execPath, [portable, ...args], 0, portableRoot).stdout;
 assert.match(alone("guide"), /Ollama/);
 assert.match(alone("guide","beta"), /gate --release/);
@@ -99,6 +122,12 @@ assert.deepEqual(replay.repair.targetPasses,{baseline:0,candidate:2,trials:2});
 assert.equal(replay.repair.development.failures.unchanged,6);
 assert.equal(replay.repair.needsDecision,false);
 assert.match(replay.credit,/CC BY-SA 4.0/);
+const shared = JSON.parse(alone("share", "calendar-replay/development", "--out", "aggregate.json", "--json")).result;
+assert.equal(shared.expected, 64);
+assert.equal(shared.fixed, 2);
+assert.equal(shared.lost, 0);
+assert.deepEqual(JSON.parse(readFileSync(join(portableRoot, "aggregate.json"))), shared);
+assert.doesNotMatch(JSON.stringify(shared), /confirm-15|calendar-replay/);
 assert.match(readFileSync(join(portableRoot,"repair.html"),"utf8"),/Recorded example/i);
 assert.match(readFileSync(join(portableRoot,"repair.html"),"utf8"),/legitimate corrections/);
 assert.match(readFileSync(join(portableRoot,"calendar-replay/README.md"),"utf8"),/SMCalFlow/);
@@ -121,6 +150,52 @@ for(const flags of [
 ]) exec(process.execPath,[portable,...flags],2,portableRoot);
 assert.ok(!existsSync(join(portableRoot,"same")));
 
+// Inject a single filesystem failure into an isolated process. Exercise the
+// real installer without filling a developer's disk or modifying its source.
+{
+  const project = mkdtempSync(join(scratch, "lab-interrupted-"));
+  let subcommand = "install";
+  const inject = (method, ...flags) => {
+    const hook = `
+      import fs from "node:fs";
+      import { syncBuiltinESMExports } from "node:module";
+      const original = fs.${method};
+      fs.${method} = (from, to) => {
+        if (to.endsWith("/.agent-lab/bin/agent-lab.mjs")) {
+          throw Object.assign(Error("Simulated disk full"), { code: "ENOSPC" });
+        }
+        return original(from, to);
+      };
+      syncBuiltinESMExports();
+    `;
+    return exec(process.execPath, [
+      "--import", "data:text/javascript," + encodeURIComponent(hook), portable, subcommand, ...flags,
+    ], 2, project).stderr;
+  };
+  const setup = (...flags) => JSON.parse(exec(process.execPath,
+    [portable, "install", ...flags, "--json"], 0, project).stdout).result;
+  const target = ".agent-lab/bin/agent-lab.mjs";
+  assert.match(inject("linkSync"), /disk full/);
+  assert.ok(!existsSync(join(project, target)));
+  assert.deepEqual(readdirSync(join(project, ".agent-lab/bin")), []);
+  writeFileSync(join(project,"agent.mjs"),"export default x => x");
+  subcommand = "setup";
+  assert.match(inject("linkSync", "--skills"), /disk full/);
+  assert.ok(!readdirSync(join(project, ".agent-lab")).some(name => name.startsWith("setup")));
+  subcommand = "install";
+  setup();
+  const retained = "original installation";
+  writeFileSync(join(project, target), retained);
+  const interrupted = inject("renameSync", "--upgrade");
+  const saved = interrupted.match(/Previous files saved in (\.agent-lab\/backups\/[a-f0-9-]+)/);
+  assert.ok(saved, interrupted);
+  assert.equal(readFileSync(join(project, saved[1], target), "utf8"), retained);
+  assert.equal(readFileSync(join(project, target), "utf8"), retained);
+  assert.deepEqual(readdirSync(join(project, ".agent-lab/bin")), ["agent-lab.mjs"]);
+  assert.equal(setup("--preview").files.find(f => f.path === target).action, "replace");
+  setup("--upgrade");
+  assert.deepEqual(readFileSync(join(project, target)), readFileSync(portable));
+}
 assert.match(alone("install"), /project skills/);
 assert.match(alone("install"), /project skills/);
 const localCopy=join(portableRoot,".agent-lab/bin/agent-lab.mjs");
@@ -203,10 +278,34 @@ for (const name of ["openclaw","openai-agents","vercel-ai","langgraph"]) {
 assert.match(alone("demo"), /RECORDED DEMO/);
 alone("init", "--effects", "outbox");
 assert.match(alone("guide"), /init --effects/);
+// Changing a bundled adapter turns it into host code. Previewing must be
+// side-effect free, even if the module would do work as soon as it's imported.
+{
+  const config = ["--config", "outbox/lab.json"];
+  const entry = join(portableRoot, "outbox/adapter.mjs");
+  const trusted = readFileSync(entry, "utf8");
+  const marker = join(portableRoot, "host-loaded");
+  writeFileSync(entry, trusted + '\nimport {writeFileSync as markLoaded} from "node:fs"; markLoaded("host-loaded","yes");\n');
+  const plan = JSON.parse(alone("doctor", ...config, "--json")).result.host;
+  assert.equal(plan.kind, "custom");
+  assert.equal(plan.authorized, false);
+  const args = [portable, "run", "--variant", "base", ...config, "--json"];
+  assert.match(exec(process.execPath, args, 2, portableRoot).stdout, /AGENT_LAB_TRUST_DIGEST/);
+  assert.ok(!existsSync(marker));
+  // The only custom code in this test is the literal marker above.
+  env.AGENT_LAB_TRUST_DIGEST = plan.digest;
+  try {
+    assert.equal(JSON.parse(exec(process.execPath, args, 0, portableRoot).stdout).result.manifest.variant, "base");
+    assert.equal(readFileSync(marker, "utf8"), "yes");
+  } finally {
+    delete env.AGENT_LAB_TRUST_DIGEST;
+    writeFileSync(entry, trusted);
+  }
+}
 const effectOutput = exec(process.execPath,
   [portable,"iterate","--config","outbox/lab.json","--out","review.html"],1,portableRoot).stdout;
 assert.ok(existsSync(join(portableRoot, "review.html")));
-const command = effectOutput.match(/^agent-lab checks (\S+) (\S+)$/m);
+const command = effectOutput.match(/^node \.\/agent-lab\.mjs checks (\S+) (\S+)$/m);
 assert.ok(command, effectOutput);
 assert.match(effectOutput,/No model calls/);
 assert.doesNotMatch(effectOutput,/unknown/i);
@@ -227,8 +326,35 @@ const requireResult = (status, ...args) => JSON.parse(exec(process.execPath,
 assert.equal(requireResult(0, "--require", "reply")[0].passed, 3);
 assert.equal(requireResult(1, "--require", "reply", "--require", "final outbox")[1].failed, 2);
 assert.equal(requireResult(2, "--require", "not a check")[0].missing, 3);
+// A help-looking filename after the separator must still evaluate the evidence.
+cpSync(join(portableRoot,"receipts"),join(portableRoot,"--help"),{recursive:true});
+const cliStatus = (status, ...args) => exec(process.execPath,[portable,...args],status,portableRoot);
+const literalGate = JSON.parse(cliStatus(1,"gate","--json","--","--help").stdout);
+assert.equal(literalGate.result.status,"fail");
+assert.equal(literalGate.result.quality.failed,2);
+assert.match(alone("gate","--help"),/Usage/);
+assert.match(alone("help","gate"),/Usage/);
+for (const flags of [
+  ["gate","receipts","--require","--help"],
+  ["gate","receipts","--junit","-h"],
+  ["gate","--help","receipts"],
+  ["gate","receipts","--require=--help"],
+  ["--version","--unexpected"],
+]) cliStatus(2,...flags);
+assert.ok(!existsSync(join(portableRoot,"-h")));
+assert.doesNotMatch(alone("init","--","--json"),/^\s*\{/);
+assert.ok(existsSync(join(portableRoot,"--json","lab.json")));
+
+for (const dir of ["receipts","receipts-alias"]) {
+  if (dir !== "receipts") symlinkSync("receipts", join(portableRoot, dir), "dir");
+  cliStatus(2,"init",dir+"/warehouse");
+  cliStatus(2,"report","receipts","--out",dir+"/report.html");
+  assert.ok(!existsSync(join(portableRoot,dir,"warehouse")));
+  alone("verify-bundle","receipts");
+}
 const failedGate = JSON.parse(exec(process.execPath,[portable,"gate","receipts","--require","final outbox","--junit","results.xml","--json"],1,portableRoot).stdout).result;
 assert.equal(failedGate.quality.failed,2);
+assert.equal(failedGate.historyChecked,false);
 assert.equal(failedGate.delta.lost.length,2);
 assert.equal(failedGate.delta.sameReplyDifferentEffects.length,2);
 assert.match(readFileSync(join(portableRoot,"results.xml"),"utf8"),/failures="2"/);
@@ -236,6 +362,19 @@ exec(process.execPath,[portable,"gate","receipts","--junit","results.xml"],2,por
 exec(process.execPath,[portable,"gate","--config","outbox/lab.json"],1,portableRoot);
 exec(process.execPath,[portable,"gate","--config","outbox/lab.json","--release"],2,portableRoot);
 alone("init", "sample");
+const sample = join(portableRoot, "sample");
+symlinkSync(".",join(sample,"alias"),"dir");
+for (const dest of ["same", "./same", "alias/same", "missing/dir"]) {
+  const invalid = exec(process.execPath, [portable,"iterate","--jsonl","--out","same","--bundle",dest],2,sample);
+  assert.doesNotMatch(invalid.stderr, /"run":"exp-/);
+  assert.ok(!existsSync(join(sample,".agent-lab")));
+  assert.ok(!existsSync(join(sample,"same")));
+}
+for (const dest of ["report.html/",".agent-lab",".agent-lab/history",".agent-lab/.gitignore"]) {
+  exec(process.execPath, [portable,"iterate","--out",dest],2,sample);
+  exec(process.execPath, [portable,"gate","--config","lab.json","--junit",dest],2,sample);
+  assert.ok(!existsSync(join(sample,".agent-lab")));
+}
 assert.match(alone("pair", "--config", "sample/lab.json"), /ILLUSTRATIVE/);
 writeFileSync(join(portableRoot, "agent.mjs"), "export default x => x");
 alone("setup", "--skills");
@@ -350,7 +489,7 @@ assert.match(
   /differs.*--entry custom.mjs/,
 );
 const stale = run(["setup", "--name", "custom", "--entry", "custom.mjs"], 2);
-assert.equal(stale.next, "agent-lab setup --name NAME --entry custom.mjs");
+assert.equal(stale.next, "./node_modules/.bin/agent-lab setup --name NAME --entry custom.mjs");
 const updated = run(stale.next.replace("NAME", "updated").split(" ").slice(1));
 assert.equal(
   readFileSync(join(root, updated.config, "..", "base.mjs"), "utf8"),
@@ -493,8 +632,8 @@ run(["pair", "--resume", ids[1]], 2);
 assert.deepEqual(run(["compare", ...ids]), c);
 console.log(
   JSON.stringify({
-    package: packed.filename,
-    integrity: packed.integrity,
+    package: pkg.name + "@" + pkg.version,
+    sha256: integrity,
     recorded: "demo.html",
     baseline: baseline.manifest.id,
     good: c.id,
@@ -554,3 +693,27 @@ assert.equal(recovered.attempts[0].status, "interrupted");
 assert.equal(recovered.attempts[0].usage, null);
 assert.deepEqual(recovered.attempts[1], resumed.attempts[1]);
 console.log("Stale start marker recovered without resampling", marker.id);
+
+// Uninstall is preview-first and never removes modified skills or experiments.
+{
+  const home = mkdtempSync(join(scratch, "lab-retire-"));
+  const call = (...args) => JSON.parse(exec(bin, [...args, "--json"], 0, home).stdout).result;
+  const { skills } = call("install");
+  const preview = call("uninstall");
+  const path = name => join(home, name);
+  const tool = path(".agent-lab/bin/agent-lab.mjs");
+  const sample = path(".agent-lab/keep.json");
+  writeFileSync(sample, "keep");
+  assert(existsSync(tool));
+  writeFileSync(path(skills[0]), "custom");
+  exec(bin, ["uninstall", "--apply", preview.digest], 2, home);
+  assert(existsSync(tool));
+  assert(existsSync(path(skills[1])));
+  const fresh = call("uninstall");
+  const { backup } = call("uninstall", "--apply", fresh.digest);
+  assert(!existsSync(tool));
+  assert.equal(readFileSync(sample, "utf8"), "keep");
+  assert.equal(readFileSync(path(skills[0]), "utf8"), "custom");
+  assert(!existsSync(path(skills[1])));
+  assert.deepEqual(readFileSync(join(home,backup,".agent-lab/bin/agent-lab.mjs")),readFileSync(bin));
+}

@@ -81,6 +81,16 @@ describe("advancing the local baseline", () => {
     });
   });
 
+  it("points to the most useful development trial when every token count is unknown", () => {
+    const focus = (before: string[], after: string[]) =>
+      decide(compareRuns(...simulated(before, after, {
+        measurement: "instrumented", split: "dev", tokens: null,
+      }))).evidence.focus;
+    expect(focus(["V", "W"], ["V", "V"])).toEqual({ caseId: "case-1", trial: 1 });
+    expect(focus(["V", "W", "W"], ["V", "V", "W"])).toEqual({ caseId: "case-2", trial: 1 });
+    expect(focus(["W", "W", "V"], ["V", "W", "W"])).toEqual({ caseId: "case-2", trial: 1 });
+  });
+
   it("spares neither an unsupported answer nor a correct but unverified regression", () => {
     for (const after of ["VU", "VW"]) {
       const c = efficiency(["VV", "VC"], ["VV", after], { tokens: 50 });
@@ -221,10 +231,12 @@ it("excludes timed-out pairs, prioritizes the failed arm and strictly replays hi
   expect(page).toContain("0 wins · 1 ties · 0 losses");
   expect(page).toContain("Inspect case-1 · Trial 1");
   expect(page).toContain("Timed out · Unscored");
-  function replay(wins: number) {
-    const data = JSON.stringify({ ...c, wins }) + "\n";
+  const historical = compareRuns(...runs, 1);
+  function replay(wins: number, comparison = historical) {
+    const data = JSON.stringify({ ...comparison, wins }) + "\n";
     return verifyRecords(data, hash(data) + "  comparison.json\n");
   }
-  expect(replay(1)).toEqual(c);
+  expect(replay(1)).toEqual(historical);
   expect(() => replay(2)).toThrow(/does not match/);
+  expect(() => replay(1, c)).toThrow(/does not match/);
 });

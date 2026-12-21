@@ -126,3 +126,19 @@ test("ordinary tool arguments cannot opt into mapped attachment checks", () => {
   file.result = file.sent = "L0001 confirmed 0";
   check();
 });
+
+test.each(["", "\r\n"])("CRLF works for mapped and ordinary citations with ending %j", ending => {
+  const mapped = mappedFile("confirmed 0\r\n# omitted\r\nconfirmed 0" + ending, [1, null, 3]);
+  const source = mapped.base.manifest.cases[0];
+  source.source = source.source.replaceAll("\n", "\r\n") + ending;
+  mapped.attempt.grade!.refs[0].line = 3;
+  expect(mapped.check).not.toThrow();
+
+  const { check, file, base } = fixture();
+  const text = "L0001 confirmed 0\rmore\r\nL0002 data" + ending;
+  base.manifest.cases[0].source = text;
+  file.sent = file.result = text;
+  expect(check).not.toThrow();
+  file.sent = file.result = text.replace("0\rmore", "0more");
+  expect(check).toThrow(/citation/);
+});

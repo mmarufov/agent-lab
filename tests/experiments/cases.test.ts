@@ -41,7 +41,7 @@ const example = { input: "a", expected: "A" };
 it("only discovers an unambiguous source and previews without emitting case contents", () => {
   write(".env", "private");
   write("package.json", '{"scripts":{"install":"touch unwanted"}}');
-  expect(generate().result).toMatchObject({ status: "discovery", sources: [] });
+  expect(generate().result).toMatchObject({ status: "discovery", sources: [], next: "agent-lab guide cases" });
   const data =
     '\uFEFF{"input":"private question","expected":"private answer"}\r\n\n' +
     '{"inputs":{"query":"hi"},"reference_outputs":{"answer":"Hello"},"metadata":{"dataset_split":["dev"]}}\r\n';

@@ -1,6 +1,7 @@
 import type { Attempt, Comparison } from "../../contracts/src/experiment";
 import { checkSummary, offlineEffects } from "../../runner/src/checks";
 import { unscored } from "../../runner/src/diagnose";
+import { invocation } from "./assets";
 import { gate } from "../../runner/src/gate";
 
 // Track only counts and the presence of state changes. Journals, prompts,
@@ -12,12 +13,11 @@ function observation(a: Attempt | null): {
   stateChanged?: boolean;
 } {
   if (!a) return { status: "missing" };
-  if (a.status !== "complete" || unscored(a))
-    return { status: a.status === "complete" ? "unscored" : a.status };
+  const scored = a.status === "complete" && !unscored(a);
   const o = a.outcome;
   return {
-    status: a.status,
-    verified: a.verified,
+    status: !scored && a.status === "complete" ? "unscored" : a.status,
+    ...(scored && { verified: a.verified }),
     ...(o && { writes: o.changes.length, stateChanged: o.before !== o.after }),
   };
 }
@@ -79,6 +79,7 @@ function summarize(caseId: string, trials: Trial[]) {
     carried: failures.length - added,
     unknown: trials.length - passed - failures.length,
     intermittent: passed > 0 && failures.length > 0,
+    unknownWithWrites: trials.filter(t => t.status === "unknown" && t.candidate.writes).length,
     failuresWithWrites: failures.filter((t) => t.candidate.writes).length,
     writesWithoutStateChange: findings.filter(
       (t) => t.candidate.writes && !t.candidate.stateChanged,
@@ -112,6 +113,7 @@ function describe(group: ReturnType<typeof summarize>) {
   ];
   const repeats = (n: number) => n + (n === 1 ? " trial" : " trials");
   const symptoms = [
+    group.unknownWithWrites && `Observed writes with an unknown verdict in ${repeats(group.unknownWithWrites)}`,
     failuresWithWrites && `Failed with writes in ${repeats(failuresWithWrites)}`,
     writesWithoutStateChange && `unchanged after writes in ${repeats(writesWithoutStateChange)}`,
     sameReplyDifferentEffects &&
@@ -143,10 +145,10 @@ export function triage(c: Comparison, required: string[] = [], bundleArg?: strin
   const focus = first?.findings[0] ?? null;
   const report = `${comparison}.html`;
   const commands = bundleArg
-    ? [`agent-lab report ${bundleArg} --out ${report}`]
+    ? [`${invocation} report ${bundleArg} --out ${report}`]
     : focus
-      ? [candidate, base].map((id) => `agent-lab inspect ${id} --case ${focus.caseId}`)
-      : [`agent-lab decide ${base} ${candidate}`];
+      ? [candidate, base].map((id) => `${invocation} inspect ${id} --case ${focus.caseId}`)
+      : [`${invocation} decide ${base} ${candidate}`];
   const action = !focus
     ? "No flagged trials. Review the selection rules and budget separately."
     : focus.status === "unknown"

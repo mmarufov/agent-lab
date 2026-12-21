@@ -35,7 +35,7 @@ export function interrupted(): Comparison {
     timeouts: 0, tokens: null, perVerified: null, calls: 0, tools: 0, elapsedMs: 0,
   };
   return {
-    version: 1, id: "incomplete", verdict: "inconclusive", reasons: ["Missing candidate", hostile],
+    version: 1, policy: 2, id: "incomplete", verdict: "inconclusive", reasons: ["Missing candidate", hostile],
     base: run, candidate: {
       manifest: { ...run.manifest, id: "after", variant: "candidate",
         proposal: { parent: hash, hash, path: hostile, diff: hostile, hypothesis: hostile } },

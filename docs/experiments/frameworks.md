@@ -61,10 +61,10 @@ Prepare `agent-lab.cases.json` with exact answers. If every case must use an inv
 ```sh
 agent-lab setup --entry agent.mjs --framework vercel-ai --model qwen3:latest
 agent-lab doctor --config .agent-lab/setup/lab.json
-agent-lab run --variant base --split dev
+AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST agent-lab run --variant base --split dev
 ```
 
-Review the generated host adapter and grader before executing. Doctor checks installation and model identity without running your entry. The first run tests whether the SDK and model can actually complete a conversation. Edit `.agent-lab/setup/candidate.mjs` and the hypothesis in `.agent-lab/setup/lab.json`. Then run `agent-lab iterate --split dev --out review.html`. Use a fresh `--name` for another snapshot.
+Review the generated host adapter and grader before executing. The static preview lists executable files and planned attempts. Replace `REVIEWED_DIGEST` after [review](trust.md). The adapter checks the installation and model identity when execution starts. The first run tests whether the SDK and model can actually complete a conversation. Edit `.agent-lab/setup/candidate.mjs` and the hypothesis in `.agent-lab/setup/lab.json`. Repeat the preview, review the changed settings and run `AGENT_LAB_TRUST_DIGEST=NEW_REVIEWED_DIGEST agent-lab iterate --split dev --out review.html`. Use a fresh `--name` for another snapshot.
 
 ## What the evidence means
 

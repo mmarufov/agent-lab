@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
+import { commandFor } from "../../packages/cli/src/assets";
 import { commands, investigationHelp, ticketHelp } from "../../packages/cli/src/help";
 import { pair } from "./reliability.fixture";
 
@@ -15,13 +16,22 @@ function invoke(...args: string[]) {
   });
 }
 
+it("uses only the current known local launcher in follow-up commands", () => {
+  expect(commandFor("agent-lab.mjs")).toBe("node ./agent-lab.mjs");
+  expect(commandFor(".agent-lab/bin/agent-lab.mjs")).toBe("node .agent-lab/bin/agent-lab.mjs");
+  expect(commandFor("node_modules/.bin/agent-lab")).toBe("./node_modules/.bin/agent-lab");
+  for (const entry of ["../private/agent-lab.mjs", "unexpected; echo secret", "/bin/agent-lab"])
+    expect(commandFor(entry)).toBe("agent-lab");
+});
+
 it("discovers both surfaces without loading a server", () => {
   const result = invoke("--help");
   expect(result.status).toBe(0);
   for (const name of Object.keys({ ...commands, ...ticketHelp, ...investigationHelp })) {
     expect(result.stdout).toContain(name);
   }
-  expect(invoke("--version").stdout).toMatch(/^\d+\.\d+\.\d+\s*$/);
+  const manifest = JSON.parse(readFileSync("packages/cli/package.json", "utf8"));
+  expect(invoke("--version").stdout.trim()).toBe(manifest.version);
 });
 
 it.each(["verify", "repair", "replay", "compare", "recover", "migrate", "evaluate", "init", "inspect", "run", "pair"])(
@@ -82,5 +92,15 @@ it("explains the opt-in target and shows model drafts only when the final answer
     expect(detail).toContain('Answer: "L0001 confirmed 0"');
   } finally {
     rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+it("keeps the parser and every advertised command in sync", async () => {
+  const { grammar, argumentsFor } = await import("../../packages/cli/src/arguments");
+  expect(Object.keys(grammar).sort()).toEqual(Object.keys(commands).sort());
+  for (const [command, spec] of Object.entries(grammar)) {
+    const flags = [...commands[command].usage.matchAll(/--([\w-]+)/g)].map(m => m[1]);
+    expect([...new Set(flags)].sort(), command).toEqual([...spec.flags].sort());
+    expect(argumentsFor([command, "--help"]).topic).toBe(command);
   }
 });

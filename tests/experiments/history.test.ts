@@ -1,3 +1,5 @@
+import { fixtureEnv } from "./host.fixture";
+import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import {
@@ -26,7 +28,7 @@ function cli(status: number, ...args: string[]) {
   const p = spawnSync(
     process.execPath,
     ["--import", tsx, resolve("scripts/lab.ts"), ...args, "--json"],
-    { cwd: root, encoding: "utf8", timeout: 15000 },
+    { cwd: root, env: fixtureEnv(root, args.includes("--config") ? args[args.indexOf("--config")+1] : undefined), encoding: "utf8", timeout: 15000 },
   );
   expect(p.status, p.stderr + p.stdout).toBe(status);
   const body = JSON.parse(p.stdout);
@@ -242,7 +244,7 @@ it("refuses unsafe or stale patch targets and cannot review during a pending ite
     );
     expect(existsSync(file("draft"))).toBe(false);
   }
-  const ledger = ".agent-lab/history/" + readdirSync(file(".agent-lab/history"))[0];
+  const ledger = ".agent-lab/history/" + readdirSync(file(".agent-lab/history")).find(n => !n.startsWith("."));
   symlinkSync(file(ledger), file("receipts"));
   expect(cli(2, "review", "v2", "--out", "receipts/draft").message).toContain("history");
   expect(history().versions[1].acceptedAt).toBeUndefined();
@@ -274,7 +276,7 @@ it("resumes within a token budget, records every decision and checks receipts", 
   const pending = iterate("--pause-file", "stop");
   cli(0, "abandon", pending.pending);
   expect(history().iterations[1].status).toBe("abandoned");
-  const dir = ".agent-lab/history/" + readdirSync(file(".agent-lab/history"))[0] + "/";
+  const dir = ".agent-lab/history/" + readdirSync(file(".agent-lab/history")).find(n => !n.startsWith(".")) + "/";
   write(
     dir + "000000001.json",
     read(dir + "000000001.json").replace('"op":"start"', '"op":"start","tampered":true'),
@@ -306,15 +308,15 @@ it("rejects changed verifier, original, and earlier final groups seen outside th
 it("a stopped study cannot bury known harm, and underpowered final attempts are never launched", () => {
   const mock = read("mock.mjs").replace(
     'code==="bad"',
-    'code==="bad" || (variant==="candidate" && process.env.SIMULATE_LOSS==="yes")',
+    'code==="bad" || (variant==="candidate" && hasLoss())',
   );
-  write("mock.mjs", mock);
-  process.env.SIMULATE_LOSS = "yes";
+  write("mock.mjs", mock + `\nimport {existsSync} from "node:fs";function hasLoss(){return existsSync("simulate-loss")}`);
+  write("simulate-loss", "yes");
   let started;
   try {
     started = iterate("--max-tokens", "150");
   } finally {
-    delete process.env.SIMULATE_LOSS;
+    rmSync(file("simulate-loss"));
   }
   expect(started.decision.metrics.losses).toBe(1);
   cli(0, "abandon", started.pending);
@@ -396,10 +398,12 @@ it("does not abandon or resume a live collector, even during preload", async () 
     }
   `,
   );
+  const plan = JSON.parse(read("lab.json"));
+  write("lab.json", JSON.stringify({ ...plan, timeoutMs: 15000 }));
   const child = spawn(
     process.execPath,
     ["--import", tsx, resolve("scripts/lab.ts"), "iterate", "--json"],
-    { cwd: root },
+    { cwd: root, env: fixtureEnv(root) },
   );
   const stopped = new Promise((resolve) => child.once("exit", resolve));
   try {
@@ -415,3 +419,121 @@ it("does not abandon or resume a live collector, even during preload", async () 
   }
   expect(history().iterations[0].completed).toBe(4);
 }, 18000);
+
+it("resumes its own fresh final, reserves unstarted slots and shields the journal from Git", () => {
+  const git = (...args: string[]) => {
+    const p = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    expect(p.status, p.stderr).toBe(0);
+    return p.stdout;
+  };
+  git("init", "--quiet");
+  mkdirSync(file(".agent-lab"));
+  write(".agent-lab/.gitignore", "# custom rule\ncache/\n");
+  mkdirSync(file(".agent-lab/history"));
+  write(".agent-lab/history/.gitignore", "cache/\n");
+  iterate();
+  write("stop", "");
+  const paused = iterate(...confirmation, "--pause-file", "stop");
+  const last = history().iterations.at(-1);
+  expect(last).toMatchObject({ completed: 0, planned: 8, base: paused.pending });
+  const lock = createHash("sha256").update(better).digest("hex");
+  write("second.json", JSON.stringify({ ...JSON.parse(read("lab.json")), lock }));
+  expect(cli(2, "pair", ...confirmation, "--config", "second.json").message).toMatch(/fresh/);
+  expect(cli(0, "iterate", ...confirmation, "--resume", last.candidate).current).toBe("v2");
+  expect(read(".agent-lab/.gitignore")).toBe("# custom rule\ncache/\n");
+  expect(read(".agent-lab/history/.gitignore")).toBe("cache/\n");
+  expect(git("ls-files", "--others", "--exclude-standard", "--", ".agent-lab/history").trim())
+    .toBe(".agent-lab/history/.gitignore");
+}, 20000);
+
+it("checks competing exposure again before promotion without blocking other collectors", async () => {
+  write(
+    "mock.mjs",
+    read("mock.mjs") + `
+      import {existsSync,writeFileSync} from "node:fs";
+      export async function preload() {
+        if (!existsSync("wait")) return;
+        writeFileSync("loading","");
+        for (let i=0;i<750 && !existsSync("proceed");i++) await new Promise(r=>setTimeout(r,20));
+      }
+    `,
+  );
+  const plan = { ...JSON.parse(read("lab.json")), timeoutMs: 20000 };
+  write("case-1", read("case-1") + "\nL0002 note");
+  write("checker.mjs", read("checker.mjs").replace("source.slice(6)", "source.slice(6).split(/\\r?\\n/)[0]"));
+  write("lab.json", JSON.stringify(plan));
+  iterate();
+  write("wait", "");
+  const child = spawn(
+    process.execPath,
+    ["--import", tsx, resolve("scripts/lab.ts"), "iterate", ...confirmation, "--json"],
+    { cwd: root, env: fixtureEnv(root) },
+  );
+  let output = "";
+  child.stdout.on("data", d => { output += d; });
+  const stopped = new Promise(resolve => child.once("close", resolve));
+  try {
+    for (let i = 0; i < 350 && !existsSync(file("loading")); i++)
+      await new Promise(r => setTimeout(r, 20));
+    expect(existsSync(file("loading"))).toBe(true);
+    rmSync(file("wait"));
+    // Change task, group, ID and line endings. The underlying input is still the same.
+    write("copy", read("case-1").replaceAll("\n", "\r\n"));
+    const row = { ...plan.cases[1], id: "copy", group: "other", split: "dev", source: "copy" };
+    write("other.json", JSON.stringify({ ...plan, task: "Other task", cases: [row] }));
+    cli(0, "run", "--variant", "base", "--config", "other.json");
+  } finally {
+    write("proceed", "");
+    await stopped;
+  }
+  expect(await stopped).toBe(2);
+  expect(JSON.parse(output).error.message).toMatch(/fresh/);
+  const kept = history();
+  expect(kept.iterations.at(-1)).toMatchObject({ completed: 8, planned: 8, status: "pending" });
+  expect(iterate(...confirmation, "--resume", kept.pending).message).toMatch(/fresh/);
+  expect(cli(0, "abandon", kept.pending).current).toBe("v1");
+}, 28000);
+
+it("keeps a ledger recoverable when valid individual token counts overflow in aggregate", () => {
+  write("mock.mjs", read("mock.mjs").replace("?100:", "?Number.MAX_SAFE_INTEGER:"));
+  expect(iterate().message).toMatch(/safe integer precision.*abandon/);
+  const { pending, iterations } = history();
+  expect(iterations[0]).toMatchObject({
+    status: "incomparable", completed: 4, spendUnknown: true,
+  });
+  expect(iterations[0].spent).toBeUndefined();
+  expect(cli(0, "inspect", pending).attempts).toHaveLength(2);
+  cli(0, "restore", "v1", "--out", "recovered");
+  expect(read("recovered")).toBe(original);
+  expect(cli(0, "abandon", pending).current).toBe("v1");
+  expect(history().iterations[0].status).toBe("abandoned");
+}, 15000);
+
+it("preserves losses on valid slots and rejects altered evidence after a bad host reset", () => {
+  write(
+    "mock.mjs",
+    read("mock.mjs")
+      .replace("{source,code,variant}", "{source,code,variant,trial}")
+      .replace('code==="bad"', 'existsSync("dirty") && variant==="candidate" && trial===1')
+      .replace("return {answer:", `
+        const initial = existsSync("dirty") && variant==="candidate" && trial===2 ? "bad" : "ok";
+        return {outcome:{before:initial,after:initial,changes:[]},
+          callUsage:[{input:n-1,output:1,cacheRead:0,cacheWrite:0,totalTokens:n}],answer:`) +
+      '\nimport {existsSync} from "node:fs";',
+  );
+  write("dirty", "");
+  expect(iterate().message).toMatch(/initial host state.*abandon/);
+  const { pending, iterations } = history();
+  expect(iterations[0]).toMatchObject({ status: "incomparable", observedHarm: true });
+  const evidence = ".agent-lab/" + pending + "/attempts/dev0-2.json";
+  const saved = read(evidence);
+  write(evidence, JSON.stringify({ ...JSON.parse(saved), answer: "changed" }));
+  for (const args of [["history"], ["restore", "v1", "--out", "recovered"], ["abandon", pending]])
+    expect(cli(2, ...args).message).toBeTruthy();
+  expect(existsSync(file("recovered"))).toBe(false);
+  write(evidence, saved);
+  cli(0, "abandon", pending);
+  rmSync(file("dirty"));
+  iterate();
+  expect(iterate(...confirmation).message).toMatch(/Resolve losses/);
+}, 20000);

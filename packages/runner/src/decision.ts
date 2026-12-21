@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Comparison, Manifest, Totals } from "../../contracts/src/experiment";
-import { compareRuns } from "./compare";
+import { compareRuns, currentAssessment, scoredCounts, scoredPair } from "./compare";
 import { hash } from "./trace";
+import { unscored as unlabeled } from "./diagnose";
+import { exceedsOverhead } from "./estimator";
 
 export type Decision = {
   action: "promote" | "reject" | "hold";
@@ -11,6 +13,7 @@ export type Decision = {
     base: Totals;
     candidate: Totals;
     expected: number;
+    scored: number;
     wins: number;
     ties: number;
     losses: number;
@@ -22,6 +25,7 @@ export type Decision = {
   };
   evidence: {
     comparison: string;
+    policy: 1 | 2;
     base: string;
     candidate: string;
     split: string;
@@ -43,10 +47,8 @@ function change(before: number | null, after: number | null) {
 
 // A stopped study can still contain decisive evidence of a regression.
 // Missing responses must not be interpreted as an observed loss.
-export function harms(c: Comparison) {
-  const matched = c.pairs.filter(
-    (p) => p.base?.status === "complete" && p.candidate?.status === "complete",
-  );
+export function harms(c: Pick<Comparison, "pairs">) {
+  const matched = c.pairs.filter(p => scoredPair(p.base, p.candidate));
   const loss = matched.find((p) => p.base?.verified && !p.candidate?.verified);
   const incorrect = matched.find((p) => p.base?.grade?.correct && !p.candidate?.grade?.correct);
   const formatLoss = matched.find((p) => p.base?.grade?.format && !p.candidate?.grade?.format);
@@ -60,9 +62,26 @@ export function harms(c: Comparison) {
 // baseline also requires adequate replication, intact outcomes and a budget.
 // The caller owns the project history and must check for reused final cases.
 export function decide(comparison: Comparison): Decision {
-  const c = compareRuns(comparison.base, comparison.candidate);
-  if (!isDeepStrictEqual(comparison, c)) throw Error("Comparison does not match its run evidence.");
+  const recorded = compareRuns(comparison.base, comparison.candidate, comparison.policy ?? 1);
+  if (!isDeepStrictEqual(comparison, recorded)) throw Error("Comparison does not match its run evidence.");
+  return evaluate(currentAssessment(recorded));
+}
 
+// For a historical record the caller has already checked the original
+// serialization. Rebuild the current comparison from the two runs alone.
+// compareRuns validates their seals. No recorded verdict enters evaluate().
+export function assessRuns(base: Comparison["base"], candidate: Comparison["candidate"]) {
+  const current = compareRuns(base, candidate);
+  return { current, policy: evaluate(current) } as const;
+}
+
+// Only for replaying a signed-off journal action, never an authorization
+// for fresh work. The policy comes from the checked journal receipt.
+export function replayDecision(c: Comparison, policy: 1 | 2): Decision {
+  return evaluate(compareRuns(c.base, c.candidate, policy));
+}
+
+function evaluate(c: Comparison): Decision {
   const m = c.base.manifest;
   const candidate = c.candidate.manifest;
   const groups = new Set(m.cases.map((row) => row.group.toLowerCase())).size;
@@ -82,29 +101,35 @@ export function decide(comparison: Comparison): Decision {
     [p.base, p.candidate].some((row) => !row?.elapsedMs || !row.usage?.totalTokens),
   );
   const unscored = c.pairs.find((p) =>
-    [p.base, p.candidate].some((row) =>
-      row?.grade?.checks.some((check) => check.name === "labeled" && !check.pass),
-    ),
+    [p.base, p.candidate].some((row) => row && unlabeled(row)),
   );
-  const focus = unscored ?? incomplete ?? loss ?? incorrect ?? unsupported ?? formatLoss ?? invalid;
+  // Offline functions can lack usage on every trial. Show the actual
+  // remaining failure or repair before an unrelated recorder gap.
+  const focus = unscored ?? incomplete ?? loss ?? incorrect ?? unsupported ?? formatLoss ??
+    c.pairs.find((p) => !p.candidate?.verified) ??
+    c.pairs.find((p) => !p.base?.verified && p.candidate?.verified) ??
+    invalid;
   const measured = !incomplete && !invalid;
   const timeChange =
     !incomplete && a.elapsedMs && b.elapsedMs ? change(a.elapsedMs, b.elapsedMs) : null;
   const tokenChange = !incomplete && b.tokens ? change(a.tokens, b.tokens) : null;
+  const counts = scoredCounts(c);
   const metrics = {
     ...c.totals,
     expected: c.expected,
-    wins: c.wins,
-    ties: c.ties,
-    losses: c.losses,
+    scored: counts.scored,
+    wins: counts.wins,
+    ties: counts.ties,
+    losses: counts.losses,
     tokenChange,
     timeChange,
     savings: c.savings,
-    verifiedGain: incomplete ? null : change(a.verified, b.verified),
+    verifiedGain: incomplete || unscored ? null : change(a.verified, b.verified),
     interval: c.reliability ? c.reliability.interval : c.interval,
   };
   const evidence = {
     comparison: c.id,
+    policy: c.policy ?? (1 as const),
     base: m.id,
     candidate: candidate.id,
     split: m.split,
@@ -170,8 +195,10 @@ export function decide(comparison: Comparison): Decision {
       ...(unsupported ? ["New unsupported claims in matched trials."] : []),
     );
 
+  const overTime = exceedsOverhead(a.elapsedMs, b.elapsedMs, evidence.policy);
+  const overTokens = exceedsOverhead(a.tokens, b.tokens, evidence.policy);
   if (c.verdict === "reject" && m.split === "dev" && m.measurement !== "fixture" &&
-      c.wins > 0 && c.losses === 0 && (timeChange ?? 0) <= 10 && (tokenChange ?? 0) <= 10)
+      c.wins > 0 && c.losses === 0 && !overTime && !overTokens)
     return result("reject", "The baseline stays in place. Use agent-lab verify-fix on the development bundle to check a specific repair.");
   if (c.verdict === "reject" || c.verdict === "trade-off")
     return result("reject", "Keep the baseline. Test a different change on development cases.");
@@ -188,14 +215,14 @@ export function decide(comparison: Comparison): Decision {
       "Each attempt needs positive token usage and elapsed time.",
     );
 
-  if ((timeChange ?? 0) > 10 || (tokenChange ?? 0) > 10)
+  if (overTime || overTokens)
     return result(
       "reject",
       "Inspect expensive trials and include all retries in the next proposal.",
-      ...(timeChange !== null && timeChange > 10
+      ...(overTime
         ? ["Total time exceeded the 10% increase limit."]
         : []),
-      ...(tokenChange !== null && tokenChange > 10
+      ...(overTokens
         ? ["Total tokens exceeded the 10% increase limit."]
         : []),
     );

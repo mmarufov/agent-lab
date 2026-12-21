@@ -1,11 +1,15 @@
+import { invocation } from "./assets";
 import { createHash } from "node:crypto";
-import { accessSync, constants, lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { accessSync, constants, lstatSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { comparisonSchema, configSchema } from "../../contracts/src/experiment";
 import { gate, junit, requiredChecks } from "../../runner/src/gate";
+import type { RunLimits } from "../../runner/src/limits";
+import { boundedFile, workloadReader } from "../../runner/src/inputs";
 import { compare, run, verifyBundle } from "../../runner/src/index";
 
-type Options = {
+type Options = RunLimits & {
+  resume?: string;
   config: string;
   candidate?: string;
   base?: string;
@@ -20,7 +24,7 @@ function fileDigest(path: string) {
   const info = lstatSync(path);
   if (!info.isFile() || info.size > 128 * 1024 * 1024)
     throw Error("Choose a regular source file no larger than 128 MiB.");
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
+  return createHash("sha256").update(boundedFile(path, 128 * 1024 * 1024)).digest("hex");
 }
 
 // Check requested source pins before starting a live run and again against
@@ -45,17 +49,20 @@ export async function gateCommand(ids: string[], options: Options) {
       );
   };
   if (!ids.length && (options.base || options.candidate)) {
-    const plan = configSchema.parse(JSON.parse(readFileSync(config, "utf8")));
+    const read = workloadReader(config);
+    const plan = configSchema.parse(JSON.parse(read(resolve(config))));
     for (const role of roles) {
-      if (options[role]) match(role, fileDigest(resolve(dirname(config), plan[role])));
+      if (options[role]) match(role, createHash("sha256").update(read(plan[role])).digest("hex"));
     }
   }
-  const comparison =
-    ids.length === 2
-      ? compare(ids[0], ids[1])
-      : ids.length === 1
-        ? verifyBundle(ids[0])
-        : (await run({ config, variant: "both", split: "dev", onProgress })).comparison;
+  const live = !ids.length
+    ? await run({
+        config, variant: "both", split: "dev", onProgress, resume: options.resume,
+        maxAttempts: options.maxAttempts, maxTokens: options.maxTokens,
+      })
+    : undefined;
+  const comparison = live ? live.comparison
+    : ids.length === 1 ? verifyBundle(ids[0]) : compare(ids[0], ids[1]);
   if (!comparison) throw Error("No paired comparison. Inspect the saved runs.");
   comparisonSchema.parse(comparison);
   for (const role of roles) match(role, comparison[role].manifest.sourceHash);
@@ -63,12 +70,24 @@ export async function gateCommand(ids: string[], options: Options) {
   if (options.junit) writeFileSync(options.junit, junit(answer.result), { flag: "wx", mode: 0o600 });
   if (!ids.length)
     answer.text +=
-      "\nReview: agent-lab report " +
+      "\nReview: " + invocation + " report " +
       answer.result.base +
       " " +
       answer.result.candidate +
       " --out " +
       comparison.id +
       ".html";
-  return answer;
+  if (!live) return answer;
+  const missing = comparison.base.attempts.length + comparison.candidate.attempts.length < 2 * comparison.expected;
+  const resume = missing && live.budget?.spent !== null ? comparison.base.manifest.id : undefined;
+  if (missing)
+    answer.text += resume
+      ? "\nAfter approval, repeat the gate with --resume " + resume +
+        (live.budget ? " and the agreed --max-tokens total" : "") +
+        (options.junit ? ". Choose a fresh --junit path" : "") + "."
+      : "\nUsage unknown. Inspect the failed attempt before doing any more work.";
+  return {
+    ...answer,
+    result: { ...answer.result, ...(live.budget && { budget: live.budget }), ...(resume && { resume }) },
+  };
 }

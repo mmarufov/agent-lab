@@ -1,9 +1,10 @@
-import { execFile } from "node:child_process";
+import { isUtf8 } from "node:buffer";
+import { spawn } from "node:child_process";
 import { dirname } from "node:path";
 
-// The host verifier consumes the private rubric and potentially several
-// megabytes of tool output. Drain both pipes concurrently, bound its runtime
-// and surface the failure separately from a guest timeout. Never retry it.
+// Drain both pipes while writing large private rubrics. Bound memory, elapsed
+// time and diagnostics separately from guest execution. A failed grade never
+// retries an action or forwards the verifier's own stderr to the terminal.
 export function runVerifier(
   checker: string,
   input: string,
@@ -12,32 +13,50 @@ export function runVerifier(
 ): Promise<string> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
-    let writeError: Error | undefined;
-    const child = execFile(
-      process.execPath,
-      [checker],
-      {
-        env: { NODE_ENV: "production" },
-        cwd: dirname(checker),
-        timeout,
-        killSignal: "SIGKILL",
-        maxBuffer: 1024 * 1024,
-        signal,
-        encoding: "utf8",
-      },
-      (error, stdout) => {
-        if (signal.aborted) return reject(signal.reason);
-        if (error?.killed && error.signal === "SIGKILL")
-          return reject(
-            new Error("Host verifier timed out after " + timeout + " ms"),
-          );
-        if (error || writeError) return reject(error ?? writeError);
-        resolve(stdout);
-      },
-    );
-    child.stdin!.on("error", (e) => {
-      writeError = e;
+    const child = spawn(process.execPath, ["--max-old-space-size=384", checker], {
+      env: { NODE_ENV: "production" },
+      cwd: dirname(checker),
+      detached: true,
+      stdio: "pipe",
     });
-    child.stdin!.end(input);
+    const output: Buffer[] = [];
+    let failure: Error | undefined;
+    const reap = () => {
+      if (!child.pid) return;
+      try { process.kill(-child.pid, "SIGKILL"); } catch { /* Group already exited. */ }
+    };
+    const stop = (error: Error) => {
+      failure ??= error;
+      reap();
+    };
+    const cancel = () => stop(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    const timer = setTimeout(
+      () => stop(Error("Host verifier timed out after " + timeout + " ms")), timeout,
+    );
+    for (const stream of [child.stdout, child.stderr]) {
+      let bytes = 0;
+      stream.on("error", stop);
+      stream.on("data", (chunk: Buffer) => {
+        if (failure) return;
+        bytes += chunk.length;
+        if (bytes > 1024 * 1024) stop(Error("Host verifier exceeded 1 MiB maxBuffer."));
+        else if (stream === child.stdout) output.push(chunk);
+      });
+    }
+    child.once("error", stop);
+    // A helper inheriting the pipes must not keep the command alive after
+    // the verifier has exited, even when the verifier itself succeeded.
+    child.once("exit", reap);
+    child.once("close", code => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+      if (failure || code !== 0) return reject(failure ?? Error("Host verifier failed."));
+      const bytes = Buffer.concat(output);
+      if (!isUtf8(bytes)) return reject(Error("Host verifier stdout must be valid UTF-8."));
+      resolve(bytes.toString("utf8"));
+    });
+    child.stdin.on("error", stop);
+    child.stdin.end(input);
   });
 }

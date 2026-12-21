@@ -1,6 +1,8 @@
 import type { Comparison, Manifest } from "../../contracts/src/experiment";
 import { checkSummary, displayReasons } from "./checks";
 import { gate } from "./gate";
+import { exceedsOverhead } from "./estimator";
+import { exposures } from "./freshness";
 import { experimentContext } from "./history";
 import { hash } from "./trace";
 
@@ -21,18 +23,15 @@ export function checkValidation(dev: Comparison, final: Manifest) {
   if (final.trials < 2 || new Set(final.cases.map((c) => c.group.toLowerCase())).size < 2)
     throw Error("Validation requires at least two trials and two independent groups.");
   const ids = new Set(original.cases.map((c) => c.id.toLowerCase()));
-  const groups = new Set(original.cases.map((c) => c.group.toLowerCase()));
-  const inputs = new Set(original.cases.map((c) => c.sourceHash));
+  // Imported development evidence may have no entry in the local study.
+  // Check the two workloads for shared groups or normalized sources.
+  const used = new Set(exposures(original));
   const runs = [original.id, dev.candidate.manifest.id];
   if (
     runs.includes(final.series.base) ||
     runs.includes(final.series.candidate) ||
-    final.cases.some(
-      (c) =>
-        ids.has(c.id.toLowerCase()) ||
-        groups.has(c.group.toLowerCase()) ||
-        inputs.has(c.sourceHash),
-    )
+    final.cases.some((c) => ids.has(c.id.toLowerCase())) ||
+    exposures(final).some((key) => used.has(key))
   )
     throw Error("Validation must use separate run IDs, cases, groups and source inputs.");
 }
@@ -55,8 +54,9 @@ function measure(c: Comparison, names: string[]) {
     metered && a && b ? (100 * (b - a)) / a : null;
   const tokens = overhead(base.tokens, candidate.tokens);
   const time = overhead(base.elapsedMs, candidate.elapsedMs);
-  const budget =
-    tokens === null || time === null ? "unknown" : tokens > 10 || time > 10 ? "fail" : "pass";
+  const overLimit = exceedsOverhead(base.tokens, candidate.tokens, release.policy) ||
+    exceedsOverhead(base.elapsedMs, candidate.elapsedMs, release.policy);
+  const budget = tokens === null || time === null ? "unknown" : overLimit ? "fail" : "pass";
   return {
     comparison: c.id,
     split: release.split,

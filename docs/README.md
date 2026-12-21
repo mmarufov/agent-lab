@@ -14,6 +14,12 @@ Start with the [offline replay](../README.md#quickstart) to inspect a result or 
 | 6 | [Choose a baseline](experiments/decisions.md) | Why a change was promoted, rejected or held |
 | 7 | [Check a release](experiments/beta.md#continuous-checks) | Required conditions, exit codes and JUnit output |
 
+## Run and share safely
+
+- [Review execution](experiments/trust.md) before approving custom host code or a local model.
+- [Keep evidence private](experiments/privacy.md) when sharing counts or removing raw logs.
+- [Build a release candidate](cli-release.md) and verify the exact download before staging.
+
 ## Integration guides
 
 - [Offline SQLite outbox](experiments/effects.md) checks persisted rows when two versions give identical answers.

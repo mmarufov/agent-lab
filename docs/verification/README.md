@@ -27,6 +27,10 @@ pnpm lab replay <baseline-id> examples/support-ticket/recorded-candidate.cjs
 pnpm lab compare <baseline-id> <candidate-run-id>
 ```
 
+You can also make the command family explicit with `pnpm lab tickets compare <baseline-id> <candidate-run-id>` or `pnpm lab db evaluate latest`. These commands run from the repository. Put `--json` before or after the IDs. The installed CLI handles local experiments only.
+
+After admission, each ticket trial gets three minutes for polling, including responses and waits. A result arriving exactly at expiry is too late. Timing out stops the local wait. Use the saved trial ID to check `/verification/<id>` before retrying.
+
 The replay file is the exact output from a recorded libfx run. Importing it labels its origin in the UI and executes it against fresh rows. The CLI, dashboard and TypeScript client use the same local API and verifier. Only generating a new proposal needs a model.
 
 ## Generate a fresh proposal
@@ -38,6 +42,8 @@ pnpm lab repair <failed-baseline-id> --json
 pnpm lab verify --candidate <proposal-id>
 pnpm benchmark:tickets <proposal-id> 20
 ```
+
+The benchmark accepts a proposal UUID and 1–100 pairs (default 20). It checks the source of the requested proposal, the matched baseline, ticket events, assertions and mapper contract, then requires consistent settings across pairs. Exit 0 means every baseline failed and its candidate passed. Exit 1 means the measured improvement did not hold for every pair. Exit 2 signals invalid input, infrastructure trouble or inconsistent evidence. Only complete runs support a benchmark claim.
 
 Generation can return invalid code, a candidate that still fails, or a passing change. Every submitted trial and generation attempt has its own record. No automatic promotion to the original source occurs.
 

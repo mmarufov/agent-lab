@@ -176,3 +176,36 @@ test("missing expected answers do not present a failed smoke probe as incorrect"
   expect(page).not.toContain("Task incorrect");
   expect(page).toContain("Pairs collected");
 });
+
+test("only completed and labeled pairs contribute to the score, including for version 1 downloads", () => {
+  for (const withScore of [false, true]) {
+    const outcomes = [withScore ? "WV" : "WW"];
+    const arms = pair(outcomes, outcomes, { measurement: "instrumented", split: "dev" });
+    for (const run of arms) {
+      run.attempts = run.attempts.map(({ evidence, ...row }) => {
+        expect(evidence).toBeTruthy();
+        if (!row.verified)
+          row.grade!.checks.push({ name: "labeled", pass: false, detail: "Probe only" });
+        return seal(row, run.manifest);
+      });
+    }
+    for (const policy of [1, 2] as const) {
+      const comparison = compareRuns(...arms, policy);
+      const page = renderReport(comparison);
+      if (policy === 1) expect(page).toContain("Recorded verdict (policy 1)");
+      const data = page.match(/data:application\/json;base64,([^"]+)/)?.[1];
+      expect(JSON.parse(Buffer.from(data!, "base64").toString())).toEqual(comparison);
+      expect(page).toContain("Pairs collected<strong>2 / 2</strong>");
+      expect(page).toContain("Pairs scored<strong>" + Number(withScore) + " / 2</strong>");
+      expect(page).not.toContain("2 ties");
+      if (withScore) {
+        expect(page).toContain("0 wins · 1 ties · 0 losses");
+        expect(page).toContain("Verified / scored pairs</th><td>1 / 1</td><td>1 / 1</td>");
+      } else {
+        expect(page).toContain("No scored pairs");
+        expect(page).not.toMatch(/\d+ ties|0 → 0|0 \/ 2<\/strong><br>/);
+        expect(page).toContain("Verified / scored pairs</th><td>No score</td><td>No score</td>");
+      }
+    }
+  }
+});

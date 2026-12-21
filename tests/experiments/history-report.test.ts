@@ -110,3 +110,59 @@ test("blocks likely credentials, escapes record text and pins only the embedded 
   i.hypothesis = "Authorization: Bearer example";
   expect(() => renderHistory(data)).toThrow(/credential/);
 });
+
+test("history retains the launcher, named setup, entry and approved cumulative limit", () => {
+  const data = snapshot(pair(["VV"], ["WV"], { split: "dev" }));
+  const i = data.iterations[0];
+  data.pending = i.base;
+  i.status = "pending";
+  delete i.decision;
+  i.maxTokens = 100;
+  i.spent = 101;
+  const project = {
+    invocation: "node ./agent-lab.mjs",
+    config: ".agent-lab/setups/custom/lab.json",
+    entry: "./-agent.mjs",
+  };
+  const history = () => renderHistory(data, undefined, project);
+  const page = history();
+  const config = " --config " + project.config;
+  expect(page).toContain("node ./agent-lab.mjs iterate" + config + " --entry=-agent.mjs --split dev --resume " + i.base + " --max-tokens APPROVED_TOTAL");
+  expect(page).toContain("node ./agent-lab.mjs restore " + i.candidate + " --out " + i.candidate + ".txt" + config);
+  i.spent = 99;
+  expect(history()).not.toContain("APPROVED_TOTAL");
+  i.status = "incomparable";
+  i.incomparable = "Run metadata mismatched";
+  const stopped = history();
+  expect(stopped).toContain("Run metadata mismatched");
+  expect(stopped).toContain("node ./agent-lab.mjs abandon " + i.base + config);
+  expect(stopped).toContain("node ./agent-lab.mjs inspect " + i.base);
+  expect(stopped).toContain("node ./agent-lab.mjs inspect " + i.candidate);
+  expect(stopped).not.toMatch(/ --resume |\.mjs report /);
+  i.status = "abandoned";
+  expect(history()).not.toMatch(/ --resume |\.mjs (report|abandon) /);
+});
+
+test("portable commands never embed private paths, raw shell fragments or unknown launchers", () => {
+  const data = snapshot();
+  const page = renderHistory(data, undefined, {
+    invocation: "node ./agent-lab.mjs ; echo unsafe",
+    config: "/home/user/private/custom.json",
+    entry: "custom$(echo unsafe).mjs",
+  });
+  expect(page).toContain("agent-lab review v2 --out draft --config CONFIG");
+  expect(page).toContain("--config CONFIG --entry ENTRY");
+  expect(page).toContain("Replace CONFIG and ENTRY");
+  expect(page).not.toMatch(/unsafe|\/home\/user|custom.json/);
+});
+
+test("unscored initial runs describe coverage and rebuild commands from portable fields", () => {
+  const page = renderHistory(
+    { current: null, iterations: [], versions: [], selections: [], pending: null },
+    { run: "initial", verified: 0, expected: 2, incomplete: false, unscored: 2, iterate: "echo untrusted" },
+    { invocation: "node ./agent-lab.mjs", config: "lab.json", entry: "ghp_private.mjs" },
+  );
+  expect(page).toContain("2 unscored probes on dev");
+  expect(page).toContain("node ./agent-lab.mjs iterate --config lab.json --entry ENTRY --split dev");
+  expect(page).not.toMatch(/0 \/ 2 verified|untrusted|ghp_private/);
+});

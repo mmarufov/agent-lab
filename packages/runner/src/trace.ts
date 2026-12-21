@@ -1,3 +1,4 @@
+import { sourceRows } from "./inputs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
@@ -68,7 +69,7 @@ const linePrefix = (n: number) => "L" + String(n).padStart(4, "0") + " ";
 
 function mappedLines(file: Trace["tools"][number], source: string[]) {
   const map = file.args.sourceLines;
-  const rows = file.result.replace(/\n$/, "").split("\n");
+  const rows = sourceRows(file.result);
   if (file.sent !== file.result || !Array.isArray(map) || map.length !== rows.length)
     throw Error("Invalid attachment or source line map.");
 
@@ -221,7 +222,7 @@ export function verifyTrace(
   }
   if (grade.citations && !grade.refs.length)
     throw Error("No source references.");
-  const lines = source.split("\n");
+  const lines = sourceRows(source);
   const maps = new Map<string, Set<number>>();
   for (const file of tools.slice(0, attached)) {
     if (Object.hasOwn(file.args, "sourceLines"))
@@ -233,8 +234,7 @@ export function verifyTrace(
     const prefix = linePrefix(ref.line);
     const mapped = maps.get(ref.toolId);
     const exposed = (text: string | null) =>
-      text
-        ?.split(/\r?\n/)
+      text !== null && sourceRows(text)
         .some(
           (row) =>
             row === line ||

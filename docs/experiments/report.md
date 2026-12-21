@@ -22,6 +22,11 @@ agent-lab report evidence --out replay.html
   baseline verified and the candidate did not. A regression means fewer
   verified results across all repeats for that case. Inspect paired losses
   even when totals tie.
+- A pair is collected when both attempts exist. Only pairs with two completed,
+  labeled grades count as wins, ties or losses. The comparison totals show
+  verified results out of those scored pairs. A probe without expected answers
+  has no score. An interruption or missing label cannot establish an improvement.
+  Usage totals still include every recorded attempt.
 - Open **Accuracy, citations and other checks** for separate counts. Unknown
   usage cannot establish a token reduction. The bootstrap interval is
   exploratory and groups related trials together.
@@ -30,11 +35,17 @@ agent-lab report evidence --out replay.html
   points. Check the total token and time changes alongside it. If the recorder
   captured a different original answer, open that trial to see both versions.
 - With repeated trials, **Tasks** lists the largest UTF-8 sources first.
-  Each side shows verified results out of scored trials. A timeout leaves its pair unscored and blocks promotion for either objective.
-  An incomplete side shows its coverage and omits its cost
-  and latency summary. Complete totals and mean elapsed times include failures.
-  Follow a task to its trial rows, then use **Same task** to switch repeats
-  or **Back to trial row** to return to that row.
+  Each side shows its own verified results out of scored attempts. A timeout
+  leaves its pair unscored and blocks promotion for either objective. An
+  incomplete side shows its coverage and omits its cost and latency summary.
+  Complete totals and mean elapsed times include failures.
+  Follow a task to its trial rows. Select **Full source and all repeats** to
+  see the input and jump to any repeat. **Back to trial row** returns to the
+  selected row.
+- Large reports show the selected trial on demand in modern browsers. When
+  consecutive attempts on one side share all the same observations, a link
+  takes you to their shared evidence. Each attempt keeps its own ID, start
+  time, duration and evidence hash. Printing includes all trials.
 - **Execution order** lists recorded starts in UTC. Each entry jumps to the
   corresponding attempt. Format failures are flagged separately, including
   for verified results. An unsupported claim prevents verification.
@@ -51,8 +62,18 @@ agent-lab report evidence --out replay.html
   follows your light or dark preference. It needs no JavaScript, remote
   assets, application server or model.
 - **Download JSON** gives the complete comparison object, excluding the CLI
-  envelope. Use the original bundle with `verify-bundle` for an integrity
-  check. Reopening HTML cannot recheck the bundle or repeat the run.
+  envelope. Legacy comparisons retain their recorded policy and verdict in
+  the download. The report names the historical verdict and calculates
+  current metrics and recommendations separately. Use the original bundle
+  with `verify-bundle` for an integrity check. Reopening HTML cannot recheck
+  the bundle or repeat the run.
+- Run `agent-lab history --config FILE --out history.html` to inspect an
+  existing setup. Follow-up commands keep the project launcher, configuration
+  and required entry when available. Replace placeholders for private paths
+  with quoted values from your own project. If the token budget is exhausted,
+  replace `APPROVED_TOTAL` with a newly approved cumulative limit, including
+  tokens already spent. An incomparable iteration or one with unknown spend
+  under a token budget can be inspected and abandoned.
 
 Treat the HTML and JSON as private. Both include recorded source, outputs,
 identifiers and the candidate diff. Only use sanitized inputs you are
@@ -66,7 +87,7 @@ From the repository root with dependencies and Chrome or Playwright Chromium
 installed, run the following commands.
 
 ```sh
-pnpm exec vitest run tests/experiments/report.test.ts
+pnpm exec vitest run tests/experiments/report*.test.ts tests/experiments/history-report.test.ts
 pnpm build:cli
 node --import tsx tests/experiments/report.browser.mts
 ```

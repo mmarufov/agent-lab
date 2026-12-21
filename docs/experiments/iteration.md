@@ -2,9 +2,11 @@
 
 A coding agent edits a proposal. Agent Lab keeps the baseline, the measurements and the reasons to keep or reject each change. Only `iterate` advances a version automatically. A promotion changes a local reference. It leaves your application, Git branch and deployment untouched.
 
+Before live runs, use `doctor --config CONFIG` to inspect the static plan. For custom code or a local model, [review the host files](trust.md) and supply the approved digest on execution. Changes to the configuration, including the hypothesis, require a new review.
+
 ## A first comparison in a disposable project
 
-Use the installed CLI on Node 24. Execution needs macOS or Linux with Docker and a cached `node:24-slim` image. The following commands use only a local function and two exact answers. They never contact a model. Start in an empty directory.
+Use the installed CLI on Node 24. Execution needs macOS or Linux with Docker and a cached `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` image. The following commands use only a local function and two exact answers. They never contact a model. Start in an empty directory.
 
 ```sh
 printf '%s\n' 'export default value => value.trim()' > agent.mjs
@@ -59,7 +61,11 @@ Use the same working directory and config path throughout. Pass `--config FILE` 
 
 If interrupted, run `agent-lab history` and use the printed resume command. The initial token budget carries over. Raise it explicitly with `--max-tokens N` above cumulative spend to authorize more work. Unknown spend pauses a budgeted run. To stop pursuing a change, wait for its process to stop, then use `agent-lab abandon BASE_RUN_ID --reason "Stopping at the agreed budget"`. The history writer rejects concurrent resume and abandon operations on a live collector. You can also include `--reason TEXT` with `select` to document a manual rollback. This preserves started attempts and consumes any exposed final groups. A resumed run never resamples a started slot. Repeated identical proposals cannot erase a loss.
 
-Local records under `.agent-lab/` contain source, prompts, responses and private evidence. Keep them private and back them up as a unit. Every history operation validates sealed pairs and a chain of receipts. An exclusive write publishes each history step. Corruption stops selection. These checks detect inconsistency and do not authenticate the operator. The CLI cannot know about exposures outside the local store, judge semantic duplication between different group IDs, or prevent an operator from deleting a history. Use a separate evaluator for genuinely blind work.
+For live final evaluations, Agent Lab reserves every selected input when it saves the run manifests. All configurations in this working directory share that record. A different task cannot reuse the same source by changing its ID or line endings. Groups must also be fresh within the same task. A short lock serializes registration and the last freshness check before a decision. Other collectors can still run during evaluation. If another study uses a reserved input for development, the final can no longer resume or promote. Inspect both runs, abandon the pending iteration and use a new proposal and new holdout. Abandoning a run leaves those inputs consumed. Synthetic fixture demos can be replayed.
+
+When the two arms start from different host states, history shows `incomparable`. Neither a score nor a new baseline is recorded. Inspect each run with `agent-lab inspect RUN_ID`. You can still restore an earlier version with `agent-lab restore v1 --out recovered.mjs`. Close the failed iteration with `agent-lab abandon BASE_RUN_ID`, correct the reset and rerun development. Losses on other valid trials remain in the record. Missing or corrupted evidence still stops recovery.
+
+Local records under `.agent-lab/` contain source, prompts, responses and private evidence. New run and history directories have their own Git ignore rules. Check existing rules and tracked files before sharing. Keep them private and back them up as a unit. Every history operation validates sealed pairs and a chain of receipts. An exclusive write publishes each history step. Corruption stops selection. These checks detect inconsistency and do not authenticate the operator. The CLI cannot know about exposures outside the local store, judge semantic duplication between different group IDs, or prevent an operator from deleting a history. Use a separate evaluator for genuinely blind work.
 
 ## Machine output
 

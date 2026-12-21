@@ -56,4 +56,4 @@ For the Docker isolation and mapper tests, run `AGENT_LAB_DOCKER_TESTS=1 pnpm te
 
 ## What was tested
 
-The recorded runs used local Docker. Hosted Vercel Sandbox execution remains unverified. The UI component license covers those components only. This repository has no project-wide license.
+The recorded runs used local Docker. Hosted Vercel Sandbox execution remains unverified. Agent Lab's original code is [MIT licensed](../../LICENSE). See [third-party notices](../../THIRD_PARTY_NOTICES.md) for the UI components and other included material.

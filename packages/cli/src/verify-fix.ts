@@ -1,16 +1,10 @@
-import {
-  accessSync,
-  constants,
-  lstatSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { invocation } from "./assets";
+import { boundedFile } from "../../runner/src/inputs";
+import { writeFileSync } from "node:fs";
+import { outputPath } from "./destinations";
 import { verifyBundle, exportBundle } from "../../runner/src/bundle";
 import { verifyFix, checkValidation } from "../../runner/src/fix";
 import { checkWorkload, run, type Options } from "../../runner/src/run";
-import { requireUnseen } from "../../runner/src/history";
 import { hash } from "../../runner/src/trace";
 import { checkForCredentials } from "../../contracts/src/portable";
 import { configSchema, type Comparison } from "../../contracts/src/experiment";
@@ -23,8 +17,8 @@ type Settings = {
   require?: string[];
   validation?: string;
   bundle?: string;
-  limit?: string;
-  budget?: string;
+  maxAttempts?: number;
+  maxTokens?: number;
   resume?: string;
   plan?: boolean;
   draft?: string;
@@ -96,22 +90,12 @@ export function summary(result: Repair) {
   ];
 }
 
-export function outputPath(path: string) {
-  if (lstatSync(path, { throwIfNoEntry: false }))
-    throw Error("Choose a new output path. Existing files are preserved.");
-  const parent = realpathSync.native(dirname(path));
-  accessSync(parent, constants.W_OK | constants.X_OK);
-  // Avoid spending a run on two outputs that collide through aliases or
-  // a case-insensitive filesystem. False positives are cheap before execution.
-  return join(parent, basename(path)).normalize("NFC").toLowerCase();
-}
-
 // Planning reads only config metadata and evidence already collected on dev.
 // Do not import a project adapter or load held-out tasks.
 function estimate(dev: Comparison, before: Repair, path: string) {
   if (before.status !== "pass")
     throw Error("Resolve the development repair check before planning validation.");
-  const parsed = configSchema.safeParse(JSON.parse(readFileSync(path, "utf8")));
+  const parsed = configSchema.safeParse(JSON.parse(boundedFile(path).toString("utf8")));
   if (!parsed.success) throw Error("Invalid config. Check its shape with agent-lab guide cli.");
   const config = parsed.data;
   checkWorkload(config, dev.base.manifest);
@@ -172,14 +156,7 @@ export async function verifyFixCommand(path: string, o: Settings) {
   const final = o.validation ? verifyBundle(o.validation) : undefined;
   let result = final ? verifyFix(dev, o.target, required, final) : before;
   if (o.run) {
-    if (o.budget && (!/^[1-9]\d*$/.test(o.budget) || !Number.isSafeInteger(Number(o.budget))))
-      throw Error("Use a positive integer for --max-tokens.");
-    if (
-      !o.bundle ||
-      !o.limit ||
-      !/^[1-9]\d*$/.test(o.limit) ||
-      !Number.isSafeInteger(Number(o.limit))
-    )
+    if (!o.bundle || !o.maxAttempts)
       throw Error(
         "Specify a new --bundle DIR and a positive --max-attempts N for the two arms combined.",
       );
@@ -194,12 +171,11 @@ export async function verifyFixCommand(path: string, o: Settings) {
       validationParent: dev.base.manifest,
       validationKey: hash([dev.id, o.target, [...before.required].sort()]),
       resume: o.resume,
-      maxAttempts: Number(o.limit),
-      maxTokens: o.budget ? Number(o.budget) : undefined,
+      maxAttempts: o.maxAttempts,
+      maxTokens: o.maxTokens,
       onProgress: o.onProgress,
       onPlan(m) {
         checkValidation(dev, m);
-        requireUnseen(m);
       },
     });
     if (!comparison) throw Error("Expected a paired final comparison.");
@@ -218,12 +194,14 @@ export async function verifyFixCommand(path: string, o: Settings) {
           completed: attempts.length,
           planned: expected * 2,
           needsDecision: true,
-          maxTokens: o.budget ? Number(o.budget) : undefined,
+          maxTokens: o.maxTokens,
         },
         text: [
           `Validation paused • ${attempts.length}/${expected * 2} attempts • ${spent ?? "unknown"} tokens`,
           "Recorded attempts are preserved. No verdict or bundle yet.",
-          `After approval, repeat this command with --resume ${resume}. Include the agreed total token budget.`,
+          spent === null && o.maxTokens
+            ? "Usage unknown. Inspect the failed attempt. Increasing the limit cannot resume unmetered work."
+            : `After approval, repeat this command with --resume ${resume}. Include the agreed total token budget.`,
         ].join("\n"),
         exitCode: 2,
       };
@@ -233,7 +211,7 @@ export async function verifyFixCommand(path: string, o: Settings) {
       exportBundle(comparison, o.bundle);
     } catch (error) {
       throw Error(
-        `Validation recorded. Recover with agent-lab export ${comparison.base.manifest.id} ${comparison.candidate.manifest.id} --out DIR. ${error instanceof Error ? error.message : ""}`,
+        `Validation recorded. Recover with ${invocation} export ${comparison.base.manifest.id} ${comparison.candidate.manifest.id} --out DIR. ${error instanceof Error ? error.message : ""}`,
       );
     }
   }

@@ -16,6 +16,8 @@ Open `result.html` for the two sets side by side and `trials.html` to inspect `c
 
 ## Reproduce the issue
 
+Use a trusted CLI to preview `agent-lab doctor --config lab.json`. For a custom recorder, follow the [trust guide](trust.md) and supply `AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST` on each live command below. Recheck it if the config or host files change. Offline review and cost estimates do not need execution approval.
+
 Choose the target and required conditions **before** testing the repair. Inspect recorded actions as well as the answer. Keep the failing version as the baseline. If it was the candidate in a previous experiment, preserve those records and use its exact bytes as the baseline of the repair comparison.
 
 ```sh

@@ -10,6 +10,10 @@ The optional `--skills` flag writes the same recipe to [Codex's project skill di
 
 ## Keep experiments separate as the project changes
 
+Use one spelling per group across all rows. For example, `Billing` and `billing` conflict. Setup stages new files in a private directory and publishes the snapshot once all files are written. Correct invalid case data and repeat the same command.
+
+If an entry begins with a dash, pass it as `--entry=-agent.mjs`. Saved private follow-up commands can include its project-relative name. Agent Lab verifies this name against the setup fingerprint before displaying it. To regenerate history for an older custom snapshot, use `history --config PATH --entry FILE`. A saved hint never gives permission to read a project file.
+
 Setup copies your entry point and examples once. Edit the saved candidate to test a change. Running setup again checks the source and dataset fingerprints people supplied at setup. Changes to a source file, changes to cases, or adding cases after a probe return exit 2 with `result.origin.stale`. The saved configuration stays intact. For entries other than `agent.mjs`, `src/agent.mjs` or `prompt.txt`, repeat the original `--entry FILE` on setup, doctor, run, pair and iterate. Always identify the original file explicitly when creating a fresh named snapshot. The receipt stores a digest of the path. The CLI never follows paths supplied by an untrusted receipt. A baseline-only `start` records the relative entry name privately for the next command in `history`. The CLI validates it against the path digest before showing it. Review paths before sharing the timeline.
 
 To evaluate updated files in the same project, prepare `agent-lab.cases.json` and choose an unused name. For example, after adding labels to a standalone function project, run the following.
@@ -48,22 +52,24 @@ These examples are for development. For a real evaluation, have a separate curat
 
 ```sh
 agent-lab setup --entry prompt.txt --model qwen3 --skills --json
-agent-lab run --variant base --split dev --json
+agent-lab doctor --config .agent-lab/setup/lab.json
+# After reviewing the files and approving local inference
+AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST agent-lab run --variant base --split dev --json
 agent-lab diagnose ID
 agent-lab inspect ID --case renewal
 ```
 
-Replace `ID` with `result.manifest.id`. When the model is omitted, preflight selects the sole local GGUF model or requests a specific `settings.model`. Use a trusted [cloud-disabled Ollama server](https://docs.ollama.com/faq) with a locally installed chat model. Set `settings.port` in `.agent-lab/setup/lab.json` if the server uses a different port from 11434. Review the generated adapter and grader before calling `run`. Agent Lab never downloads the model. Host runner preflight needs macOS sandbox-exec or Linux with a running Docker daemon and the `node:24-slim` image.
+Replace `ID` with `result.manifest.id`. `doctor` only reads files. Follow the [trust guide](trust.md) to replace `REVIEWED_DIGEST` with the digest for this configuration. When the model is omitted, the adapter at execution time selects the sole local GGUF model or requests a specific `settings.model`. Use a trusted [cloud-disabled Ollama server](https://docs.ollama.com/faq) with a locally installed chat model. Set `settings.port` in `.agent-lab/setup/lab.json` if the server uses a different port from 11434. Review the generated adapter and grader before calling `run`. Agent Lab never downloads the model. Host runner preflight needs macOS sandbox-exec or Linux with a running Docker daemon and the `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` image.
 
 Use the trace to identify one change. Edit `.agent-lab/setup/candidate.txt` and write a concrete `hypothesis` in the generated config. Keep the same config path throughout. These commands default to the generated config when there is no root `lab.json`.
 
 ```sh
 agent-lab doctor --config .agent-lab/setup/lab.json
-agent-lab iterate --split dev --max-attempts 18 --out dev.html
+AGENT_LAB_TRUST_DIGEST=NEW_REVIEWED_DIGEST agent-lab iterate --split dev --max-attempts 18 --out dev.html
 agent-lab history
 ```
 
-The limit covers both variants. The example above has three prompts × three repeated trials × two variants. Review the decision even on a nonzero exit. Development evidence alone cannot promote a version. After a complete, eligible development run, use `agent-lab iterate --split final --out final.html` once with the same candidate and fresh held-out groups. The runner locks the development candidate. Keep the original task and grading logic fixed. A local promotion updates the baseline for future iterations. Review the change before applying it to the application.
+Changing the hypothesis changes the digest. Use the newly reviewed value on subsequent live commands for this config. The limit covers both variants. The example above has three prompts × three repeated trials × two variants. Review the decision even on a nonzero exit. Development evidence alone cannot promote a version. After a complete, eligible development run, use `agent-lab iterate --split final --out final.html` once with the same candidate and fresh held-out groups. The runner locks the development candidate. Keep the original task and grading logic fixed. A local promotion updates the baseline for future iterations. Review the change before applying it to the application.
 
 When a prompt run is ready to execute, the adapter [preloads the model with an empty chat request](https://docs.ollama.com/faq#how-can-i-preload-a-model-into-ollama-to-get-faster-response-times). This loads weights once before measuring either arm. It sends no example or system prompt. Setup and doctor skip preloading. A nonempty response, unexpected model digest, incompatible context or reported token usage prevents the trial from starting. Preload time is reported separately. Elapsed comparisons measure the warmed model. They can still vary with prompt caching and host load.
 
@@ -73,7 +79,7 @@ The supplied adapter uses [Ollama chat](https://docs.ollama.com/api/chat) on 127
 
 For the direct connection, use a standalone Node ES module with a default, `run` or `agent` export. It receives an input string and the shared task string, and returns a string or a promise resolving to a string. A structured return may include `{answer, usage, calls}` following the process schema in `agent-lab guide`. Send logs to stderr. The worker runs in a fresh sandbox with Node built-ins, no project tree, credentials or network. Bundle any dependencies into a single module first. Use a reviewed provider adapter for networked applications.
 
-Setup looks for common relative and package imports without resolving or executing them. This is an advisory check. Dynamic loading and native dependencies may require a custom adapter. If your project already provides esbuild, you can bundle an ESM or TypeScript function locally. Choose an unused output path. Review the bundle for embedded secrets and keep it below the 1 MiB setup limit.
+Setup inspects static ES module imports and literal dynamic imports without resolving or executing them. Comments and strings do not select an SDK. If more than one SDK is present, specify `--framework`. Use `--framework standalone` to opt out of SDK detection. You still need to bundle dependencies. This is an advisory check. Dynamic loading and native dependencies may require a custom adapter. If your project already provides esbuild, you can bundle an ESM or TypeScript function locally. Choose an unused output path. Review the bundle for embedded secrets and keep it below the 1 MiB setup limit.
 
 ```sh
 ./node_modules/.bin/esbuild src/agent.ts --bundle --platform=node --format=esm --target=node24 --outfile=agent-bundle.mjs
@@ -108,7 +114,7 @@ agent-lab setup --skills --json
 agent-lab run --variant base --config .agent-lab/setup/lab.json
 ```
 
-Inspect the generated adapter and grader before the run. On Linux, start Docker with `node:24-slim` available. macOS uses sandbox-exec. The example has one failed case, so the baseline returns exit code 1. Use the printed experiment ID in `agent-lab inspect ID --case leading`. In `.agent-lab/setup/candidate.mjs`, replace `String(Number(match[1]))` with `match[1]`. Set `hypothesis` in the generated config to explain the change. The default candidate starts as an exact copy. The paired preflight requires an actual edit.
+Inspect the generated adapter and grader before the run. On Linux, start Docker with `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` available. macOS uses sandbox-exec. The example has one failed case, so the baseline returns exit code 1. Use the printed experiment ID in `agent-lab inspect ID --case leading`. In `.agent-lab/setup/candidate.mjs`, replace `String(Number(match[1]))` with `match[1]`. Set `hypothesis` in the generated config to explain the change. The default candidate starts as an exact copy. The paired preflight requires an actual edit.
 
 ```sh
 agent-lab doctor --config .agent-lab/setup/lab.json

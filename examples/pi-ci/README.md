@@ -29,9 +29,12 @@ OLLAMA_NUM_PARALLEL=1 OLLAMA_NO_CLOUD=1 ollama serve
 
 ## Run and inspect
 
+The config refers to files under `examples/pi-ci`. Keep that read root for the session. [Review the static preview and code](../../docs/experiments/trust.md) before each run. Replace `REVIEWED_DIGEST` with the approved value for that exact config, including a separate review for final runs.
+
 ```sh
+export AGENT_LAB_INPUT_ROOT="$PWD/examples/pi-ci"
 pnpm lab doctor --config "$config"
-pnpm lab pair --config "$config" --split dev --json > "$work/pair.json"
+AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST pnpm lab pair --config "$config" --split dev --json > "$work/pair.json"
 base=$(node -p 'require(process.argv[1]).result.base.manifest.id' "$work/pair.json")
 candidate=$(node -p 'require(process.argv[1]).result.candidate.manifest.id' "$work/pair.json")
 pnpm lab inspect "$candidate" --case sample
@@ -49,7 +52,7 @@ Start with `pnpm lab run --config "$config" --variant base --split dev`. Inspect
 
 The hook keeps original numbered lines and marks omissions. Use `read` with an explicit positive offset and limit to retrieve original text. Pi's own tool limits still apply. Small reads, unrecognized files and failed reads pass through. The extension is a local package. After review you can load it in a single Pi session with `pi -e ./examples/pi-ci/candidate/index.ts`. An extension runs code with Pi's privileges. Outside the lab it does not inherit the sandbox.
 
-A development comparison can use `run --variant candidate` and `compare` with the fixed baseline. For final evaluation, freeze the candidate SHA-256 and give the hash to the independent curator before decrypting any jobs. After release, use the same config generator with two additional arguments `final SHA256`, check `pnpm lab doctor --config "$work/data/lab-final.json" --split final` and run `pnpm lab pair --config "$work/data/lab-final.json" --split final`. No grading data or case names are sent to the guest. The local recorder uses the upstream OpenAI-compatible protocol on loopback. Pi's thinking flag is off, but Ollama may still account for reasoning in output usage.
+A development comparison can use `run --variant candidate` and `compare` with the fixed baseline. For final evaluation, freeze the candidate SHA-256 and give the hash to the independent curator before decrypting any jobs. After release, use the same config generator with two additional arguments `final SHA256`, check `pnpm lab doctor --config "$work/data/lab-final.json" --split final` and run `AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST pnpm lab pair --config "$work/data/lab-final.json" --split final`. No grading data or case names are sent to the guest. The local recorder uses the upstream OpenAI-compatible protocol on loopback. Pi's thinking flag is off, but Ollama may still account for reasoning in output usage.
 
 ## Test the citation extension
 
@@ -61,8 +64,9 @@ Use a fresh data directory and follow the setup above, adding `--citations` to t
 node examples/pi-ci/config.mjs "$work/data" "$work/pi/node_modules" "$work/bin" --citations
 config="$work/data/lab-dev.json"
 node --import tsx examples/pi-ci/probe.mts "$config"
+export AGENT_LAB_INPUT_ROOT="$PWD/examples/pi-ci"
 pnpm lab doctor --config "$config"
-pnpm lab pair --config "$config" --split dev
+AGENT_LAB_TRUST_DIGEST=REVIEWED_DIGEST pnpm lab pair --config "$config" --split dev
 ```
 
 The probe exercises the actual Pi executable with a scripted reply, verifies both versions of the same answer and checks all four tools. The pair uses live local inference. For a locked final evaluation, append `final SHA256 --citations` after the three directories. See the [reliability protocol](../../docs/experiments/pi-reliability-protocol.md) for the controls and pass criteria. After export, `node examples/pi-ci/recompute.mjs "$work/bundle" "$work/data"` checks the frozen release and independently grades both delivered answers and the candidate's raw drafts. Without the private data directory, draft scores remain unknown.
@@ -75,4 +79,4 @@ To try only the extension from the checkout, use a disposable working directory 
 
 The source and supervision assumptions are documented in [architecture](../../docs/experiments/architecture.md). This is an experiment in evidence selection. Existing compressors include [pi-rtk](https://github.com/mcowger/pi-rtk/blob/626c5c96c5abb533c515437dfc2ad1e9ec7ec9d2/index.ts). That revision adds configuration tools, changes the system prompt and imports separate modules. Running it unchanged would break this four-tool, single-entry comparison. No superiority claim is supported.
 
-The CLI package does not redistribute Pi, the model, helpers, public CI logs or their labels. Consult the upstream terms for [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent/v/1.10.0), [Qwen3](https://huggingface.co/Qwen/Qwen3-8B), [Ollama](https://github.com/ollama/ollama), [fd](https://github.com/sharkdp/fd) and [ripgrep](https://github.com/BurntSushi/ripgrep). See the curation record for log provenance, access and retention limits. No project-wide license is granted here.
+The CLI package does not redistribute Pi, the model, helpers, public CI logs or their labels. Consult the upstream terms for [Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent/v/1.10.0), [Qwen3](https://huggingface.co/Qwen/Qwen3-8B), [Ollama](https://github.com/ollama/ollama), [fd](https://github.com/sharkdp/fd) and [ripgrep](https://github.com/BurntSushi/ripgrep). See the curation record for log provenance, access and retention limits. The [MIT license](../../LICENSE) applies to Agent Lab's original code.
