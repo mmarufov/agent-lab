@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { checkForCredentials } from "../../contracts/src/portable";
 import type { history } from "../../runner/src/history";
-import { nextSteps, nextStyles } from "./choices";
+import { nextSteps, nextStyles, portableCommands, type Project } from "./choices";
 
 type History = ReturnType<typeof history>;
 type Iteration = History["iterations"][number];
@@ -12,6 +12,7 @@ const labels = {
   reject: "Rejected",
   hold: "Held",
   pending: "Pending",
+  incomparable: "Incomparable",
   abandoned: "Abandoned",
 };
 
@@ -75,7 +76,7 @@ article { margin:1.2rem 0; border-top:1px solid var(--line); padding:1.2rem 0 .3
 .grid { display:grid; grid-template-columns:1.2fr 1fr; gap:2rem }
 .promote { color:var(--green) }
 .reject { color:var(--red) }
-.hold,.pending { color:var(--amber) }
+.hold,.pending,.incomparable { color:var(--amber) }
 .abandoned { color:var(--muted) }
 .reason { margin-top:.9rem; padding-left:.8rem; border-left:3px solid var(--line); font-size:.9375rem }
 table { border-collapse:collapse; width:100%; text-align:right; margin-bottom:.6rem }
@@ -118,7 +119,8 @@ function scorecard({ metrics: m, evidence: e }: Decision, parent: string) {
     </tbody></table>
     ${
       !scored
-        ? `<strong class="hold">${!e.labeled ? "Unscored probes" : "Incomplete trials"} · No performance claim</strong>`
+        ? `<strong class="hold">${!e.labeled ? "Unscored probes" : "Incomplete trials"} · No performance claim</strong>
+            <p class="note">${m.scored ? number(m.scored) + " / " + number(expected) + " pairs scored" : "No scored pairs"}</p>`
         : `<p>${count(m.wins, "win")} · ${count(m.ties, "tie")} · ${count(m.losses, "loss", "losses")}</p>
        ${
          e.measured === false || change === null || e.measurement !== "provider"
@@ -130,29 +132,39 @@ function scorecard({ metrics: m, evidence: e }: Decision, parent: string) {
     <p class="note">${count(e.groups, "task group")} · ${count(e.trials, "trial")} per case</p>`;
 }
 
-function commands(i: Iteration) {
+type Commands = ReturnType<typeof portableCommands>;
+
+function commands(i: Iteration, { lab, configArg }: Commands) {
   const { base, candidate, decision } = i;
   const focus = decision?.evidence.focus;
   // Run IDs and case IDs are validated by the manifest. Never put proposal text in a command.
   const commands = [
-    "agent-lab inspect " + candidate + (focus ? " --case " + focus.caseId : ""),
-    "agent-lab report " +
-      base +
-      " " +
-      candidate +
-      " --out " +
-      (decision?.evidence.comparison ?? candidate) +
-      ".html",
-    "agent-lab restore " + candidate + " --out " + candidate + ".txt",
+    lab + " inspect " + candidate + (focus ? " --case " + focus.caseId : ""),
+    i.incomparable
+      ? lab + " inspect " + base
+      : lab + " report " + base + " " + candidate + " --out " + (decision?.evidence.comparison ?? candidate) + ".html",
+    lab + " restore " + candidate + " --out " + candidate + ".txt" + configArg,
   ];
   return `<details><summary>Inspect runs and recover this candidate</summary>
     <p class="note">Use the original project directory. Restore writes a new file and leaves the baseline unchanged.
-    For a custom configuration, add <code>--config FILE</code> to restore.</p>
+    ${configArg ? "" : "For a custom configuration, add <code>--config FILE</code> to restore."}</p>
     ${commands.map((c) => `<pre><code>${text(c)}</code></pre>`).join("")}
     <p class="note">Candidate SHA-256 <code>${text(i.digest)}</code></p></details>`;
 }
 
-function iteration(i: Iteration, index: number) {
+function followUp(i: Iteration, { lab, configArg, iterateArgs }: Commands) {
+  if (i.status === "incomparable" || (i.status === "pending" && i.maxTokens && i.spendUnknown))
+    return `<p>Review the recorded attempts and close the stopped iteration.</p>
+      <pre><code>${lab} abandon ${text(i.base)}${configArg}</code></pre>`;
+  if (i.status !== "pending") return "";
+  const exhausted = i.maxTokens && i.spent !== undefined && i.spent >= i.maxTokens;
+  return `<p>${exhausted
+    ? "The budget is exhausted. Replace APPROVED_TOTAL with a higher cumulative token limit only after approval."
+    : "Resume with the original configuration after checking the budget."}</p>
+    <pre><code>${lab} iterate${iterateArgs} --split ${text(i.split)} --resume ${text(i.base)}${exhausted ? " --max-tokens APPROVED_TOTAL" : ""}</code></pre>`;
+}
+
+function iteration(i: Iteration, index: number, cli: Commands) {
   if (!Object.hasOwn(labels, i.status)) throw Error("Unknown iteration status.");
   const d = i.decision;
   const e = d?.evidence;
@@ -179,6 +191,7 @@ function iteration(i: Iteration, index: number) {
             : "Awaiting a decision. Resume or abandon this iteration first."
           : "Stopped without a decision."
     }
+    ${i.incomparable ? "<p>" + text(i.incomparable) + "</p>" : ""}
     ${i.reason ? "<p>" + text(i.reason) + "</p>" : ""}
     ${i.observedHarm ? '<strong class="reject">Regression observed in a matched trial</strong>' : ""}
     ${e?.focus ? `<p><b>Inspect</b> ${text(e.focus.caseId)} · Trial ${number(e.focus.trial)}</p>` : ""}
@@ -186,18 +199,11 @@ function iteration(i: Iteration, index: number) {
     <div>${d ? scorecard(d, i.parent) : ""}
     <p class="note">${number(i.completed)} / ${number(i.planned)} attempts recorded${usage ? " · " + usage : ""}
     ${i.maxTokens ? " · Budget " + number(i.maxTokens) + " tokens" : ""}</p>
-    ${
-      i.status === "pending" && i.maxTokens && i.spendUnknown
-        ? `<p>Review the recorded attempts and close the stopped iteration.</p><pre><code>agent-lab abandon ${text(i.base)}</code></pre>`
-        : i.status === "pending"
-          ? `<p>Resume with the original configuration after checking the budget.</p>
-      <pre><code>agent-lab iterate --split ${text(i.split)} --resume ${text(i.base)}</code></pre>`
-          : ""
-    }
-    </div></div>${commands(i)}</article>`;
+    ${followUp(i, cli)}
+    </div></div>${commands(i, cli)}</article>`;
 }
 
-function savedBaseline({ current, pending, iterations, versions }: History) {
+function savedBaseline({ current, pending, iterations, versions }: History, project: Project) {
   const saved = iterations.find(i => i.version === current && i.status === "promote");
   if (!current || !saved || saved.decision?.action !== "promote") return "";
   const { base, candidate, expected, losses } = saved.decision.metrics;
@@ -209,10 +215,11 @@ function savedBaseline({ current, pending, iterations, versions }: History) {
     ${pending ? '<p class="note">Resolve the pending iteration before changing the baseline.</p>'
       : versions.some(v => v.name === current && v.acceptedAt)
         ? '<p class="note">Ask the developer before testing another change.</p>'
-        : saved === iterations.at(-1) ? nextSteps({ current, previous: saved.parent }) : ""}`;
+        : saved.currentAction ? `<p class="hold">${text(saved.reason ?? "Recheck this historical decision with the current policy.")}</p>`
+        : saved === iterations.at(-1) ? nextSteps({ ...project, current, previous: saved.parent }) : ""}`;
 }
 
-function versions({ current, versions, selections, iterations }: History) {
+function versions({ current, versions, selections, iterations }: History, { lab, configArg }: Commands) {
   return `<div class="versions">${versions
     .map((v) => {
       const index = iterations.findIndex((i) => i.version === v.name);
@@ -231,21 +238,38 @@ function versions({ current, versions, selections, iterations }: History) {
     })
     .join("")}
   <details><summary>Switch the baseline or restore a saved version</summary>
-    <p>Use <code>agent-lab select VERSION</code> to change the baseline for future iterations.
+    <p>Use <code>${lab} select VERSION${configArg}</code> to change the baseline for future iterations.
     Resolve any pending iteration first. Project files stay unchanged.</p>
-    <p>Use <code>agent-lab restore VERSION --out FILE</code> to recover the exact source to a new file.
-    Add <code>--config FILE</code> when using a custom configuration.</p>
+    <p>Use <code>${lab} restore VERSION --out FILE${configArg}</code> to recover the exact source to a new file.
+    ${configArg ? "" : "Add <code>--config FILE</code> when using a custom configuration."}</p>
     ${versions.map((v) => `<p>${text(v.name)} · SHA-256 <code>${text(v.digest)}</code></p>`).join("")}</details>`;
 }
 
-export function renderHistory(data: History, initial?:{run:string;verified:number;expected:number;incomplete:boolean;iterate:string}): string {
+export function renderHistory(
+  data: History,
+  initial?: {
+    run: string;
+    verified: number;
+    expected: number;
+    incomplete: boolean;
+    unscored?: number;
+    iterate: string;
+  },
+  project: Project = {},
+): string {
+  const cli = portableCommands(project);
   checkForCredentials(JSON.stringify(data));
   const digest = createHash("sha256").update(styles).digest("base64");
   const { current, iterations } = data;
+  const first = !initial ? "" : initial.unscored
+    ? `${count(initial.unscored, "unscored probe")} on dev · No performance claim`
+    : initial.incomplete
+      ? "Incomplete dev run · No performance claim"
+      : `${initial.verified} / ${initial.expected} verified on dev`;
   const counts = (Object.keys(labels) as Iteration["status"][])
     .map((status) => {
       const count = iterations.filter((i) => i.status === status).length;
-      if (!count && (status === "pending" || status === "abandoned")) return "";
+      if (!count && (status === "pending" || status === "abandoned" || status === "incomparable")) return "";
       return `<span class="${status}"><b>${count}</b> ${labels[status].toLowerCase()}</span>`;
     })
     .join("");
@@ -257,17 +281,17 @@ export function renderHistory(data: History, initial?:{run:string;verified:numbe
 <body><header id="top"><strong>Agent Lab</strong>
 ${current ? '<nav aria-label="History"><a href="#versions">Versions</a><a href="#iterations">Iterations</a></nav>' : ""}</header>
 <main><section id="versions" tabindex="-1">
-<div class="label">Local version history</div>
-${initial?`<p>First baseline · ${initial.verified} / ${initial.expected} verified on dev${initial.incomplete?" · incomplete":""}<br><code>agent-lab diagnose ${text(initial.run)}</code></p>`:""}
+<div class="label">Local version history</div>${cli.hint}
+${initial ? `<p>First baseline · ${first}<br><code>${cli.lab} diagnose ${text(initial.run)}</code></p>` : ""}
 ${
   current
     ? `<h1>Current baseline · ${text(current)}</h1>
-${savedBaseline(data)}<div class="row">${counts}</div>${versions(data)}</section>
+${savedBaseline(data, project)}<div class="row">${counts}</div>${versions(data, cli)}</section>
 <section id="iterations" tabindex="-1"><h2>Iterations</h2>
 <p class="note">Newest first. Each candidate is compared with its parent on the same cases.
 Development results are exploratory. Only a locked final comparison can advance the local baseline.</p>
-${iterations.map(iteration).reverse().join("")}`
-    : `<h1>No saved iterations</h1><p>Start with <code>${text(initial?.iterate??"agent-lab iterate --split dev")}</code> in your project.</p>`
+${iterations.map((i, index) => iteration(i, index, cli)).reverse().join("")}`
+    : `<h1>No saved iterations</h1><p>Start with <code>${cli.lab} iterate${cli.iterateArgs} --split dev</code> in your project.</p>`
 }
 </section></main>
 <footer class="row note"><a href="#top">Back to top</a>Private snapshot · Review hypotheses and case names before sharing.</footer>

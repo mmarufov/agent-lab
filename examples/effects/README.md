@@ -4,7 +4,7 @@ Both programs say “Each requested receipt is queued exactly once.” The candi
 
 ## Run locally
 
-Use Node 24 and `agent-lab` on your PATH. On macOS the runner uses `sandbox-exec`. On Linux it needs Docker running with `node:24-slim` already available. The experiment uses no network, accounts or model. No receipt leaves the disposable database.
+Use Node 24 and `agent-lab` on your PATH. On macOS the runner uses `sandbox-exec`. On Linux it needs Docker running with `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` already available. The experiment uses no network, accounts or model. No receipt leaves the disposable database.
 
 From a parent directory, run `agent-lab init --effects receipts` and `cd receipts`. If you already have the example open, start here.
 

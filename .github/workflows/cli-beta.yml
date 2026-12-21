@@ -1,0 +1,182 @@
+name: CLI beta candidate
+
+# Dispatched by a maintainer. By default this only packages and tests.
+on:
+  workflow_dispatch:
+    inputs:
+      stage_beta:
+        description: Stage this verified beta tag for separate npm approval
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-beta
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      sha256: ${{ steps.digest.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Require a protected beta tag and successful main verification
+        if: inputs.stage_beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_REPOSITORY" = mmarufov/agent-lab
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.protected')" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verification.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')" = success
+      - name: Build the tarball and standalone artifacts once
+        env:
+          CLI_NPM_PACKAGE: ${{ vars.CLI_NPM_PACKAGE }}
+          STAGE_BETA: ${{ inputs.stage_beta }}
+        run: |
+          set -eu
+          # The official Node 24.24.0 distribution bundles npm 11.21.3.
+          test "$(npm --version)" = 11.21.3
+          npm stage publish --help > /dev/null
+          npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
+          (cd packages/cli && npm audit signatures)
+          node --test scripts/release/artifact.test.mjs
+          if [ "$STAGE_BETA" = true ]; then
+            node scripts/release/prepare.mjs "$RUNNER_TEMP/cli" --beta
+          else
+            node scripts/release/prepare.mjs "$RUNNER_TEMP/cli"
+          fi
+      - id: digest
+        run: |
+          cd "$RUNNER_TEMP/cli"
+          sha256sum -c SHA256SUMS
+          echo "sha256=$(sha256sum agent-lab.tgz | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-lab-cli-${{ github.sha }}
+          path: ${{ runner.temp }}/cli/
+          if-no-files-found: error
+          retention-days: 5
+
+  consumer:
+    needs: candidate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/cli
+          digest-mismatch: error
+      - name: Exercise exactly the bytes under review
+        env:
+          SHA256: ${{ needs.candidate.outputs.sha256 }}
+        run: |
+          set -eu
+          (cd "$RUNNER_TEMP/cli" && shasum -a 256 -c SHA256SUMS)
+          archive="$RUNNER_TEMP/cli/agent-lab.tgz"
+          echo "$SHA256  $archive" | shasum -a 256 -c -
+          if [ "$RUNNER_OS" = Linux ]; then
+            docker pull node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+          fi
+          node tests/experiments/cli-packed.mjs "$archive"
+
+  portable:
+    needs: candidate
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 24.0.0
+          - os: windows-latest
+            node: 24.24.0
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact }}
+          merge-multiple: true
+          path: cli
+          digest-mismatch: error
+      - name: Check the standalone install and replay without executing guests
+        shell: bash
+        env:
+          SHA256: ${{ needs.candidate.outputs.sha256 }}
+        run: |
+          set -eu
+          echo "$SHA256  cli/agent-lab.tgz" | sha256sum -c -
+          (cd cli && sha256sum -c SHA256SUMS)
+          mkdir project
+          cd project
+          echo '{"private":true}' > package.json
+          npm install --offline --ignore-scripts --no-audit --no-fund ../cli/agent-lab.tgz
+          node ../cli/agent-lab.mjs install --preview
+          test ! -e .agent-lab
+          node ../cli/agent-lab.mjs install
+          cmp ../cli/agent-lab.mjs .agent-lab/bin/agent-lab.mjs
+          node .agent-lab/bin/agent-lab.mjs demo --framework openclaw --out results.html
+          test -s results.html
+
+  stage:
+    if: inputs.stage_beta && github.repository == 'mmarufov/agent-lab' && startsWith(github.ref, 'refs/tags/cli-v') && github.ref_protected
+    needs: [candidate, consumer, portable]
+    environment: npm-beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      # No checkout, installation, project code, or reusable publishing token.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/cli
+          digest-mismatch: error
+      - name: Stage the reviewed bytes for maintainer approval on npm
+        env:
+          SHA256: ${{ needs.candidate.outputs.sha256 }}
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/cli/agent-lab.tgz"
+          echo "$SHA256  $archive" | sha256sum -c -
+          test "$(npm --version)" = 11.21.3
+          npm stage publish "$archive" --tag beta --access public --ignore-scripts --registry=https://registry.npmjs.org/

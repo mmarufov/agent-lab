@@ -1,12 +1,17 @@
+import { boundedFile, sourceRows, workloadReader } from "./inputs";
+import { hostPlan, hostScope } from "./host";
+import { loadHost } from "./host-process";
 import { isUtf8 } from "node:buffer";
 import { hostname } from "node:os";
 import { runVerifier } from "./verifier";
+import { checkGroups, checkLimits, type RunLimits } from "./limits";
+import { claimDirectory, ensureStore, localDirectory, withStudyLock } from "./writer";
+import { requireUnseen } from "./freshness";
 import { randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
-  readFileSync,
+  lstatSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -39,10 +44,10 @@ import {
   verifyTrace,
   type Trace,
 } from "./trace";
-import { compareRuns } from "./compare";
+import { compareRuns, IncomparablePairError } from "./compare";
 
 function read(file: string) {
-  const bytes = readFileSync(file);
+  const bytes = boundedFile(file, 128 * 1024 * 1024);
   if (!isUtf8(bytes) || bytes.includes(0))
     throw Error("Expected UTF-8 text: " + basename(file));
   return bytes.toString("utf8");
@@ -50,6 +55,9 @@ function read(file: string) {
 const json = (file: string) => JSON.parse(read(file));
 const write = (file: string, value: unknown) =>
   writeFileSync(file, JSON.stringify(value) + "\n", {
+    // Flush the start marker before an external action and its result before
+    // publication. Recovery must never repeat an ambiguous side effect.
+    flush: true,
     mode: 0o600,
     flag: "wx",
   });
@@ -58,9 +66,16 @@ const directory = (path: string) =>
 function location(id: string) {
   if (!/^exp-[0-9a-f-]{36}$/.test(id))
     throw Error("Invalid experiment ID. Use an exp- ID from run or pair.");
-  return resolve(".agent-lab", id);
+  const root = resolve(".agent-lab");
+  const path = join(root, id);
+  if (localDirectory(root) && localDirectory(path)) {
+    localDirectory(join(path, "attempts"));
+    localDirectory(join(path, "private"));
+  }
+  return path;
 }
-interface Adapter {
+export interface Adapter {
+  stopped?: () => boolean;
   doctor(root: string, settings: unknown, base: string): Promise<string>;
   preload?(options: {
     settings: unknown;
@@ -81,7 +96,7 @@ interface Adapter {
     home: string;
     cwd: string;
     raw: string;
-    execute: (g: Guest) => Promise<string>;
+    execute: (g: Guest, shutdown?: AbortSignal) => Promise<string>;
   }): Promise<Trace>;
 }
 function separateGroups(config: Config) {
@@ -95,9 +110,7 @@ export function checkWorkload(config: Config, expected?: Manifest) {
     throw Error(
       "Limit each experiment to 1,000 cases and 10,000 attempts per arm.",
     );
-  const groups = new Set(config.cases.map(c => c.group));
-  if (new Set([...groups].map(group => group.toLowerCase())).size !== groups.size)
-    throw Error("Use one consistent spelling for each group. Groups differing only in case are not separate.");
+  checkGroups(config.cases);
   if (expected) separateGroups(config);
   if (expected && (
     config.task !== expected.task || config.objective !== expected.objective ||
@@ -116,7 +129,9 @@ async function prepare(
   const baseline = options?.baseline;
   const developmentLock = options?.selected;
   const root = dirname(resolve(file));
-  const config = configSchema.parse(json(file));
+  const read = workloadReader(file);
+  const rawConfig = read(resolve(file));
+  const config = configSchema.parse(JSON.parse(rawConfig));
   if (developmentLock) {
     if (config.lock && config.lock !== developmentLock)
       throw Error("Configured lock conflicts with the development selection.");
@@ -140,15 +155,7 @@ async function prepare(
   const selected = config.cases.filter((c) => c.split === split);
   if (!selected.length) throw Error("No cases for this split.");
   const count = (options?.variant === "both" ? 2 : 1) * selected.length * trials;
-  if (
-    options?.maxAttempts !== undefined &&
-    (!Number.isSafeInteger(options.maxAttempts) || count > options.maxAttempts)
-  )
-    throw Error(
-      "Plan requires " +
-        count +
-        " attempts. Increase --max-attempts or select a smaller split.",
-    );
+  checkLimits(options ?? {}, count, measurement === "provider");
   const labels = new Map<string, string>();
   const cases = selected.map((c) => {
     const source = read(path(c.source)),
@@ -157,9 +164,7 @@ async function prepare(
     labels.set(c.id, label);
     if (
       !source.trim() ||
-      source
-        .trimEnd()
-        .split("\n")
+      sourceRows(source)
         .some(
           (l, i) => !l.startsWith("L" + String(i + 1).padStart(4, "0") + " "),
         )
@@ -198,24 +203,38 @@ async function prepare(
     );
   if (measurement === "provider" && !config.adapter)
     throw Error("Provider evidence requires a trusted recorder adapter.");
-  const adapter = config.adapter
-    ? hash(read(path(config.adapter)))
-    : hash("process-v1");
+  const source = config.adapter ? read(path(config.adapter)) : undefined;
+  const adapter = hash(source ?? "process-v1");
   // Reject drift before importing an unexpected host adapter. Runtime
   // identity is checked separately once the approved doctor has run.
   const expected = options?.validationParent;
   if (expected && (adapter !== expected.adapter || hash(base) !== expected.sourceHash ||
       hash(verifier) !== expected.verifier))
     throw Error("Validation requires the same baseline, adapter, verifier, task and settings.");
-  const plugin: Adapter | undefined = config.adapter
-    ? await import(pathToFileURL(path(config.adapter)).href + "?v=" + adapter)
-    : undefined;
-  const sandbox = sandboxIdentity();
+  const reviewing = !options;
+  const host = hostPlan(file, rawConfig, config, source, verifier, process.cwd(), read);
+  const scope = hostScope.getStore();
+  if (scope && !reviewing && !host.authorized)
+    throw Error("Execution requires review. Run agent-lab doctor --config FILE on this configuration. Review the listed code and settings before supplying AGENT_LAB_TRUST_DIGEST. See agent-lab guide trust.");
+  const sandbox = reviewing ? "static preview" : sandboxIdentity();
+  let plugin: Adapter | undefined;
+  if (!reviewing && config.adapter && source !== undefined) {
+    if (!scope) {
+      plugin = await import(pathToFileURL(path(config.adapter)).href + "?v=" + adapter);
+    } else if (host.kind === "custom") {
+      plugin = await loadHost(path(config.adapter), adapter, timeoutMs, [root, config.settings, base]);
+    } else {
+      // Use the actual verified snapshot, never a second import from a mutable path.
+      const url = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
+      plugin = await import(url);
+    }
+  }
   const runtime = [
     "runner/1",
     sandbox,
     "settings=" + hash(config.settings ?? {}),
-    plugin ? await plugin.doctor(root, config.settings, base) : "process-v1",
+    ...(config.hostFiles?.length ? ["hostFiles=" + hash(host.files)] : []),
+    reviewing ? "unexecuted" : plugin ? await plugin.doctor(root, config.settings, base) : "process-v1",
   ].join(" ");
   const common = {
     version: 1 as const,
@@ -293,6 +312,7 @@ async function prepare(
     candidate,
     labels,
     verifier,
+    host,
     plugin,
     sandbox,
   };
@@ -304,6 +324,13 @@ export async function doctor(config: string, split?: string) {
     p.manifest("doctor", "candidate");
   return {
     ok: true as const,
+    host: p.host,
+    static: true as const,
+    trials: p.common.trials,
+    timeoutMs: p.common.timeoutMs,
+    measurement: p.common.measurement,
+    attemptsPerArm: p.common.cases.length * p.common.trials,
+    pairedAttempts: 2 * p.common.cases.length * p.common.trials,
     changed,
     split: p.common.split,
     identity: p.manifest("doctor", "base").identity,
@@ -343,9 +370,10 @@ async function attempt(
   const parent = location(m.id);
   const raw = join(parent, "private", id);
   directory(raw);
-  const temp = mkdtempSync(join(parent, "guest-")),
+  const temp = join(parent, "guest-" + id),
     cwd = join(temp, "job"),
     home = join(temp, "home");
+  mkdirSync(temp, { mode: 0o700 });
   directory(cwd);
   directory(home);
   const startedAt = new Date().toISOString(),
@@ -365,8 +393,8 @@ async function attempt(
     const code = p[m.variant],
       source = c.source,
       task = m.task;
-    const launch = (g: Guest) =>
-      execute(g, m.timeoutMs, signal, raw, p.sandbox);
+    const launch = (g: Guest, shutdown?: AbortSignal) =>
+      execute(g, m.timeoutMs, shutdown ? AbortSignal.any([signal, shutdown]) : signal, raw, p.sandbox);
     if (p.plugin) {
       const captured = traceSchema.parse(
         await p.plugin.invoke({
@@ -435,7 +463,7 @@ async function attempt(
     const diagnostic =
       message.startsWith("Guest failed") &&
       existsSync(join(raw, "stderr")) &&
-      readFileSync(join(raw, "stderr")).length
+      lstatSync(join(raw, "stderr")).size
         ? "stderr"
         : "error.txt";
     error =
@@ -488,6 +516,12 @@ function recover(
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ESRCH") throw e;
   }
+  // Only a dead, local writer's exact attempt directory may be reclaimed.
+  // Old versions used anonymous temporary names, which cannot be attributed.
+  if (typeof id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
+    throw Error("Invalid interrupted attempt ID.");
+  const stale = join(location(manifest.id), "guest-" + id);
+  if (localDirectory(stale)) rmSync(stale, { recursive: true });
   if (existsSync(file + ".tmp")) {
     const a = attemptSchema.parse(json(file + ".tmp"));
     if (a.id !== id || a.caseId !== caseId || a.trial !== trial)
@@ -518,14 +552,12 @@ function recover(
   write(file, attemptSchema.parse(partial));
 }
 
-export interface Options {
+export interface Options extends RunLimits {
   validationParent?: Manifest;
   validationKey?: string;
   /** A local version selected by the iteration ledger. Never overwrite project files. */
   baseline?: { code: string; original: string };
   selected?: string;
-  maxAttempts?: number;
-  maxTokens?: number;
   onPlan?: (base: Manifest, config: Config) => void;
   onReady?: (manifests: Manifest[]) => void;
   config: string;
@@ -540,81 +572,122 @@ export async function run(o: Options) {
     throw Error(
       "Use pair --split final with a locked candidate for held-out evaluation.",
     );
-  const p = await prepare(o.config, o.split, o);
-  if (
-    o.maxTokens !== undefined &&
-    (!Number.isSafeInteger(o.maxTokens) ||
-      o.maxTokens < 1 ||
-      p.config.measurement !== "provider")
-  )
-    throw Error(
-      "--max-tokens requires positive limits and a trusted provider recorder.",
-    );
-  const store = resolve(".agent-lab");
-  directory(store);
-  if (!existsSync(join(store, ".gitignore")))
-    writeFileSync(join(store, ".gitignore"), "*\n", { flag: "wx" });
   const variants =
     o.variant === "both" ? (["base", "candidate"] as const) : [o.variant];
   const ids: string[] = o.resume
     ? json(join(location(o.resume), "series.json"))
     : variants.map(() => "exp-" + randomUUID());
   if (
+    !Array.isArray(ids) ||
     new Set(ids).size !== ids.length ||
     ids.length !== variants.length ||
     (o.resume && !ids.includes(o.resume))
   )
     throw Error("Resume with the original command and split.");
-  const series =
-    ids.length === 2
-      ? { base: ids[0], candidate: ids[1], lock: hash(p.candidate) }
-      : undefined;
-  const manifests = variants.map((v, i) => p.manifest(ids[i], v, series));
-  o.onPlan?.(manifests[0], p.config);
-  // Pin the repair question as well as the workload. A plain pair resume
-  // must not bypass the validation command or drop its spending limit.
-  const receipt = join(location(ids[0]), "validation.json");
-  const budget = join(location(ids[0]), "validation-budget.json");
-  if (o.resume && (o.validationKey || existsSync(receipt))) {
-    if (!o.validationKey || !existsSync(receipt) || json(receipt).key !== o.validationKey)
-      throw Error("Resume with verify-fix and the original development bundle, case and required checks.");
-    if (!o.maxTokens && existsSync(budget))
-      throw Error("Resume with an explicit --max-tokens total. Earlier attempts count toward the limit.");
-  }
-  for (const m of manifests) {
-    const path = location(m.id);
-    const ownership = join(path, "iteration.json");
+  const root = location(ids[0]);
+  const receipt = join(root, "validation.json");
+  const budget = join(root, o.validationKey ? "validation-budget.json" : "token-budget.json");
+  // Claim either arm through the same directory before running any resumed
+  // adapter. For a new series, first check the complete plan without writing.
+  let release: (() => void) | undefined;
+  try {
     if (o.resume) {
-      if (!o.onReady && existsSync(ownership))
-        throw Error(
-          "This run belongs to version history. Resume through agent-lab iterate.",
-        );
-      if (
-        JSON.stringify(json(join(path, "series.json"))) !==
-          JSON.stringify(ids) ||
-        JSON.stringify(inspect(m.id).manifest) !== JSON.stringify(m)
-      )
-        throw Error("Resume refused. Frozen inputs or runtime changed.");
-    } else {
-      directory(join(path, "attempts"));
-      if (o.onReady) write(ownership, { version: 1 });
-      write(join(path, "manifest.json"), m);
-      write(join(path, "series.json"), ids);
+      release = claimDirectory(root, "Run");
+      if (o.validationKey || existsSync(receipt)) {
+        if (!o.validationKey || !existsSync(receipt) || json(receipt).key !== o.validationKey)
+          throw Error("Resume with verify-fix and the original development bundle, case and required checks.");
+      }
+      if (!o.onReady && existsSync(join(root, "iteration.json")))
+        throw Error("This run belongs to version history. Resume through agent-lab iterate.");
+      // Iterations inherit their limit via history. Other collectors require
+      // the total explicitly on every subsequent resume of a limited run.
+      if (!o.onReady && !o.maxTokens && existsSync(budget))
+        throw Error("Resume with an explicit --max-tokens total. Earlier attempts count toward the limit.");
     }
+    const p = await prepare(o.config, o.split, o);
+    const series =
+      ids.length === 2
+        ? { base: ids[0], candidate: ids[1], lock: hash(p.candidate) }
+        : undefined;
+    const manifests = variants.map((v, i) => p.manifest(ids[i], v, series));
+    o.onPlan?.(manifests[0], p.config);
+    if (o.resume) {
+      // Already registered. Check both frozen records before looking for
+      // competing exposures and before launching another attempt.
+      for (const m of manifests) {
+        const path = location(m.id);
+        if (Boolean(o.onReady) !== existsSync(join(path, "iteration.json")) ||
+            JSON.stringify(json(join(path, "series.json"))) !== JSON.stringify(ids) ||
+            JSON.stringify(inspect(m.id).manifest) !== JSON.stringify(m))
+          throw Error("Resume refused. Frozen inputs or runtime changed.");
+      }
+      if (o.split === "final") await withStudyLock(() => requireUnseen(manifests[0]));
+      if (!o.onReady && o.maxTokens && !existsSync(budget))
+        write(budget, { version: 1, initial: o.maxTokens });
+    } else {
+      ensureStore();
+      // Every collector, including a standalone dev run, publishes through
+      // the same short critical section. The first final reserves both arms.
+      await withStudyLock(() => {
+        requireUnseen(manifests[0]);
+        mkdirSync(root, { mode: 0o700 });
+        release = claimDirectory(root, "Run");
+        if (o.validationKey) write(receipt, { version: 1, key: o.validationKey });
+        if (!o.onReady && o.maxTokens) write(budget, { version: 1, initial: o.maxTokens });
+        for (const m of manifests) {
+          const path = location(m.id);
+          if (path !== root) mkdirSync(path, { mode: 0o700 });
+          writeFileSync(join(path, ".gitignore"), "*\n", { mode: 0o600, flag: "wx" });
+          mkdirSync(join(path, "attempts"), { mode: 0o700 });
+          if (o.onReady) write(join(path, "iteration.json"), { version: 1 });
+          write(join(path, "manifest.json"), m);
+          write(join(path, "series.json"), ids);
+        }
+      });
+    }
+    const result = await collect(o, p, ids, manifests);
+    // Versioned iterations repeat this check inside their finish transaction.
+    // Independent pairs and repair validation settle when collection returns.
+    if (o.split === "final" && !o.onReady)
+      await withStudyLock(() => requireUnseen(manifests[0]));
+    return result;
+  } catch (error) {
+    if (o.onReady && error instanceof IncomparablePairError)
+      throw Error(error.message + ". Runs preserved. Inspect history with the same configuration and close the failed iteration with abandon " + ids[0] + ".");
+    throw error;
+  } finally {
+    release?.();
   }
-  if (o.validationKey) {
-    if (!o.resume) write(receipt, {version:1, key:o.validationKey});
-    if (o.maxTokens && !existsSync(budget)) write(budget, {version:1, initial:o.maxTokens});
-  }
+}
+
+async function collect(o: Options, p: Prepared, ids: string[], manifests: Manifest[]) {
   // Publish the pair receipt only once both manifests are durable, before any attempt.
   o.onReady?.(manifests);
   for (const m of manifests)
     o.onProgress?.({ run: m.id, message: m.variant + " " + m.split });
   // A budget is a stop between attempts. A call or retry can cross it.
-  // Count the attempts skipped on resume, including any previous failures.
+  // Charge *all* existing attempts before starting work. This includes failed
+  // or interrupted slots, even if earlier slots are missing after recovery.
   let spent = 0;
   function charge(a: Attempt) {
     if (o.maxTokens) spent += a.usage?.totalTokens || Infinity;
+  }
+  const record = (m: Manifest, caseId: string, trial: number) =>
+    join(location(m.id), "attempts", caseId + "-" + trial + ".json");
+  if (o.resume) {
+    for (const m of manifests)
+      for (const c of m.cases)
+        for (let trial = 1; trial <= m.trials; trial++) {
+          const file = record(m, c.id, trial);
+          if (!existsSync(file) && existsSync(file + ".started")) {
+            recover(file, m, c.id, trial);
+            o.onProgress?.({
+              run: m.id,
+              message: c.id + " #" + trial + " recovered without repeating",
+            });
+          }
+          if (o.maxTokens && existsSync(file)) charge(attemptSchema.parse(json(file)));
+        }
   }
   let preloadMs: number | null = null;
   const controller = new AbortController(),
@@ -625,30 +698,14 @@ export async function run(o: Options) {
     outer: for (let trial = 1; trial <= p.common.trials; trial++) {
       for (const [i, c] of p.common.cases.entries()) {
         const order =
-          (i + trial + p.common.seed) % 2
+          (i + trial + (p.common.seed % 2)) % 2
             ? [...manifests].reverse()
             : manifests;
         for (const m of order) {
           if (controller.signal.aborted) break outer;
-          const file = join(
-            location(m.id),
-            "attempts",
-            c.id + "-" + trial + ".json",
-          );
-          if (existsSync(file)) {
-            if (o.maxTokens) charge(attemptSchema.parse(json(file)));
-            continue;
-          }
+          const file = record(m, c.id, trial);
+          if (existsSync(file)) continue;
           const marker = file + ".started";
-          if (existsSync(marker)) {
-            recover(file, m, c.id, trial);
-            if (o.maxTokens) charge(attemptSchema.parse(json(file)));
-            o.onProgress?.({
-              run: m.id,
-              message: c.id + " #" + trial + " recovered without repeating",
-            });
-            continue;
-          }
           // A pause request is honored only between slots. Do not create a
           // start marker or count a never-launched attempt as interrupted.
           if (o.maxTokens && spent >= o.maxTokens) {
@@ -698,8 +755,9 @@ export async function run(o: Options) {
                 preloadMs +
                 " ms, excluded from attempt timing",
             });
-            if (controller.signal.aborted) break outer;
+            if (controller.signal.aborted || (o.pauseFile && existsSync(o.pauseFile))) break outer;
           }
+          if (p.plugin?.stopped?.()) break outer;
           const id = randomUUID();
           write(marker, {
             id,
@@ -724,8 +782,18 @@ export async function run(o: Options) {
     process.off("SIGTERM", abort);
   }
   const runs = ids.map(inspect);
+  const tokenBudget = o.maxTokens
+    ? { maxTokens: o.maxTokens, spent: Number.isSafeInteger(spent) ? spent : null, reached: spent >= o.maxTokens }
+    : null;
+  if (tokenBudget)
+    o.onProgress?.({
+      run: ids[0],
+      message: "Token budget " + (tokenBudget.spent ?? "unknown") + " / " + tokenBudget.maxTokens +
+        (spent > tokenBudget.maxTokens && tokenBudget.spent !== null ? " • crossed in the last attempt" : ""),
+    });
   return {
     runs,
+    budget: tokenBudget,
     preloadMs,
     comparison: runs.length === 2 ? compareRuns(runs[0], runs[1]) : undefined,
   };

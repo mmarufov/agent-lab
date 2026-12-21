@@ -124,7 +124,8 @@ function installation(settings) {
     check(lstatSync(path, {throwIfNoEntry:false})?.isFile() && realpathSync(path).startsWith(modules + "/"),
       "Install " + name + " locally. Workspace links outside node_modules aren't supported.");
     const bytes = read(path, 1024*1024);
-    const pkg = JSON.parse(bytes);
+    check(isUtf8(bytes), "SDK manifest must be valid UTF-8.");
+    const pkg = JSON.parse(bytes.toString("utf8"));
     check(pkg.name === name && typeof pkg.version === "string", "Invalid SDK manifest for " + name);
     return [name, pkg.version, hash(bytes)];
   });
@@ -278,7 +279,9 @@ export async function invoke({ settings, code, cwd, home, seed, trial, raw, sign
         check(size<=128*1024,"SDK request exceeds 128 KiB.");
         chunks.push(chunk);
       }
-      const request = JSON.parse(Buffer.concat(chunks));
+      const data = Buffer.concat(chunks);
+      check(isUtf8(data), "SDK request must be valid UTF-8.");
+      const request = JSON.parse(data.toString("utf8"));
       const turn = calls.length+1;
       const results = [];
       const {messages, tools:declared} = prepare(request, input, calls.at(-1), results);

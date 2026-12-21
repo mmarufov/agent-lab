@@ -47,3 +47,18 @@ it("rejects a failed subprocess even when stdout contains a valid result", async
     verify('process.stdout.write("x".repeat(2**21))', "test"),
   ).rejects.toThrow(/maxBuffer/);
 });
+
+it("reaps inherited verifier pipes without waiting for a helper to finish", async () => {
+  const body = `
+    import { spawn } from "node:child_process";
+    const helper = spawn(process.execPath, ["-e", "setTimeout(()=>{},5000)"], {stdio:"inherit"});
+    helper.unref();
+    console.log("graded");
+  `;
+  expect(await verify(body, "", 2000)).toBe("graded\n");
+});
+
+it("rejects invalid verifier bytes before they can be coerced into valid JSON", async () => {
+  await expect(verify('process.stdout.write(Buffer.from([34, 255, 34]))', "")).rejects.toThrow(/UTF-8/);
+  await expect(verify('process.stdout.write(Buffer.from([226, 130, 172]))', "")).resolves.toBe("€");
+});

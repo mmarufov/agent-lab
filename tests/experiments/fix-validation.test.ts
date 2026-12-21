@@ -1,3 +1,4 @@
+import { fixtureEnv } from "./host.fixture";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -28,7 +29,7 @@ function cli(status: number, ...args: string[]) {
   const p = spawnSync(
     process.execPath,
     ["--import", tsx, resolve("scripts/lab.ts"), ...args, "--json"],
-    { cwd: root, encoding: "utf8", timeout: 20000 },
+    { cwd: root, env: fixtureEnv(root), encoding: "utf8", timeout: 20000 },
   );
   expect(p.status, p.stderr + p.stdout).toBe(status);
   const body = JSON.parse(p.stdout);
@@ -217,7 +218,8 @@ it("resumes a failed preload with the original pair and unchanged final inputs o
   write("stop", "");
   const args = [...fix, ...live, ...bundle];
   const stopped = cli(2, ...args);
-  expect(stopped.error.message).toMatch(/simulated interruption/);
+  expect(stopped.error.message).toMatch(/failed during preload/);
+  expect(stopped.error.message).not.toContain("simulated interruption");
   const id = stopped.error.message.match(/--resume (exp-[a-f0-9-]+)/)?.[1];
   expect(id).toBeTruthy();
   const pending = runs();
@@ -303,6 +305,13 @@ it("rejects drift and development overlap before preloading or creating any vali
   expect(existsSync(file("activity"))).toBe(false);
   expect(existsSync(file("validation"))).toBe(false);
 }, 30000);
+
+it("validates imported evidence in a fresh project without a local journal", () => {
+  rmSync(file(".agent-lab"), { recursive: true });
+  expect(cli(0, ...fix, ...live, ...bundle).result.status).toBe("pass");
+  expect(runs()).toHaveLength(2);
+  expect(read(".agent-lab/.gitignore")).toBe("*\n");
+}, 25000);
 
 it.each([false, true])(
   "records one locked pair and replays it offline (regression: %s)",

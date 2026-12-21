@@ -41,13 +41,18 @@ in [the experiment tests](tests/experiments/) and run it with `pnpm test <path>`
 
 - Run `pnpm test tests/experiments` for the experiment suite, plus `pnpm typecheck`
   and `pnpm lint` for TypeScript changes. Guest execution uses `sandbox-exec` on
-  macOS. On Linux, start Docker and run `docker pull node:24-slim` first.
+  macOS. On Linux, start Docker and run `docker pull node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` first.
 - For packaging, guides or skills, run `pnpm test:cli`. This packs the CLI, installs
   it offline in a temporary project and tests the standalone executable. Keep the
   [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](.claude/skills/agent-lab/SKILL.md)
   skill files identical.
 - For database, browser and adapter checks, follow the setup in the
   [verification workflow](.github/workflows/verification.yml).
+
+To exercise a specific release archive, follow the [CLI release guide](docs/cli-release.md).
+It covers the file list, dependency signatures, Linux and macOS consumer checks,
+and separate approval for public distribution. For confidential issues use
+the [security policy](SECURITY.md).
 
 ## Share the result
 

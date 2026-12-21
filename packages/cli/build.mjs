@@ -3,6 +3,10 @@ import { gzipSync } from "node:zlib";
 import { z } from "zod";
 import { chmodSync, copyFileSync, cpSync, readFileSync, rmSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 
+if (!process.versions.node.startsWith("24.")) {
+  throw new Error("Building Agent Lab requires Node 24.");
+}
+
 const skill = "../../.agents/skills/agent-lab/SKILL.md";
 if (!readFileSync(skill).equals(readFileSync("../../.claude/skills/agent-lab/SKILL.md"))) {
   throw new Error("Codex and Claude Code skills must match");
@@ -59,7 +63,16 @@ for (const topic of topics) embedded[topic+"-guide.md"]=readFileSync("../../docs
 for (const name of JSON.parse(readFileSync("src/openclaw.json", "utf8"))) {
   embedded["openclaw/" + name] = readFileSync("../../examples/openclaw/" + name, "utf8");
 }
-const license = readFileSync("dist/ZOD-LICENSE.txt", "utf8");
+const license = readFileSync("LICENSE", "utf8");
+const zodLicense = readFileSync("dist/ZOD-LICENSE.txt", "utf8");
+const notices = readFileSync("THIRD_PARTY_NOTICES.md", "utf8");
+if (!notices.includes(readFileSync("node_modules/es-module-lexer/LICENSE", "utf8").trim()))
+  throw Error("Update third-party notices before bundling the JavaScript module lexer.");
+const banner = `#!/usr/bin/env node
+/*! ${license.replaceAll("*/", "* /")}
+${notices.replaceAll("*/", "* /")}
+Zod
+${zodLicense.replaceAll("*/", "* /")}*/`;
 await build({
   entryPoints: ["src/bin.ts"],
   bundle: true,
@@ -70,7 +83,7 @@ await build({
   alias: { zod: "./node_modules/zod" },
   preserveSymlinks: true,
   define: { __AGENT_LAB_ASSETS__: JSON.stringify(embedded) },
-  banner: { js: "#!/usr/bin/env node\n/*! Zod\n" + license + "*/" },
+  banner: { js: banner },
   outfile: "dist/agent-lab.mjs",
 });
 // npm pack preserves permission bits. Normalize only the public package

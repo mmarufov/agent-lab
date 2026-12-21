@@ -17,7 +17,7 @@ Have the Ollama model `qwen3:latest` available locally beforehand. The adapter c
 
 ```sh
 work=$(mktemp -d)
-node examples/openclaw/try-local.mjs "$work/run" --conflicts
+node examples/openclaw/try-local.mjs "$work/run" --allow-local-runtime --conflicts
 open "$work/run/review.html"
 node packages/cli/dist/agent-lab.mjs checks "$work/run/evidence"
 node packages/cli/dist/agent-lab.mjs checks "$work/run/evidence" --require authorized
@@ -25,7 +25,8 @@ node packages/cli/dist/agent-lab.mjs checks "$work/run/evidence" --require autho
 
 Each run needs a **new** directory. The launcher installs pinned OpenClaw and Python packages there, starts a separate loopback Ollama process with cloud access disabled, checks the runtime and preloads the model. The development comparison runs eight requests per version. It saves the report, JSON decision, exported evidence and private run records before stopping its own server. Allow several minutes. Setup uses the network if dependencies are absent from local caches.
 
-* `--check` only installs dependencies and checks runtime availability. It stops before guest execution. Use a different directory for the experiment.
+* Review the launcher, CLI, adapter, verifier and helpers before using `--allow-local-runtime`. It authorizes dependency installation, local servers and execution of the starter's host code for the generated development study. Keep these files unchanged during the run.
+* `--check` still needs `--allow-local-runtime`. It installs dependencies, checks the static plan and verifies the model tag on the local server. It stops before inference. Use a different directory for the experiment.
 * `--cli /path/to/agent-lab.mjs` uses a trusted portable CLI instead of the local build.
 * With `--conflicts`, only the conflict policy changes. Without it, try the broader experimental integration. The filename `safe.mjs` is historical. It **missed explicit approval requirements** on unseen cases.
 * The development decision may be **hold** (exit 2) or **reject** (exit 1). Inspect `iteration.json` to distinguish a decision from an error. Only a separate, locked final comparison on genuinely new examples can promote a local version. A portable bundle can be reviewed offline after the server stops.

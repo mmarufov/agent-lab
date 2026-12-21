@@ -1,3 +1,5 @@
+import { parseArgs } from "node:util";
+import { repositoryCommand } from "./repository-command";
 import { createPool } from "./database";
 import { createTrial } from "./fixtures";
 import { migrate } from "./migrate";
@@ -74,61 +76,70 @@ function printDailyEvaluation(report: DailyEvidenceReport, frozen: boolean, inte
 // A finished run whose record no longer verifies fails evaluation, whatever its checks say.
 const unsound = (integrity: RunIntegrity) => integrity.status === "mismatch" || integrity.status === "missing";
 
-const pool = createPool();
-try {
-  const [command, trialId, format, ...extra] = process.argv.slice(2);
-  const lab = createLab(pool);
-  if (command === "migrate") {
-    await migrate(pool);
-    console.log("Database schema is ready.");
-  } else if (command === "init") {
-    console.log(JSON.stringify(await createTrial(pool), null, 2));
-  } else if (command === "inspect" && trialId) {
-    console.log(JSON.stringify({ state: await lab.getState(trialId), actions: await lab.listActions(trialId) }, null, 2));
-  } else if (command === "promote" && trialId) {
-    console.log(JSON.stringify(await lab.promote(trialId, "C"), null, 2));
-  } else if (command === "review" && trialId && extra.length === 0 && (format === undefined || format === "--json")) {
-    // Reads the saved attempt only; reopening never sends another model request.
-    const saved = await createReviewStore(pool).get(trialId);
-    if (format === "--json") console.log(JSON.stringify(saved, null, 2));
-    else console.log([`Review: ${saved.id}`, ...describeReview(saved)].join("\n"));
-  } else if (command === "coverage" && trialId && extra.length === 0 && (format === undefined || format === "--json")) {
-    // Reads the saved assessment only: no capture files, Eve, or model.
-    const saved = await createCoverageStore(pool).get(trialId);
-    if (format === "--json") console.log(JSON.stringify(saved, null, 2));
-    else console.log(describeCoverage(saved).join("\n"));
-    process.exitCode = coverageExitCode(saved.result);
-  } else if ((command === "run" || command === "evaluate") && trialId && extra.length === 0 && (format === undefined || format === "--json")) {
-    const run = await createRunStore(pool).getAny(trialId);
-    if (run.source === "daily_capture") {
-      if (command === "evaluate") {
-        const report = run.evidenceReport ?? evaluateDailyRun({ ...run, evidenceSha256: run.captureSha256["evidence.jsonl"] });
-        if (format === "--json") console.log(JSON.stringify({ ...report, frozen: run.evidenceReport !== null, integrity: run.integrity }, null, 2));
-        else printDailyEvaluation(report, run.evidenceReport !== null, run.integrity);
-        if (unsound(run.integrity) || Object.values(report.checks).some((result) => result.status === "fail")) process.exitCode = 1;
+export async function databaseCommand([command, ...args]: string[]) {
+  const { values, positionals, tokens } = parseArgs({
+    args, allowPositionals: true, tokens: true, options: { json: { type: "boolean" } },
+  });
+  const noTarget = ["migrate", "init"].includes(command);
+  const target = ["inspect", "promote", "review", "coverage", "run", "evaluate"].includes(command);
+  const [trialId] = positionals;
+  if ((!target && !noTarget) || positionals.length !== (noTarget ? 0 : 1) ||
+      tokens.filter(t => t.kind === "option").length > 1 || (target && (!trialId.trim() || trialId.startsWith("-"))))
+    throw Error("Invalid database command. See pnpm lab --help.");
+  const pool = createPool();
+  try {
+    const lab = createLab(pool);
+    if (command === "migrate") {
+      await migrate(pool);
+      console.log(values.json ? JSON.stringify({ migrated: true }) : "Database schema is ready.");
+    } else if (command === "init") {
+      console.log(JSON.stringify(await createTrial(pool), null, 2));
+    } else if (command === "inspect" && trialId) {
+      console.log(JSON.stringify({ state: await lab.getState(trialId), actions: await lab.listActions(trialId) }, null, 2));
+    } else if (command === "promote" && trialId) {
+      console.log(JSON.stringify(await lab.promote(trialId, "C"), null, 2));
+    } else if (command === "review" && trialId) {
+      // Reads the saved attempt only; reopening never sends another model request.
+      const saved = await createReviewStore(pool).get(trialId);
+      if (values.json) console.log(JSON.stringify(saved, null, 2));
+      else console.log([`Review: ${saved.id}`, ...describeReview(saved)].join("\n"));
+    } else if (command === "coverage" && trialId) {
+      // Reads the saved assessment only: no capture files, Eve, or model.
+      const saved = await createCoverageStore(pool).get(trialId);
+      if (values.json) console.log(JSON.stringify(saved, null, 2));
+      else console.log(describeCoverage(saved).join("\n"));
+      process.exitCode = coverageExitCode(saved.result);
+    } else if ((command === "run" || command === "evaluate") && trialId) {
+      const run = await createRunStore(pool).getAny(trialId);
+      if (run.source === "daily_capture") {
+        if (command === "evaluate") {
+          const report = run.evidenceReport ?? evaluateDailyRun({ ...run, evidenceSha256: run.captureSha256["evidence.jsonl"] });
+          if (values.json) console.log(JSON.stringify({ ...report, frozen: run.evidenceReport !== null, integrity: run.integrity }, null, 2));
+          else printDailyEvaluation(report, run.evidenceReport !== null, run.integrity);
+          if (unsound(run.integrity) || Object.values(report.checks).some((result) => result.status === "fail")) process.exitCode = 1;
+          else if (report.checks.execution.status === "not_evaluated") process.exitCode = 2;
+        } else if (values.json) console.log(JSON.stringify(run, null, 2));
+        else printDailyRun(run);
+      } else if (command === "evaluate") {
+        const report = { ...evaluateRun(run), outcome: run.outcomeReport ?? unassessedOutcome(), integrity: run.integrity };
+        if (values.json) console.log(JSON.stringify(report, null, 2));
+        else {
+          printEvaluation(report, run.integrity);
+          console.log(`Outcome ${report.outcome.status.toUpperCase()}: ${report.outcome.reasons.join(" ")}`);
+          if (report.outcome.expected) console.log(`Expected: ${JSON.stringify(report.outcome.expected)}\nObserved: ${JSON.stringify(report.outcome.observed)}`);
+        }
+        if (unsound(run.integrity) || report.outcome.status === "fail" || Object.values(report.checks).some((result) => result.status === "fail")) process.exitCode = 1;
         else if (report.checks.execution.status === "not_evaluated") process.exitCode = 2;
-      } else if (format === "--json") console.log(JSON.stringify(run, null, 2));
-      else printDailyRun(run);
-    } else if (command === "evaluate") {
-      const report = { ...evaluateRun(run), outcome: run.outcomeReport ?? unassessedOutcome(), integrity: run.integrity };
-      if (format === "--json") console.log(JSON.stringify(report, null, 2));
-      else {
-        printEvaluation(report, run.integrity);
-        console.log(`Outcome ${report.outcome.status.toUpperCase()}: ${report.outcome.reasons.join(" ")}`);
-        if (report.outcome.expected) console.log(`Expected: ${JSON.stringify(report.outcome.expected)}\nObserved: ${JSON.stringify(report.outcome.observed)}`);
+      } else {
+        if (values.json) console.log(JSON.stringify(run, null, 2));
+        else printRun(run);
       }
-      if (unsound(run.integrity) || report.outcome.status === "fail" || Object.values(report.checks).some((result) => result.status === "fail")) process.exitCode = 1;
-      else if (report.checks.execution.status === "not_evaluated") process.exitCode = 2;
     } else {
-      if (format === "--json") console.log(JSON.stringify(run, null, 2));
-      else printRun(run);
+      throw new Error("Usage: pnpm lab init | inspect <trial-id> | promote <trial-id> | run <run-id|latest> [--json] | evaluate <run-id|latest> [--json] | review <review-id|latest> [--json] | coverage <assessment-id|latest> [--json]");
     }
-  } else {
-    throw new Error("Usage: pnpm lab init | inspect <trial-id> | promote <trial-id> | run <run-id|latest> [--json] | evaluate <run-id|latest> [--json] | review <review-id|latest> [--json] | coverage <assessment-id|latest> [--json]");
+  } finally {
+    await pool.end();
   }
-} catch (error) {
-  console.error(error instanceof Error ? error.message : "Lab command failed.");
-  process.exitCode = 1;
-} finally {
-  await pool.end();
 }
+
+if (import.meta.main) await repositoryCommand(process.argv.slice(2), databaseCommand);

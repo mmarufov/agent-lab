@@ -30,10 +30,11 @@ Expect **32 → 46 verified** across 24 requests run twice. [See why two attempt
 From the same checkout on macOS or Linux, build just the CLI with Node.js 24 and npm. This skips the web app, database and model setup.
 
 ```sh
-npm ci --prefix packages/cli --ignore-scripts
+npm ci --prefix packages/cli --ignore-scripts --no-audit --no-fund
 npm run --prefix packages/cli build
 lab="$PWD/packages/cli/dist/agent-lab.mjs"
 node "$lab" demo --framework openclaw --out results.html --bundle study
+node "$lab" share study/development
 ```
 
 Open `results.html` to review the follow-up on the two remaining writes. This replays recorded OpenClaw evidence offline. Both failures came from one request, `confirm-15`. The model asked to move a meeting to its existing time and then said it had moved. The revised tool refused the redundant write. The [study notes](packages/cli/calendar-study/) separate the targeted repair, other failures and the independent check.
@@ -47,7 +48,9 @@ For a fresh run, [find and fix duplicate SQLite writes](docs/experiments/repair-
 In the same shell, install the CLI in a trusted project. Replace the example path.
 
 ```sh
-cd /path/to/your/project && node "$lab" install
+cd /path/to/your/project && node "$lab" install --preview
+# Review the proposed files before installing.
+node "$lab" install
 ```
 
 The installer adds [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](.claude/skills/agent-lab/SKILL.md) skills and saves a project copy at `.agent-lab/bin/agent-lab.mjs`. Try this prompt in a new session.
@@ -55,6 +58,8 @@ The installer adds [Codex](.agents/skills/agent-lab/SKILL.md) and [Claude Code](
 > Use Agent Lab to find one failing case. Test a small fix against the original on the same inputs. Show me every regression, the token and time costs, and the report. Ask me before preparing a patch or running another experiment.
 
 Start with [reviewed examples and expected outcomes](docs/experiments/cases.md). Without labels, Agent Lab can inspect a run but cannot score it.
+
+To remove the installed files, run `node "$lab" uninstall` with the same installer. It shows which files would move to a backup. Edited skills and experiment history stay in place. Review the plan before running `uninstall --apply DIGEST`.
 
 ## What happens to a change?
 
@@ -79,6 +84,16 @@ Use `agent-lab review v2` in the study that saved v2 to [see the results and cho
 - **[Pi](docs/experiments/pi-reliability.md)** — Five citation repairs produced one extra verified answer. The gain fell short of the target.
 - **[Ticket workbench](docs/verification/)** — Drop a confirmation after a PostgreSQL commit and check whether a retry creates two tickets.
 
-Run only trusted adapters and verifiers. Reports and evidence can include source code, inputs and outputs. [Review the trust boundary](docs/experiments/architecture.md#trust-boundary) before sharing them.
+## Before running a project
+
+- **Review execution.** Use a trusted CLI to run `agent-lab doctor --config lab.json`. The preview reads files without executing project code. [Custom adapters and verifiers](docs/experiments/trust.md) require approval for the reviewed files and run with your user permissions.
+- **Control cost.** Set `--max-attempts` for the full run. For provider trials, `--max-tokens` stops between attempts. A request can exceed it. Use provider-side spending limits for paid work. The CLI supplies no inference key.
+- **Keep evidence private.** Reports can contain source code, labels and model output. `agent-lab share BUNDLE` produces aggregate counts locally. `agent-lab clean-logs RUN_ID` previews which raw logs you can remove. [Privacy guide](docs/experiments/privacy.md)
+
+The CLI is a local beta. Build it from this checkout or use a verified package you received directly. See the [release checklist](docs/cli-release.md) and [security policy](SECURITY.md).
+
+## License
+
+Agent Lab's original code is licensed under [MIT](LICENSE). Bundled software and study data retain their [separate licenses](THIRD_PARTY_NOTICES.md), including CC BY-SA 4.0 for the adapted SMCalFlow data.
 
 [![Verification](https://github.com/mmarufov/agent-lab/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/mmarufov/agent-lab/actions/workflows/verification.yml)

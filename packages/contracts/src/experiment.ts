@@ -25,6 +25,7 @@ export const configSchema = z.strictObject({
   measurement: z.enum(["fixture", "instrumented", "provider"]),
   objective: z.literal("reliability").optional(),
   adapter: text.optional(),
+  hostFiles: z.array(text).max(64).optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
   lock: hash.optional(),
   seed: count.default(42),
@@ -185,6 +186,8 @@ const totalsSchema = z.strictObject({
 export type Totals = z.infer<typeof totalsSchema>;
 export const comparisonSchema = z.strictObject({
   version: z.literal(1),
+  // Omitted only by comparison records predating the stable estimator.
+  policy: z.literal(2).optional(),
   id,
   verdict: z.enum([
     "ship",

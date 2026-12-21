@@ -1,21 +1,23 @@
-import { hostname } from "node:os";
+import { boundedFile } from "./inputs";
+import { claimDirectory, ensureIgnored, ensureStore, withStudyLock } from "./writer";
+import { requireUnseen } from "./freshness";
 import { randomUUID } from "node:crypto";
 import {
   existsSync,
   linkSync,
   lstatSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { z } from "zod";
-import { manifestSchema, type Manifest, type Comparison } from "../../contracts/src/experiment";
+import type { Manifest, Comparison, Run } from "../../contracts/src/experiment";
 import { hash, proposalSources } from "./trace";
-import { decide, harms, type Decision } from "./decision";
-import { compare, run, type Options } from "./run";
+import { decide, harms, replayDecision, type Decision } from "./decision";
+import { compareRuns, IncomparablePairError } from "./compare";
+import { inspect, run, type Options } from "./run";
 
 // The project only stores receipts. Both exact entry points, including a
 // missing final newline, already live inside the sealed full-file proposal.
@@ -32,6 +34,7 @@ const action = z.discriminatedUnion("op", [
     op: z.literal("finish"),
     comparison: z.string(),
     action: z.enum(["promote", "reject", "hold"]),
+    policy: z.literal(2).optional(),
   }),
   z.strictObject({ op: z.literal("select"), version: z.string(), reason: rationale }),
   z.strictObject({ op: z.literal("accept"), version: z.string(), comparison: z.string() }),
@@ -62,12 +65,15 @@ type Iteration = {
   digest: string;
   hypothesis: string;
   split: string;
-  status: "pending" | "abandoned" | Decision["action"];
+  status: "pending" | "incomparable" | "abandoned" | Decision["action"];
+  incomparable?: string;
+  currentAction?: Decision["action"];
   completed: number;
   planned: number;
   observedHarm: boolean;
   maxTokens?: number;
   spendUnknown?: boolean;
+  spent?: number;
   decision?: Decision;
   version?: string;
 };
@@ -80,52 +86,35 @@ function regularDir(path: string) {
   if (!lstatSync(path).isDirectory())
     throw Error("Expected a local history directory, not a link.");
 }
-// Publish a unique owner before checking peers. Concurrent contenders can
-// both back off, but cannot both enter. Never remove another writer's file.
-// A crash leaves a marker whose PID is no longer live on this host.
 function claimWriter(config: string) {
   const dir = projectDir(config);
-  for (const path of [resolve(".agent-lab"), resolve(".agent-lab/history"), dir]) {
+  ensureStore();
+  for (const path of [resolve(".agent-lab/history"), dir]) {
     mkdirSync(path, { recursive: true, mode: 0o700 });
     regularDir(path);
   }
-  const host = hash(hostname());
-  const claim = "writer-" + host + "-" + process.pid + "-" + randomUUID() + ".tmp";
-  const path = join(dir, claim);
-  writeFileSync(path, "", { mode: 0o600, flag: "wx" });
-  const release = () => unlinkSync(path);
-  try {
-    for (const file of readdirSync(dir)) {
-      if (file === claim) continue;
-      const match = /^writer-([0-9a-f]{64})-([1-9]\d*)-[0-9a-f-]{36}\.tmp$/.exec(file);
-      if (!match) continue;
-      if (match[1] !== host)
-        throw Error(
-          "Check the unfinished iteration on its original machine before changing history.",
-        );
-      try {
-        process.kill(Number(match[2]), 0);
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === "ESRCH") continue;
-        throw err;
-      }
-      throw Error(
-        "Iteration active in process " +
-          match[2] +
-          ". Wait for it to stop before resuming or abandoning.",
-      );
-    }
-    return release;
-  } catch (err) {
-    release();
-    throw err;
-  }
+  // Preserve existing root rules. Protect the journal independently, including
+  // previously created configurations and temporary publication files.
+  ensureIgnored(resolve(".agent-lab/history"));
+  ensureIgnored(dir);
+  return claimDirectory(dir, "Iteration");
 }
 function seal(manifests: Manifest[]) {
   return hash(manifests.map((m) => hash(m)));
 }
 function available(c: Comparison) {
   return c.base.attempts.length + c.candidate.attempts.length;
+}
+// An invalid reset in one slot cannot erase a real loss in another.
+// Use only reset-matched observations for this veto, never to score the pair.
+function comparableSlots(base: Run, candidate: Run) {
+  const before = new Map(base.attempts.map(a => [a.caseId + "/" + a.trial, a]));
+  return candidate.attempts.flatMap(b => {
+    const a = before.get(b.caseId + "/" + b.trial);
+    return a && a.outcome?.before === b.outcome?.before
+      ? [{ caseId: a.caseId, trial: a.trial, base: a, candidate: b }]
+      : [];
+  });
 }
 function cases(m: Manifest) {
   return m.cases.flatMap((c) => ["group:" + c.group.toLowerCase(), "source:" + c.sourceHash]);
@@ -145,7 +134,7 @@ export function experimentContext(m: Manifest) {
   ]);
 }
 
-function checkSelection(previous: Iteration[], parent: string, digest: string | undefined) {
+function checkSelection(previous: Iteration[], parent: string, digest: string | undefined, replaying = false) {
   const latest = previous.at(-1);
   if (
     !latest ||
@@ -153,6 +142,7 @@ function checkSelection(previous: Iteration[], parent: string, digest: string | 
     latest.split !== "dev" ||
     latest.digest !== digest ||
     latest.status !== "hold" ||
+    (!replaying && latest.currentAction === "reject") ||
     !latest.decision ||
     latest.decision.metrics.base.tokens === null ||
     latest.decision.metrics.candidate.tokens === null ||
@@ -175,32 +165,6 @@ function checkSelection(previous: Iteration[], parent: string, digest: string | 
   }
 }
 
-// A bare pair/run lives outside the version journal. Check those manifests
-// too so renaming a config or a group cannot recycle a seen test input.
-export function requireUnseen(m: Manifest) {
-  const keys = new Set(cases(m));
-  const root = resolve(".agent-lab");
-  for (const id of readdirSync(root)) {
-    if (!/^exp-[0-9a-f-]{36}$/.test(id)) continue;
-    if (id === m.series?.base || id === m.series?.candidate) continue;
-    const path = join(root, id, "manifest.json");
-    if (!existsSync(path)) continue;
-    regularDir(join(root, id));
-    if (!lstatSync(path).isFile()) throw Error("Invalid local manifest.");
-    const old = manifestSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-    if (
-      old.cases.some(
-        (c) =>
-          keys.has("source:" + c.sourceHash) ||
-          (old.task === m.task && keys.has("group:" + c.group.toLowerCase())),
-      )
-    )
-      throw Error(
-        "Final evaluation needs fresh groups and sources. A previous local run already used this workload.",
-      );
-  }
-}
-
 function development(m: Manifest, prior: Set<string>) {
   if (m.split !== "dev") return;
   const next = new Set(m.cases.map((c) => hash([c.group, c.id, c.sourceHash, c.labelsHash])));
@@ -218,7 +182,7 @@ function replay(config: string, reviewing?: string) {
   for (const path of dirs) if (existsSync(path)) regularDir(path);
   const names = existsSync(dir)
     ? readdirSync(dir)
-        .filter((n) => !n.endsWith(".tmp"))
+        .filter((n) => n !== ".gitignore" && !n.endsWith(".tmp"))
         .sort()
     : [];
   const versions: Version[] = [];
@@ -229,7 +193,7 @@ function replay(config: string, reviewing?: string) {
   let head = hash(relative(process.cwd(), resolve(config)));
   let current = "v1";
   let environment: string | undefined;
-  let active: Comparison | undefined;
+  let active: { base: string; comparison?: Comparison } | undefined;
   let reviewed: Comparison | undefined;
 
   const name = (i: number) => String(i + 1).padStart(9, "0") + ".json";
@@ -239,7 +203,7 @@ function replay(config: string, reviewing?: string) {
   for (const [i, file] of names.entries()) {
     const path = join(dir, file);
     if (file !== name(i) || !lstatSync(path).isFile()) fail();
-    const { checksum, ...record } = receipt.parse(JSON.parse(readFileSync(path, "utf8")));
+    const { checksum, ...record } = receipt.parse(JSON.parse(boundedFile(path, 128 * 1024 * 1024).toString("utf8")));
     if (head !== record.previous || hash(record) !== checksum) fail();
     head = checksum;
     const e = record.event;
@@ -260,10 +224,25 @@ function replay(config: string, reviewing?: string) {
       current = e.version;
     } else if (e.op === "start") {
       if (active) fail();
-      active = compare(e.base, e.candidate);
-      const a = active.base.manifest,
-        b = active.candidate.manifest;
+      // Verify both sealed runs and their lineage even when a reset failure
+      // or unsafe measurement total prevents scoring. Corruption stops replay.
+      const base = inspect(e.base);
+      const candidate = inspect(e.candidate);
+      const a = base.manifest, b = candidate.manifest;
       if (!b.series || seal([a, b]) !== e.seal) fail();
+      active = { base: a.id };
+      let incomparable: string | undefined;
+      try {
+        active.comparison = compareRuns(base, candidate);
+      } catch (error) {
+        if (!(error instanceof IncomparablePairError)) throw error;
+        incomparable = error.message;
+      }
+      const attempts = [...base.attempts, ...candidate.attempts];
+      const total = attempts.every(t => t.usage?.totalTokens)
+        ? attempts.reduce((sum, t) => sum + t.usage!.totalTokens, 0)
+        : undefined;
+      const spent = Number.isSafeInteger(total) ? total : undefined;
       if (!versions.length)
         versions.push({ name: current, digest: a.base, from: b.id, parent: null });
       if (versions.find((v) => v.name === current)?.digest !== a.base) fail();
@@ -272,7 +251,7 @@ function replay(config: string, reviewing?: string) {
       development(a, controls);
       if (a.split === "final") {
         if (cases(a).some((key) => used.has(key))) fail();
-        checkSelection(iterations, current, b.sourceHash);
+        checkSelection(iterations, current, b.sourceHash, true);
       }
       for (const key of cases(a)) used.add(key);
       iterations.push({
@@ -283,17 +262,19 @@ function replay(config: string, reviewing?: string) {
         digest: b.sourceHash,
         hypothesis: b.proposal!.hypothesis,
         split: a.split,
-        status: "pending",
+        status: incomparable ? "incomparable" : "pending",
+        incomparable,
         maxTokens: e.maxTokens,
-        spendUnknown: [active.base, active.candidate].some((run) =>
-          run.attempts.some((t) => !t.usage?.totalTokens),
-        ),
-        observedHarm: Object.values(harms(active)).some(Boolean),
-        completed: available(active),
-        planned: 2 * active.expected,
+        spendUnknown: spent === undefined,
+        spent,
+        observedHarm: Object.values(
+          harms(active.comparison ?? { pairs: comparableSlots(base, candidate) }),
+        ).some(Boolean),
+        completed: attempts.length,
+        planned: 2 * a.cases.length * a.trials,
       });
     } else {
-      const c = active ?? fail();
+      const pair = active ?? fail();
       const last = iterations[iterations.length - 1];
       if (e.op === "budget") {
         last.maxTokens = e.maxTokens;
@@ -304,9 +285,17 @@ function replay(config: string, reviewing?: string) {
         last.status = "abandoned";
         last.reason = e.reason;
       } else {
+        const c = pair.comparison ?? fail();
         if (e.comparison !== c.id || last.completed !== last.planned) fail();
-        const decision = decide(c);
+        const decision = replayDecision(c, e.policy ?? 1);
         if (decision.action !== e.action) fail();
+        if (!e.policy) {
+          const today = decide(c).action;
+          if (today !== decision.action) {
+            last.currentAction = today;
+            last.reason = "Recorded under policy 1. The current policy would " + today + " this change.";
+          }
+        }
         last.decision = decision;
         last.status = e.action;
         if (e.action === "promote") {
@@ -326,6 +315,8 @@ function replay(config: string, reviewing?: string) {
       mkdirSync(path, { recursive: true, mode: 0o700 });
       regularDir(path);
     }
+    ensureIgnored(resolve(".agent-lab/history"));
+    ensureIgnored(dir);
     const record = { version: 1, time: new Date().toISOString(), previous: head, event };
     const row = receipt.parse({ ...record, checksum: hash(record) });
     const tmp = join(dir, randomUUID() + ".tmp");
@@ -343,7 +334,7 @@ function replay(config: string, reviewing?: string) {
     names.push(name(names.length));
     return record.time;
   }
-  const pending = active?.base.manifest.id ?? null;
+  const pending = active?.base ?? null;
   return {
     versions,
     iterations,
@@ -371,6 +362,8 @@ export function reviewVersion(config: string, version: string) {
   const parent = saved?.parent;
   if (!parent || current !== version || !reviewed)
     throw Error("Review the current promoted version from agent-lab history. v1 is the original.");
+  if (!saved.acceptedAt && decide(reviewed).action !== "promote")
+    throw Error("This historical promotion no longer qualifies under current policy. Restore its source or evaluate it again.");
   // Record the first successful export only. Appending against the same
   // journal head rejects a concurrent selection or a new iteration.
   const accept = () =>
@@ -382,8 +375,9 @@ function source(project: ReturnType<typeof replay>, id: string) {
   const version = project.versions.find((v) => v.name === id);
   const it = project.iterations.find((row) => row.candidate === (version?.from ?? id));
   if (!it) throw Error("Unknown version or candidate ID. Run agent-lab history.");
-  const pair = compare(it.base, it.candidate);
-  const code = proposalSources(pair.candidate.manifest.proposal!);
+  // Replay already authenticated both manifests and the receipt chain.
+  // The full-file hunk remains available without a valid host comparison.
+  const code = proposalSources(inspect(it.candidate).manifest.proposal!);
   const contents = id === "v1" ? code.base : code.candidate;
   if (hash(contents) !== (version?.digest ?? it.digest)) throw Error("Snapshot digest changed.");
   return contents;
@@ -438,6 +432,8 @@ async function collect(o: IterationOptions) {
   if (o.continueFrom && (o.resume || o.split === "final" || o.continueFrom !== project.current))
     throw Error("--continue-from must name the current baseline for a fresh development iteration.");
   if (project.pending) {
+    if (latest?.incomparable)
+      throw Error(latest.incomparable + ". Inspect both runs and close this iteration with abandon " + project.pending + ".");
     if (!o.resume || (o.resume !== project.pending && o.resume !== latest?.candidate))
       throw Error(
         "Pending iteration. Resume with --split " +
@@ -450,14 +446,17 @@ async function collect(o: IterationOptions) {
     throw Error("No pending iteration to resume. Run agent-lab history.");
   }
   const final = o.split === "final";
-  if (final && !o.resume) checkSelection(project.iterations, current, latest?.digest);
+  if (final) {
+    const prior = o.resume ? project.iterations.slice(0, -1) : project.iterations;
+    checkSelection(prior, current, latest?.digest);
+  }
   if (latest?.version === current && !o.continueFrom)
     throw Error(
       `Ask the developer before testing another change. Run agent-lab review ${current} with the same config. ` +
       `Only after approval, add --continue-from ${current} to the next dev iteration. No attempts started.`,
     );
   const maxTokens = o.maxTokens ?? (o.resume ? latest?.maxTokens : undefined);
-  const { comparison, preloadMs } = await run({
+  const { comparison, preloadMs, budget } = await run({
     ...o,
     variant: "both",
     maxTokens,
@@ -471,14 +470,16 @@ async function collect(o: IterationOptions) {
           "Scoring, model, task or runtime changed. Restore the original settings or use a separate config.",
         );
       development(m, project.controls);
-      if (o.resume || m.split !== "final") return;
+      if (m.split !== "final") return;
       if (m.trials < 2 || new Set(m.cases.map((row) => row.group.toLowerCase())).size < 2)
         throw Error(
           "Final iteration requires at least two trials per case and two independent groups. No attempts started.",
         );
-      requireUnseen(m);
       const dev = new Set(config.cases.filter((c) => c.split !== "final").map((c) => c.group.toLowerCase()));
-      if (m.cases.some((c) => dev.has(c.group.toLowerCase())) || cases(m).some((k) => project.used.has(k)))
+      // The pending pair owns its own groups. The runner checks for other
+      // exposures across every config on both first use and resume.
+      if (m.cases.some((c) => dev.has(c.group.toLowerCase())) ||
+          (!o.resume && cases(m).some((k) => project.used.has(k))))
         throw Error(
           "Final evaluation needs fresh groups and sources. Use development cases for iteration.",
         );
@@ -499,16 +500,19 @@ async function collect(o: IterationOptions) {
   const c = comparison!;
   const decision = decide(c);
   const pending = available(c) < 2 * c.expected;
-  if (!pending) project.append({ op: "finish", comparison: c.id, action: decision.action });
+  if (!pending) {
+    const finish = () => project.append({ op: "finish", comparison: c.id, action: decision.action, policy: 2 });
+    if (final) {
+      // Another configuration can publish a development run during this
+      // collection. Recheck and publish the decision without a gap.
+      await withStudyLock(() => {
+        requireUnseen(c.base.manifest);
+        finish();
+      });
+    } else finish();
+  }
   const next =
     decision.action === "promote" ? "v" + (Math.max(1, project.versions.length) + 1) : current;
-  const measured = [...c.base.attempts, ...c.candidate.attempts];
-  const spent = measured.every((a) => a.usage?.totalTokens)
-    ? measured.reduce((n, a) => n + a.usage!.totalTokens, 0)
-    : null;
-  const budget = maxTokens
-    ? { maxTokens, spent, reached: spent === null || spent >= maxTokens }
-    : null;
   return {
     comparison: c,
     result: {

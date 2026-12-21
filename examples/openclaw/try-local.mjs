@@ -15,7 +15,7 @@ import { createServer } from "node:net";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { get, model, digest } from "./recorder.mjs";
+import { get, model, digest, sha } from "./recorder.mjs";
 import { load } from "./cases/load.mjs";
 import { customize, readCustomization } from "./custom.mjs";
 const here = import.meta.dirname;
@@ -23,6 +23,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     cli: { type: "string" },
+    "allow-local-runtime": { type: "boolean" },
     check: { type: "boolean" },
     conflicts: { type: "boolean" },
     base: { type: "string" },
@@ -33,11 +34,21 @@ const { positionals, values } = parseArgs({
 });
 if (values.help || positionals.length !== 1) {
   console.log(
-    "node try-local.mjs NEW_DIRECTORY [--conflicts | [--base FILE.mjs] --policy FILE.mjs] [--scenarios FILE.json] [--check] [--cli /path/to/agent-lab.mjs]\nInstalls pinned dependencies locally. Requires macOS, Node 24.16+ (24.x), npm, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
+    "node try-local.mjs NEW_DIRECTORY --allow-local-runtime [--conflicts | [--base FILE.mjs] --policy FILE.mjs] [--scenarios FILE.json] [--check] [--cli /path/to/agent-lab.mjs]\n" +
+      "Review this starter and CLI before using --allow-local-runtime. It allows dependency installation, local servers and this starter's host code for a single development study.\n" +
+      "Requires macOS, Node 24.16+ (24.x), npm, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
   );
   process.exit(values.help ? 0 : 2);
 }
 const root = resolve(positionals[0]);
+// Never forward a caller's approval digest or provider credentials to the
+// package installers, the model server or unrelated CLI commands.
+const environment = {
+  HOME: process.env.HOME,
+  PATH: process.env.PATH,
+  TMPDIR: process.env.TMPDIR,
+  LANG: "en_US.UTF-8",
+};
 const cli = values.cli
   ? resolve(values.cli)
   : existsSync(join(here, "agent-lab.mjs"))
@@ -46,7 +57,7 @@ const cli = values.cli
 function run(
   bin,
   args,
-  { capture = false, allowDecision = false, env = process.env } = {},
+  { capture = false, allowDecision = false, env = environment } = {},
 ) {
   const result = spawnSync(bin, args, {
     cwd: root,
@@ -69,6 +80,10 @@ async function unusedPort() {
 }
 async function main() {
   const custom = readCustomization(values);
+  if (!values["allow-local-runtime"])
+    throw Error(
+      "Review the starter and CLI first. --allow-local-runtime is required to install dependencies, start local servers and run the calendar integration. Nothing installed.",
+    );
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (process.platform !== "darwin" || major !== 24 || minor < 16)
     throw Error("Use macOS and Node 24.16 or newer in the 24 series.");
@@ -82,7 +97,7 @@ async function main() {
   run("uv", ["venv", "--python", "3.12", ".venv"]);
   const python = join(root, ".venv/bin/python");
   run("uv", ["pip", "sync", "--python", python, "requirements.txt"]);
-  run("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit"]);
+  run("npm", ["ci", "--ignore-scripts", "--no-fund", "--no-audit", "--userconfig=/dev/null"]);
   // The upstream launcher completes its own installation on first use. Guest
   // sessions only have read access to the package, so do this before doctor.
   const pkg = join(root, "node_modules", "openclaw");
@@ -144,12 +159,30 @@ async function main() {
           ? "conflict guard"
           : "default policy",
     );
+  // The caller approved this launcher, not arbitrary projects. Bind that
+  // approval to the one config just generated in this fresh run directory.
+  const runtime = { ...environment, AGENT_LAB_INPUT_ROOT: here };
+  const preview = run(
+    process.execPath,
+    [cli, "doctor", "--config", "lab.json", "--json"],
+    { capture: true, env: runtime },
+  );
+  const plan = JSON.parse(preview.stdout).result;
+  const files = [config.adapter, config.verifier, ...config.hostFiles];
+  if (!plan?.static || plan.split !== "dev" || plan.host?.kind !== "custom" ||
+      plan.attemptsPerArm !== config.cases.length || !/^[a-f0-9]{64}$/.test(plan.host.digest) ||
+      plan.host.files?.length !== files.length ||
+      files.some((file, i) => plan.host.files[i].path !== file ||
+        plan.host.files[i].sha256 !== sha(readFileSync(file))))
+    throw Error("Cannot verify this development study. Check the starter and Agent Lab version.");
+  console.log("Calendar preflight •", plan.attemptsPerArm * 2, "planned attempts •", files.length, "host files checked");
   const log = openSync(join(root, "ollama.log"), "wx");
   const serve = spawn("ollama", ["serve"], {
     cwd: root,
     stdio: ["ignore", log, log],
     env: {
-      ...process.env,
+      ...environment,
+      OLLAMA_MODELS: process.env.OLLAMA_MODELS,
       OLLAMA_NO_CLOUD: "1",
       OLLAMA_HOST: address,
       OLLAMA_NUM_PARALLEL: "1",
@@ -188,7 +221,6 @@ async function main() {
           digest +
           ". No model was downloaded.",
       );
-    run(process.execPath, [cli, "doctor", "--config", "lab.json"]);
     if (values.check) return;
     const warm = await fetch(origin + "/api/generate", {
       method: "POST",
@@ -201,8 +233,13 @@ async function main() {
       throw Error("Model preload failed");
     const result = run(
       process.execPath,
-      [cli, "iterate", "--out", "review.html", "--json", "--jsonl"],
-      { capture: true, allowDecision: true },
+      [cli, "iterate", "--config", "lab.json", "--split", "dev",
+        "--max-attempts", String(plan.attemptsPerArm * 2),
+        "--out", "review.html", "--json", "--jsonl"],
+      {
+        capture: true, allowDecision: true,
+        env: { ...runtime, AGENT_LAB_TRUST_DIGEST: plan.host.digest },
+      },
     );
     writeFileSync(join(root, "iteration.json"), result.stdout);
     const envelope = JSON.parse(result.stdout);

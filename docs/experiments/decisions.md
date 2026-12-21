@@ -40,6 +40,44 @@ substitute for independent cases. Two groups are a minimum for the calculation.
 Small studies can still be unrepresentative. Equal observed counts do not
 establish equivalent reliability.
 
+## How the estimates are calculated
+
+Current comparisons carry `policy: 2`. A scored pair requires two complete,
+graded attempts with labels. Wins, ties and losses sum to the scored count.
+An interrupted run or an unlabeled probe can have recorded usage and zero
+scored pairs. Incomplete coverage prevents an improvement estimate.
+
+Group IDs are case-insensitive. Each bootstrap sample takes as many groups
+as the original study, with replacement. All tasks in each selected group
+travel together. Agent Lab sorts groups by size and measured totals so
+changing manifest order or renaming a group leaves the interval unchanged.
+
+* With 2–9 groups the calculation counts every possible sample, grouping
+  repeats by their multiplicity. It uses the first values where accumulated
+  weight reaches 2.5% and 97.5%.
+* With more groups the calculation uses 8,192 deterministic draws. For
+  efficiency, uncertainty in the simulated lower tail calls for a stricter
+  lower endpoint. With `m` valid draws, rank starts at 1 and the lower rank
+  is `max(1, floor(m/40 − sqrt(2 × (m/40) × ln(1000))))`. This guards
+  against mistaking simulation noise for a positive lower bound. The same
+  lower rank on all draws limits undefined savings ratios. If that many
+  ratios are undefined, or if resampling would risk unsafe integer sums,
+  the savings interval is unavailable.
+* For reliability with no declining groups the chance of zero gain is
+  exactly `(unchanged groups / total groups) ^ total groups`. The lower
+  endpoint is zero when that probability reaches 2.5%, regardless of
+  simulation. If draws overestimate this probability, the smallest possible
+  positive rate change supplies a conservative floor.
+
+For example, three improving groups and six unchanged groups give a 2.60%
+chance of zero gain. Even with 15 → 18 verified answers, the lower bound
+stays zero and release stays on hold.
+
+Untagged bundles use the original policy for validation. The recorded verdict
+and historical action remain evidence of what happened. Current decisions and
+release checks reassess those same sealed attempts with policy 2. A previous
+pass can therefore become a hold without changing the saved experiment.
+
 ## Keep evaluation independent
 
 Decide the goal, budget and stopping rule in advance. Work on development cases

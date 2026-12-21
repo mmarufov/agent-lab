@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { spawn, execFileSync } from "node:child_process";
 import { realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +16,7 @@ export type Guest = {
   /** Private IPC for Node helpers in an isolated home, macOS only. */
   localSockets?: boolean;
 };
-export const dockerImage = "node:24-slim";
+export const dockerImage = "node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5";
 export function sandboxIdentity() {
   if (process.platform === "darwin") {
     execFileSync("/usr/bin/sandbox-exec", [
@@ -31,7 +32,7 @@ export function sandboxIdentity() {
     return execFileSync(
       "docker",
       ["image", "inspect", "--format", "{{.Id}}", dockerImage],
-      { stdio: "pipe" },
+      { stdio: "pipe", timeout: 10_000, killSignal: "SIGKILL" },
     )
       .toString()
       .trim();
@@ -39,9 +40,9 @@ export function sandboxIdentity() {
     throw Error("Start Docker and run docker pull " + dockerImage);
   }
 }
-function command(g: Guest, container: string, image: string) {
+function command(g: Guest, container: string, image: string, timeoutMs: number) {
   if (process.platform === "linux") {
-    if (g.port || g.read?.length)
+    if (g.port || g.read?.length || g.helpers?.length || g.localSockets)
       throw Error("This adapter requires macOS sandbox-exec.");
     return [
       "docker",
@@ -52,6 +53,7 @@ function command(g: Guest, container: string, image: string) {
       container,
       "-i",
       "--network=none",
+      "--log-driver=none",
       "--read-only",
       "--user=65534:65534",
       "--cap-drop=ALL",
@@ -62,8 +64,11 @@ function command(g: Guest, container: string, image: string) {
       "--mount",
       `type=bind,src=${g.entry},dst=/guest.mjs,readonly`,
       image,
-      "node",
-      "/guest.mjs",
+      // Bound the guest even if the host collector disappears. The normal
+      // host deadline starts first and is responsible for recording timeouts.
+      "timeout", "-s", "KILL", Math.ceil(timeoutMs / 1000) + 1 + "s",
+      "node", "--max-old-space-size=192",
+      "/guest.mjs", ...(g.args ?? []),
     ];
   }
   if (process.platform !== "darwin") throw Error("Unsupported guest sandbox");
@@ -94,6 +99,21 @@ function command(g: Guest, container: string, image: string) {
   ];
 }
 
+// Only the group leader owns the collector IPC pipe. The guest receives
+// stdio, never the lease. Even SIGKILL of the collector closes the pipe.
+// Keep this self-contained so the portable executable needs no helper file.
+const supervisor = `
+  const { spawn } = require("node:child_process");
+  function stop() { process.kill(-process.pid, "SIGKILL"); }
+  process.on("disconnect", stop);
+  if (!process.connected) stop();
+  const [, ms, command, ...args] = process.argv;
+  setTimeout(stop, Number(ms));
+  const job = spawn(command, args, { stdio: "inherit" });
+  job.on("error", () => process.exit(126));
+  job.on("exit", code => process.exit(code ?? 1));
+`;
+
 export async function execute(
   g: Guest,
   timeoutMs: number,
@@ -102,7 +122,7 @@ export async function execute(
   image = sandboxIdentity(),
 ) {
   const container = "agent-lab-" + randomUUID();
-  const [bin, ...args] = command(g, container, image);
+  const [bin, ...args] = command(g, container, image, timeoutMs);
   const env =
     process.platform === "linux"
       ? process.env
@@ -114,12 +134,13 @@ export async function execute(
           LANG: "en_US.UTF-8",
         };
   signal.throwIfAborted();
-  const child = spawn(bin, args, {
-    cwd: g.cwd,
-    env,
-    detached: true,
-    stdio: "pipe",
-  });
+  const launch = { cwd: g.cwd, env, detached: true };
+  const child = process.platform === "darwin"
+    ? spawn(process.execPath, [
+        "--input-type=commonjs", "-e", supervisor, "--", String(timeoutMs), bin, ...args,
+      ], { ...launch, stdio: ["pipe", "pipe", "pipe", "ipc"] })
+    : spawn(bin, args, { ...launch, stdio: "pipe" });
+  if (!child.stdout || !child.stderr || !child.stdin) throw Error("Missing guest pipes.");
   let length = 0,
     failure = "",
     done = false;
@@ -161,7 +182,7 @@ export async function execute(
       child.once("error", reject);
       child.once("close", resolve);
     });
-    const stdout = Buffer.concat(out).toString();
+    const stdout = Buffer.concat(out);
     writeFileSync(join(raw, "events.jsonl"), stdout, {
       mode: 0o600,
       flag: "wx",
@@ -171,6 +192,7 @@ export async function execute(
       flag: "wx",
     });
     if (failure) throw Error(failure);
+    if (!isUtf8(stdout)) throw Error("Guest stdout must be valid UTF-8.");
     if (code !== 0)
       throw Error(
         "Guest failed (" +
@@ -180,7 +202,7 @@ export async function execute(
             ? " Inspect private stderr."
             : " No diagnostics on stderr."),
       );
-    return stdout;
+    return stdout.toString("utf8");
   } finally {
     // Reap helper descendants even if the group leader exited successfully.
     if (child.pid && process.platform === "darwin")

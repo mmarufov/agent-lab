@@ -1,17 +1,30 @@
 {
-  "name": "@agent-lab/cli",
-  "version": "0.4.0",
+  "name": "@mmarufov/agent-lab",
+  "version": "0.5.0-beta.2",
   "private": true,
+  "license": "MIT",
   "description": "Run matched local agent experiments and inspect their evidence offline",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mmarufov/agent-lab.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/mmarufov/agent-lab#readme",
+  "bugs": "https://github.com/mmarufov/agent-lab/issues",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
   "type": "module",
   "engines": { "node": "24.x" },
   "bin": { "agent-lab": "dist/agent-lab.mjs" },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE", "THIRD_PARTY_NOTICES.md"],
   "scripts": {
     "build": "node build.mjs",
     "prepack": "node build.mjs"
   },
   "devDependencies": {
+    "es-module-lexer": "2.3.2",
     "esbuild": "0.28.2",
     "zod": "4.6.7"
   }

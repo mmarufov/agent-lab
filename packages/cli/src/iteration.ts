@@ -1,14 +1,16 @@
 import { displayReasons, offlineEffects } from "../../runner/src/checks";
 import type { Comparison } from "../../contracts/src/experiment";
-import { existsSync, writeFileSync } from "node:fs";
+import { outputPath } from "./destinations";
+import { writeFileSync } from "node:fs";
 import { abandon, history, iterate, restore, select } from "../../runner/src/history";
-import { initialRun } from "./setup";
+import { initialRun, historyEntry } from "./setup";
 import { diagnose } from "../../runner/src/diagnose";
 import { compare, inspect } from "../../runner/src/run";
 import { correctness, qualityLine } from "../../runner/src/gate";
 import { exportBundle, verifyBundle } from "../../runner/src/bundle";
 import { decide, type Decision } from "../../runner/src/decision";
 import { developerChoice, promptText } from "./review";
+import { invocation, option } from "./assets";
 
 function describe(d: Decision, comparison: Comparison, bundle?: string) {
   const { base, candidate, expected, savings, losses } = d.metrics;
@@ -16,7 +18,7 @@ function describe(d: Decision, comparison: Comparison, bundle?: string) {
   const usage = measurement === "fixture" ? "synthetic units" : "tokens";
   return [
     d.action.toUpperCase() + " • " + split + " • " + measurement + " • " + d.evidence.comparison,
-    ...(d.evidence.complete
+    ...(d.evidence.complete && d.metrics.scored === expected
       ? [
           `Verified ${base.verified}/${expected} → ${candidate.verified}/${expected}   Lost pairs ${losses}`,
           ...(offlineEffects(comparison)
@@ -27,16 +29,16 @@ function describe(d: Decision, comparison: Comparison, bundle?: string) {
           `Calls ${base.calls} → ${candidate.calls}   Time ${base.elapsedMs} → ${candidate.elapsedMs} ms`,
         ]
       : [
-          `Recorded ${base.attempts + candidate.attempts}/${2 * expected} attempts. ${d.metrics.wins + d.metrics.losses + d.metrics.ties}/${expected} pairs scored. No performance claim.`,
+          `Recorded ${base.attempts + candidate.attempts}/${2 * expected} attempts. ${d.metrics.scored}/${expected} pairs scored. No performance claim.`,
         ]),
     qualityLine(correctness(comparison)),
     ...displayReasons(comparison, d.reasons),
     d.next,
     ...(bundle
-      ? ["Review: agent-lab report " + bundle + " --out " + d.evidence.comparison + ".html"]
+      ? ["Review: " + invocation + " report " + bundle + " --out " + d.evidence.comparison + ".html"]
       : focus
         ? [
-            "Inspect: agent-lab inspect " +
+            "Inspect: " + invocation + " inspect " +
               d.evidence[focus.variant ?? "candidate"] +
               " --case " +
               focus.caseId,
@@ -54,14 +56,15 @@ export async function iterations(
   ids: string[],
   options: {
     config: string;
+    entry?: string;
     bundleArg?: string;
     bundle?: string;
     reason?: string;
     split?: string;
     resume?: string;
     out?: string;
-    limit?: string;
-    budget?: string;
+    maxAttempts?: number;
+    maxTokens?: number;
     pauseFile?: string;
     onProgress: (event: { run: string; message: string }) => void;
     configArg: string;
@@ -69,7 +72,7 @@ export async function iterations(
     continueFrom?: string;
   },
 ) {
-  const { config, out, limit, configArg } = options;
+  const { config, out, maxAttempts, maxTokens, configArg } = options;
   if (command === "decide") {
     const comparison = ids.length === 1 ? verifyBundle(ids[0]) : compare(ids[0], ids[1]);
     const decision = decide(comparison);
@@ -91,30 +94,30 @@ export async function iterations(
         baseline.manifest.sourceHash !== saved?.source)
     )
       throw Error("Initial run does not match the saved snapshot.");
-    const nextArgs = saved?.args ?? configArg;
+    const entry = saved?.entry ?? historyEntry(config, options.entry);
+    const nextArgs = saved?.args ?? (entry && !options.entry ? configArg + option("entry", entry) : configArg);
     const initial = baseline
-      ? { ...diagnose(baseline).result, iterate: "agent-lab iterate" + nextArgs + " --split dev" }
+      ? { ...diagnose(baseline, invocation).result, iterate: invocation + " iterate" + nextArgs + " --split dev" }
       : undefined;
     const last = result.iterations.at(-1);
     const current = result.versions.find(v => v.name === result.current);
-    const review = !current?.acceptedAt && last?.version && last.version === result.current
+    const review = !current?.acceptedAt && !last?.currentAction && last?.version && last.version === result.current
       ? developerChoice(last.version, last.parent, options.historyArg, "", nextArgs)
       : undefined;
-    const blocked = last?.maxTokens && last.spendUnknown;
+    const blocked = last?.incomparable || (last?.maxTokens && last.spendUnknown);
+    const increase = last?.maxTokens && last.spent !== undefined && last.spent >= last.maxTokens;
     if (out) {
       const { renderHistory } = await import("../../report/src/history");
-      writeFileSync(out, renderHistory(result, initial), { flag: "wx", mode: 0o600 });
+      writeFileSync(out, renderHistory(result, initial, { invocation, config, entry }), { flag: "wx", mode: 0o600 });
     }
     const text = [
       ...(initial
         ? [
             "First baseline • " +
-              initial.verified +
-              "/" +
-              initial.expected +
-              " verified on dev" +
+              (initial.unscored ? "unscored dev probe" :
+                initial.verified + "/" + initial.expected + " verified on dev") +
               (initial.incomplete ? " • incomplete" : "") +
-              " • agent-lab diagnose " +
+              " • " + invocation + " diagnose " +
               initial.run,
           ]
         : []),
@@ -122,21 +125,25 @@ export async function iterations(
         ? "Current baseline for iterate • " +
           result.current +
           " • each change is measured against its parent"
-        : "No saved iterations. Start with agent-lab iterate" + nextArgs,
+        : "No saved iterations. Start with " + invocation + " iterate" + nextArgs,
       ...result.iterations.map((i) =>
         [
           i.parent + " → " + (i.version ?? i.status) + " • " + i.split + " • " + i.hypothesis,
           "  " + i.candidate + "   " + i.completed + "/" + i.planned + " attempts",
+          ...(i.incomparable ? [
+            "  " + i.incomparable + ". No comparison is possible.",
+            "  " + invocation + " inspect " + i.base,
+            "  " + invocation + " inspect " + i.candidate,
+          ] : []),
           ...(i.reason ? ["  " + i.reason] : []),
           ...(i.decision
             ? [
-                "  Verified " +
-                  i.decision.metrics.base.verified +
-                  " → " +
-                  i.decision.metrics.candidate.verified +
+                (i.decision.metrics.scored === i.decision.metrics.expected
+                  ? "  Verified " + i.decision.metrics.base.verified + " → " + i.decision.metrics.candidate.verified
+                  : "  " + i.decision.metrics.scored + "/" + i.decision.metrics.expected + " pairs scored") +
                   "   " +
                   (i.decision.reasons[0] ?? i.decision.next),
-                "  agent-lab report " +
+                "  " + invocation + " report " +
                   i.base +
                   " " +
                   i.candidate +
@@ -164,18 +171,19 @@ export async function iterations(
       ...(review ? ["Ask the developer before continuing. Preview with " + review.preview] : []),
       ...(result.pending && blocked
         ? [
-            "Token usage is unknown. Review the stopped run, then close it with agent-lab abandon " +
-              result.pending +
-              configArg,
+            (last?.incomparable ? "The iteration cannot resume. " : "Token usage is unknown. ") +
+              "Review the stopped run, then close it with " + invocation + " abandon " +
+              result.pending + (options.historyArg ?? configArg),
           ]
         : result.pending
           ? [
-              "Resume: agent-lab iterate" +
+              "Resume: " + invocation + " iterate" +
                 nextArgs +
                 " --split " +
                 result.iterations.at(-1)!.split +
                 " --resume " +
-                result.pending,
+                result.pending +
+                (increase ? " --max-tokens APPROVED_TOTAL" : ""),
             ]
           : []),
     ].join("\n");
@@ -205,21 +213,14 @@ export async function iterations(
       exitCode: 0,
     };
   }
-  if (limit && (!/^[1-9]\d*$/.test(limit) || !Number.isSafeInteger(Number(limit))))
-    throw Error("--max-attempts must be a positive integer for both versions combined.");
-  if (
-    options.budget &&
-    (!/^[1-9]\d*$/.test(options.budget) || !Number.isSafeInteger(Number(options.budget)))
-  )
-    throw Error("--max-tokens must be a positive integer for both versions combined.");
-  if (out && existsSync(out)) throw Error("Choose an unused --out path before starting an iteration.");
-  if (options.bundle && existsSync(options.bundle))
-    throw Error("Choose an unused --bundle directory before starting an iteration.");
+  const reportPath = out ? outputPath(out) : undefined;
+  if (options.bundle && outputPath(options.bundle) === reportPath)
+    throw Error("Use separate report and bundle paths. No trials started.");
   const { comparison, result } = await iterate({
     config,
-    maxTokens: options.budget ? Number(options.budget) : undefined,
+    maxTokens,
     split: options.split ?? "dev",
-    maxAttempts: limit ? Number(limit) : undefined,
+    maxAttempts,
     resume: options.resume,
     continueFrom: options.continueFrom,
     pauseFile: options.pauseFile,
@@ -230,7 +231,7 @@ export async function iterations(
     ? developerChoice(current, previous, options.historyArg, "", configArg)
     : undefined;
   const report =
-    "agent-lab report " +
+    invocation + " report " +
     decision.evidence.base +
     " " +
     decision.evidence.candidate +
@@ -241,8 +242,8 @@ export async function iterations(
   let reportSaved = false;
   if (out) {
     try {
-      const { renderReport } = await import("../../report/src/index");
-      writeFileSync(out, renderReport(comparison, false, review ? { current, previous } : undefined), { flag: "wx", mode: 0o600 });
+      const { writeReport } = await import("../../report/src/index");
+      await writeReport(out, comparison, false, review ? { current, previous, invocation, config, entry: options.entry } : undefined);
       reportSaved = true;
     } catch {
       warning = "History saved. Could not write report. Run " + report;
@@ -256,7 +257,7 @@ export async function iterations(
     } catch {
       warning = [
         warning,
-        "History saved. Could not write evidence. Run agent-lab export " +
+        "History saved. Could not write evidence. Run " + invocation + " export " +
           decision.evidence.base +
           " " +
           decision.evidence.candidate +
@@ -287,7 +288,7 @@ export async function iterations(
             ? [
                 result.budget.spent === null
                   ? "Usage missing. Inspect the failure and abandon the paused iteration."
-                  : "To continue, supply --max-tokens above the total spent.",
+                  : "Get approval before raising --max-tokens above the total spent.",
               ]
             : []),
         ]
@@ -296,16 +297,17 @@ export async function iterations(
     ...(review ? ["Review the evidence with " + review.preview, promptText(review)] : []),
     ...(reportSaved ? ["Report saved to " + out] : !out ? [report] : []),
     ...(out && decision.evidence.complete && decision.evidence.labeled
-      ? ["agent-lab checks " + decision.evidence.base + " " + decision.evidence.candidate]
+      ? [invocation + " checks " + decision.evidence.base + " " + decision.evidence.candidate]
       : []),
     ...(pending && result.budget?.spent !== null
       ? [
-          "Resume: agent-lab iterate" +
+          "Resume: " + invocation + " iterate" +
             configArg +
             " --split " +
             decision.evidence.split +
             " --resume " +
-            pending,
+            pending +
+            (result.budget?.reached ? " --max-tokens APPROVED_TOTAL" : ""),
         ]
       : []),
   ].join("\n");

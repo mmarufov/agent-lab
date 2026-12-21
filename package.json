@@ -2,6 +2,7 @@
   "name": "agent-lab",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
@@ -9,7 +10,7 @@
     "lint": "eslint src packages scripts my-agent/agent my-agent/client my-agent/evals my-agent/test vitest*.config.mts tests playwright.config.ts",
     "typecheck:web": "next typegen && tsc --noEmit",
     "typecheck": "pnpm typecheck:web && pnpm --filter @agent-lab/contracts --filter @agent-lab/lab --filter my-agent typecheck",
-    "build:cli": "pnpm --filter @agent-lab/cli build",
+    "build:cli": "pnpm --filter @mmarufov/agent-lab build",
     "test:cli": "node tests/experiments/cli-packed.mjs",
     "build:agent": "pnpm --filter my-agent build",
     "db:up": "docker compose up -d --wait postgres",

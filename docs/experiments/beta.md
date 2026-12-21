@@ -4,17 +4,19 @@ Start with one failure you can verify independently. The CLI records the origina
 
 ## Connect a coding agent
 
-Use Node 24 and a trusted local copy of `agent-lab.mjs`. From the project root, run `node ./agent-lab.mjs install`. No registry lookup or login is needed. This installs project skills for Codex and Claude Code and keeps the executable at `.agent-lab/bin/agent-lab.mjs`. Rerunning the same installer is safe. Review any conflicting local versions before replacing them. An existing coding agent session may need to reload its skills.
+Use Node 24 and a trusted local copy of `agent-lab.mjs`. From the project root, review `node ./agent-lab.mjs install --preview` and run `node ./agent-lab.mjs install`. No registry lookup or login is needed. This installs project skills for Codex and Claude Code and keeps the executable at `.agent-lab/bin/agent-lab.mjs`. Rerunning the same installer is safe. Review any conflicting local versions before replacing them. An existing coding agent session may need to reload its skills.
 
 You can give your coding agent this request.
 
 > Use the local Agent Lab skill. Find a failing or expensive development case, try one small change and show which tasks improved or regressed. Include actual writes where possible. Keep my original and give me the report. Ask me whether to accept the fix, keep iterating or go back.
 
-Use `node .agent-lab/bin/agent-lab.mjs` in place of `agent-lab` below for a portable installation. Run from the same directory throughout. The installed package also exposes `agent-lab` on PATH. Read `agent-lab guide --help` for individual topics.
+Use `node .agent-lab/bin/agent-lab.mjs` in place of `agent-lab` below for a portable installation. Run from the same directory throughout. For a local npm install use `./node_modules/.bin/agent-lab` from the installation directory. Read `agent-lab guide --help` for individual topics.
+
+Before running a project, use a trusted copy of the CLI and review `agent-lab guide trust`. Check `doctor --config lab.json` for the files and planned work. Custom host code and repeat local model runs need a reviewed digest. Use `share BUNDLE` for aggregate results and `guide privacy` for retention and cleanup.
 
 ## First result without a model
 
-In a fresh directory, use the installed command or an absolute path to the portable file. macOS requires sandbox-exec. On Linux, use Docker with a cached node:24-slim image for standalone guests.
+In a fresh directory, use the installed command or an absolute path to the portable file. macOS requires sandbox-exec. On Linux, use Docker with a cached node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 image for standalone guests.
 
 ```sh
 printf '%s\n' 'export default value => value.trim()' > agent.mjs

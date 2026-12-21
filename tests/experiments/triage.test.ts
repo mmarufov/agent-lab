@@ -143,3 +143,21 @@ test("clean tests, unknown usage and synthetic demos retain independent assessme
   fixture.losses++;
   expect(() => triage(fixture)).toThrow(/comparison does not match/i);
 });
+
+test("keeps host writes visible when verification fails after the action", () => {
+  const arms = pair(["V"], ["V"], { measurement: "instrumented" });
+  for (const [index, run] of arms.entries()) {
+    const a = run.attempts[0];
+    a.calls = 0;
+    a.usage = null;
+    a.events = ["tool scan", "settled"];
+    a.outcome = { before: "[]", after: index ? "[1]" : "[]", changes: index ? ["private write"] : [] };
+    if (index) Object.assign(a, { grade: null, verified: false, status: "error", error: "private verifier error" });
+    run.attempts[0] = attemptSchema.parse(a);
+  }
+  const verdict = triage(reportComparison(arms));
+  expect(verdict.result.focus?.candidate).toEqual({ status: "error", writes: 1, stateChanged: true });
+  expect(verdict.result.cases[0]).toMatchObject({ unknown: 1, unknownWithWrites: 1, failuresWithWrites: 0 });
+  expect(verdict.text).toContain("Observed writes");
+  expect(JSON.stringify(verdict)).not.toContain("private");
+});

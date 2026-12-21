@@ -6,6 +6,34 @@ import {
   type Totals,
 } from "../../contracts/src/experiment";
 import { attachmentCount, hash, validateRun } from "./trace";
+import { unscored } from "./diagnose";
+import { exceedsOverhead, intervals, reduction, type Sample } from "./estimator";
+
+export class IncomparablePairError extends Error {}
+
+// Trials with missing labels can exercise the plumbing, but provide no
+// evidence of a win, loss or tie. Both grades must refer to completed work.
+export function scoredAttempt(a: Attempt | null) {
+  return Boolean(a?.status === "complete" && a.grade && !unscored(a));
+}
+
+export function scoredPair(base: Attempt | null, candidate: Attempt | null) {
+  return scoredAttempt(base) && scoredAttempt(candidate);
+}
+
+export function scoredCounts(c: Comparison) {
+  const counts = { scored: 0, base: 0, candidate: 0, wins: 0, ties: 0, losses: 0 };
+  for (const { base, candidate } of c.pairs) {
+    if (!base || !candidate || !scoredPair(base, candidate)) continue;
+    counts.scored++;
+    if (base.verified) counts.base++;
+    if (candidate.verified) counts.candidate++;
+    if (base.verified === candidate.verified) counts.ties++;
+    else if (base.verified) counts.losses++;
+    else counts.wins++;
+  }
+  return counts;
+}
 
 function totals(attempts: Attempt[]): Totals {
   const n = (predicate: (a: Attempt) => unknown) =>
@@ -33,8 +61,7 @@ function totals(attempts: Attempt[]): Totals {
     timeouts: n((a) => a.status === "timeout"),
   };
 }
-type Sample = { a: number; b: number; x: number; y: number };
-function savings(sample: Sample[]) {
+function savings(sample: Sample[], policy: 1 | 2 = 1) {
   let a = 0,
     b = 0,
     x = 0,
@@ -45,11 +72,12 @@ function savings(sample: Sample[]) {
     x += item.x;
     y += item.y;
   }
+  if (policy === 2) return reduction({ a, b, x, y });
   return a && b && x && y ? 100 * (1 - (b * x) / (a * y)) : null;
 }
 
-// Fixed-seed cluster bootstrap. Never treat repeated trials as independent tasks.
-function bootstrap(
+// Frozen policy 1 estimator. Only for replay of historical evidence and receipts.
+function historicalBootstrap(
   groups: Sample[][],
   statistic: (draw: Sample[]) => number | null,
 ): [number, number] | null {
@@ -76,25 +104,19 @@ function bootstrap(
 // absolute percentage points so draws with zero baseline successes still count.
 function reliabilityGate(
   result: Comparison,
-  groups: Sample[][],
+  rateInterval: [number, number] | null,
   broken: boolean,
   unsupported: boolean,
 ): boolean {
   const { base: a, candidate: b } = result.totals;
   const { reasons } = result;
-  const trials = result.base.manifest.trials;
   const change = (before: number | null, after: number | null) =>
     !broken && before && after !== null
       ? ((after - before) * 100) / before
       : null;
   result.reliability = {
     gain: change(a.verified, b.verified),
-    interval: broken
-      ? null
-      : bootstrap(groups, (draw) => {
-          const delta = draw.reduce((sum, s) => sum + s.y - s.x, 0);
-          return (delta * 100) / (draw.length * trials);
-        }),
+    interval: rateInterval,
     tokenChange: b.tokens ? change(a.tokens, b.tokens) : null,
     timeChange: b.elapsedMs ? change(a.elapsedMs, b.elapsedMs) : null,
   };
@@ -117,8 +139,8 @@ function reliabilityGate(
   if (a.tokens === 0 || b.tokens === 0)
     reasons.push("Both token totals must be positive.");
   if (timeChange === null) reasons.push("Both elapsed times must be positive.");
-  const overTokens = tokenChange !== null && tokenChange > 10;
-  const overTime = timeChange !== null && timeChange > 10;
+  const overTokens = exceedsOverhead(a.tokens, b.tokens, result.policy ?? 1);
+  const overTime = exceedsOverhead(a.elapsedMs, b.elapsedMs, result.policy ?? 1);
   if (overTokens) reasons.push("Total tokens exceeded the 10% increase limit.");
   if (overTime) reasons.push("Total time exceeded the 10% increase limit.");
   if (!interval || interval[0] <= 0)
@@ -139,8 +161,14 @@ function reliabilityGate(
   return false;
 }
 
-export function compareRuns(left: Run, right: Run): Comparison {
-  return calculate(left, right, false);
+export function compareRuns(left: Run, right: Run, policy: 1 | 2 = 2): Comparison {
+  return calculate(left, right, false, policy);
+}
+
+// Version 1 evidence remains readable and downloadable, but a new assessment
+// always recomputes from the sealed runs instead of adopting its old verdict.
+export function currentAssessment(c: Comparison) {
+  return c.policy === 2 ? c : compareRuns(c.base, c.candidate);
 }
 
 // Some version-1 efficiency bundles scored timeouts as unsuccessful answers.
@@ -148,9 +176,9 @@ export function compareRuns(left: Run, right: Run): Comparison {
 // its metrics to a new decision, comparison or report.
 export function matchesEarlierTimeoutRecord(c: Comparison, data: string) {
   return (
-    !c.reliability &&
+    !c.policy && !c.reliability &&
     c.totals.base.timeouts + c.totals.candidate.timeouts > 0 &&
-    data === JSON.stringify(calculate(c.base, c.candidate, true)) + "\n"
+    data === JSON.stringify(calculate(c.base, c.candidate, true, 1)) + "\n"
   );
 }
 
@@ -158,6 +186,7 @@ function calculate(
   left: Run,
   right: Run,
   historicalTimeouts: boolean,
+  policy: 1 | 2,
 ): Comparison {
   const base = runSchema.parse(left),
     candidate = runSchema.parse(right);
@@ -178,6 +207,7 @@ function calculate(
   const expected = m.cases.length * m.trials;
   const result: Comparison = {
     version: 1,
+    ...(policy === 2 && { policy }),
     id: "cmp-" + hash([base, candidate]).slice(0, 24),
     verdict: "inconclusive",
     reasons: [],
@@ -202,7 +232,8 @@ function calculate(
     samples: Sample[] = [];
   const reasons = result.reasons;
   let unsupported = false,
-    broken = false;
+    broken = false,
+    unlabeled = false;
   const lookup = (r: Run) =>
     new Map(r.attempts.map((a) => [a.caseId + "/" + a.trial, a]));
   const before = lookup(base),
@@ -231,7 +262,12 @@ function calculate(
       // An external service must start in the same state on both sides.
       // An empty change log is an observation, not a missing snapshot.
       if (a.outcome?.before !== b.outcome?.before)
-        throw Error("Different or missing initial host state for " + id + " / " + trial);
+        throw new IncomparablePairError("Different or missing initial host state for " + id + " / " + trial);
+      if (policy === 2 && !scoredPair(a, b)) {
+        complete = false;
+        unlabeled = true;
+        continue;
+      }
       if (a.verified === b.verified) result.ties++;
       else if (a.verified) result.losses++;
       else result.wins++;
@@ -244,23 +280,37 @@ function calculate(
     if (complete && s.y < s.x) result.regressions.push(id);
     if (complete && s.y > s.x) result.improvements.push(id);
     samples.push(s);
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group)!.push(s);
+    const key = policy === 2 ? group.toLowerCase() : group;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(s);
   }
   if (broken)
     reasons.push(
       "Incomplete coverage or collection error. Inspect the missing or failed attempts.",
     );
+  if (unlabeled) {
+    broken = true;
+    reasons.push("Unscored probes need independent labels. No improvement can be inferred.");
+  }
   const { base: a, candidate: b } = result.totals;
+  if (policy === 2 && [a, b].some(t =>
+    ![t.tokens ?? 0, t.calls, t.elapsedMs].every(Number.isSafeInteger)))
+    throw new IncomparablePairError("Measurement totals exceed safe integer precision");
+  const clusters = [...groups.values()];
+  const current = !broken && policy === 2
+    ? intervals(clusters, m.trials, !!(a.tokens && b.tokens && a.verified && b.verified), !!m.objective)
+    : null;
   if (a.tokens === null || b.tokens === null)
     reasons.push("Token usage is unknown.");
   if (!broken && a.tokens !== null && b.tokens !== null) {
-    result.savings = savings(samples);
+    result.savings = savings(samples, policy);
     if (result.savings !== null) {
-      result.interval = bootstrap([...groups.values()], savings);
+      result.interval = current ? current.efficiency : historicalBootstrap(clusters, savings);
       const sizes = m.cases.map((t) => Buffer.byteLength(t.source));
-      const largest = sizes.indexOf(Math.max(...sizes));
-      result.withoutLargest = savings(samples.filter((_, i) => i !== largest));
+      const largest = sizes.reduce((best, size, i) =>
+        size > sizes[best] || (policy === 2 && size === sizes[best] &&
+          m.cases[i].id < m.cases[best].id) ? i : best, 0);
+      result.withoutLargest = savings(samples.filter((_, i) => i !== largest), policy);
     } else if (!m.objective)
       reasons.push(
         "Positive token totals and verified results in both arms are required to estimate savings.",
@@ -273,12 +323,21 @@ function calculate(
   if (unsupported) reasons.push("New unsupported claims in matched trials.");
   let passed = false;
   if (m.objective === "reliability") {
-    passed = reliabilityGate(result, [...groups.values()], broken, unsupported);
+    const interval = broken ? null : current ? current.reliability : historicalBootstrap(clusters, draw => {
+      const delta = draw.reduce((total, s) => total + s.y - s.x, 0);
+      return (delta * 100) / (draw.length * m.trials);
+    });
+    passed = reliabilityGate(result, interval, broken, unsupported);
   } else if (!broken && (unsupported || result.regressions.length)) {
     result.verdict =
       result.savings !== null && result.savings > 0 ? "trade-off" : "reject";
   } else if (result.savings !== null) {
-    if (result.savings < 25) {
+    // The displayed ratio can round to the cutoff. Compare the exact
+    // integer products when deciding whether at least 25% was saved.
+    const belowTarget = policy === 2
+      ? BigInt(4) * BigInt(b.tokens!) * BigInt(a.verified) > BigInt(3) * BigInt(a.tokens!) * BigInt(b.verified)
+      : result.savings < 25;
+    if (belowTarget) {
       result.verdict = "reject";
       reasons.push("Observed savings below 25%.");
     } else if (!result.interval || result.interval[0] <= 0)

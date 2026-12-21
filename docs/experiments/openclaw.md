@@ -6,12 +6,16 @@ For the recorded results and a replay that needs only Node 24, see the [OpenClaw
 
 ## Run a comparison
 
+Review this starter and the CLI before launching. The launcher itself is a trusted local script. The explicit `--allow-local-runtime` flag authorizes dependency installation, loopback servers and host code for one development study. Pass it only after inspecting the launcher, adapter, verifier, helpers and dependency files. Custom policies execute in the guest. This script uses one attempt per request per version. It has no calendar credentials or hosted model key.
+
+The launcher checks a static plan against the starter files, permits input reads under this starter's directory and passes the matching review digest only to the single `iterate` child. The digest covers the generated configuration and listed host files, including the starter lockfiles. It does not verify every installed dependency or isolate host code. Keep the files unchanged throughout the run. Never export a blanket approval into your shell.
+
 Use macOS with `sandbox-exec`, Node 24.16 or newer in the 24 series, npm, [uv](https://docs.astral.sh/uv/) and Ollama. The starter installs OpenClaw 2026.12.16 and Python dependencies into a fresh directory. This may download packages. Have the local 8B `qwen3:latest` model ready. The launcher checks the digest in `recorder.mjs` and never replaces your model. It starts its own local Ollama process with cloud access disabled.
 
 ```sh
 agent-lab init calendar-study --framework openclaw
 cd calendar-study
-node try-local.mjs run-1 --conflicts
+node try-local.mjs run-1 --allow-local-runtime --conflicts
 ```
 
 This compares `localized.mjs`, which displays events in the user's timezone, with `conflicts.mjs`, which also checks for overlaps. The included eight development requests were used for tuning. Omit `--conflicts` to try the broader experimental `safe.mjs` policy. Despite its filename, that policy missed approval requirements in the original study. Use `--check` in a separate new directory for dependency installation and preflight without inference. The portable starter includes the CLI. From a source checkout, follow the generated README's `--cli` instruction.
@@ -21,7 +25,7 @@ This compares `localized.mjs`, which displays events in the user's timezone, wit
 Use `--base` with `--policy` to compare two versions on the same requests. Here the candidate blocks a proposed rewrite of an unchanged start and all later moves in that request. It can also block a legitimate correction. The eight starter requests may never trigger this behavior. To inspect the recorded failure and repair, use `agent-lab demo --framework openclaw --bundle study --out result.html` and see `study/README.md`.
 
 ```sh
-node try-local.mjs run-guard --base conflicts.mjs --policy unchanged.mjs
+node try-local.mjs run-guard --allow-local-runtime --base conflicts.mjs --policy unchanged.mjs
 ```
 
 Substitute your own files or add `--scenarios scenarios.json` to test your cases. The launcher saves both modules in `run-guard/custom/` and records their original relative paths and SHA-256 hashes in `receipt.json`. Omit `--base` to compare against `localized.mjs`.
@@ -57,7 +61,7 @@ cat > scenarios.json <<'JSON'
   }
 ]
 JSON
-node try-local.mjs run-2 --scenarios scenarios.json --policy my-policy.mjs
+node try-local.mjs run-2 --allow-local-runtime --scenarios scenarios.json --policy my-policy.mjs
 ```
 
 Change `my-policy.mjs` to test a different design. It is a single ES module loaded in the guest. Export `view(response, timezone)` for the calendar display and `move(args, timezone, write)` for proposals. The latter may reject a proposal or call `write({id, start})`. Keep the list of events, IDs, titles and instants intact. See `tools.mjs` for the full plugin contract. The launcher checks syntax before installation. Execution tests behavior. Each new run needs a fresh directory. You can use `--policy` alone with the frozen requests or `--scenarios` with a built-in policy.

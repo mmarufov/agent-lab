@@ -1,3 +1,5 @@
+import { fixtureEnv } from "./host.fixture";
+import { dockerImage } from "../../packages/runner/src/sandbox";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import {
@@ -146,7 +148,7 @@ it("fails before writing on invalid case sets and redacts private values", () =>
 const supportsGuest =
   process.platform === "darwin" ||
   (process.platform === "linux" &&
-    spawnSync("docker", ["image", "inspect", "node:24-slim"]).status === 0);
+    spawnSync("docker", ["image", "inspect", dockerImage]).status === 0);
 function cli(...args: string[]) {
   const cmd = spawnSync(
     process.execPath,
@@ -158,6 +160,41 @@ function cli(...args: string[]) {
   expect(data.error).toBeUndefined();
   return data;
 }
+it.runIf(supportsGuest)(
+  "gives a completed start one follow-up instead of suggesting another baseline run",
+  () => {
+    write("agent.mjs", "export default input => input");
+    write("fix.mjs", "export default input => input.toUpperCase()");
+    write("agent-lab.cases.json", JSON.stringify({
+      task: "Uppercase",
+      cases: [
+        { id: "same", input: "ABC", expected: "ABC" },
+        { id: "repair", input: "abc", expected: "ABC" },
+      ],
+    }));
+    const measure = (...args: string[]) => {
+      const cmd = spawnSync(process.execPath, [
+        "--import", tsx, resolve("scripts/lab.ts"), "start", "--entry", "agent.mjs", ...args, "--json",
+      ], { cwd: root, encoding: "utf8", timeout: 30000 });
+      expect(cmd.error).toBeUndefined();
+      const { result } = JSON.parse(cmd.stdout);
+      expect(result, cmd.stderr).toMatchObject({ executed: true });
+      expect(result.setup).not.toHaveProperty("next");
+      return result;
+    };
+    const solo = measure();
+    expect(solo.next).toContain("agent-lab iterate --config " + config);
+    const { stdout } = spawnSync(process.execPath, [
+      "--import", tsx, resolve("scripts/lab.ts"), "inspect", solo.baseline.run,
+    ], { cwd: root, encoding: "utf8", timeout: 5000 });
+    expect(stdout).toContain("Next: agent-lab inspect " + solo.baseline.run + " --case repair");
+    const paired = measure("--name", "sku", "--candidate", "fix.mjs", "--hypothesis", "Uppercase");
+    expect(paired.next).toBe("agent-lab history --config .agent-lab/setups/sku/lab.json");
+    expect(paired.decision.evidence.focus).toEqual({ caseId: "repair", trial: 1 });
+  },
+  90000,
+);
+
 it.runIf(supportsGuest)(
   "measures actual ESM exports, separates input from labels and catches a bad patch",
   () => {
@@ -328,7 +365,7 @@ it.runIf(supportsGuest)(
           task: "Sensitive task only visible to the grader",
           trials: 1,
           cases: [
-            { id: "x", input: "Which order?\nThree", expected: "OK" },
+            { id: "x", input: "Which order?\r\nThree", expected: "OK" },
             { id: "y", input: "Do not send", expected: "private", split: "final" },
           ],
         }),
@@ -342,7 +379,7 @@ it.runIf(supportsGuest)(
         const child = spawn(
           process.execPath,
           ["--import", tsx, resolve("scripts/lab.ts"), command, "--config", config, "--json"],
-          { cwd: root, timeout: 10000 },
+          { cwd: root, timeout: 10000, env: fixtureEnv(root, config) },
         );
         let data = "";
         child.stdout.on("data", (chunk) => {
@@ -358,7 +395,7 @@ it.runIf(supportsGuest)(
       const initial = await attempt();
       expect(initial.result.totals.base).toMatchObject({ verified: 1, calls: 1, tokens: 14 });
       const row = initial.result.pairs[0].candidate;
-      expect(row.tools[0].sent).toBe("Which order?\nThree");
+      expect(row.tools[0].sent).toBe("Which order?\r\nThree");
       expect(row.usage).toMatchObject({ input: 8, cacheRead: 4, output: 2 });
       expect(seen.join(" ")).not.toMatch(/Do not send|private|Sensitive|OK/);
       const requests = seen.filter((row) => row.includes("messages")).map((row) => JSON.parse(row));

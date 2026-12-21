@@ -54,7 +54,7 @@ function summarize(a: Attempt) {
   };
 }
 
-export function diagnose(run: Run) {
+export function diagnose(run: Run, invocation = "agent-lab") {
   const m = run.manifest;
   const rows = run.attempts.map(summarize);
   const cost = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
@@ -134,7 +134,7 @@ export function diagnose(run: Run) {
     ...(rows.some((r) => r.changes !== undefined) && { failuresWithChanges }),
     failures: failures.slice(0, 5),
     mostExpensive: expensive.slice(0, 5),
-    next: focus ? "agent-lab inspect " + m.id + " --case " + focus.caseId : "agent-lab inspect " + m.id,
+    next: invocation + " inspect " + m.id + (focus ? " --case " + focus.caseId : ""),
   };
   const unit = m.measurement === "fixture" ? "synthetic units" : "tokens";
   const text = [

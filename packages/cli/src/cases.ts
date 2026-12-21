@@ -11,7 +11,9 @@ import {
 import { basename, join } from "node:path";
 import { checkCaseFields, checkForCredentials } from "../../contracts/src/portable";
 import { verifyBundle } from "../../runner/src/bundle";
+import { checkGroups } from "../../runner/src/limits";
 import { hash } from "../../runner/src/trace";
+import { invocation } from "./assets";
 
 const target = "agent-lab.cases.json";
 const draft = "agent-lab.cases.draft.json";
@@ -281,6 +283,7 @@ function dataset(rows: unknown[], settings: ObjectRow) {
     throw Error(
       "Duplicate input or case ID. Resolve conflicting references and use trials for repeats.",
     );
+  checkGroups(cases);
   if (
     allowedAnswers !== undefined &&
     (!Array.isArray(allowedAnswers) ||
@@ -339,7 +342,7 @@ export function generateCases(
       lstatSync(join(root, p), { throwIfNoEntry: false })?.isFile(),
     );
     if (found.length !== 1) {
-      const next = "agent-lab cases " + (found[0] ?? "INPUT.jsonl");
+      const next = invocation + (found.length ? " cases " + found[0] : " guide cases");
       return {
         result: { status: "discovery", sources: found, searched:sources, next },
         exitCode: 2,
@@ -384,15 +387,15 @@ export function generateCases(
     out !== target &&
     !!lstatSync(join(root, target), { throwIfNoEntry: false });
   const next = !out
-    ? "agent-lab cases " +
+    ? invocation + " cases " +
       input +
       " --out " +
       (missing ? draft : existing ? "agent-lab.cases.proposed.json" : target)
     : out === target
-      ? "agent-lab start --skills"
+      ? invocation + " start --skills"
       : existing
-        ? "agent-lab cases " + out
-        : "agent-lab cases " + out + " --out " + target;
+        ? invocation + " cases " + out
+        : invocation + " cases " + out + " --out " + target;
   const review =
     (missing
       ? "Unscored draft. Supply independent expected answers for null labels. Model replies are ignored."

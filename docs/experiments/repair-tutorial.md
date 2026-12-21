@@ -5,7 +5,7 @@ the duplicate writes and check a one-line repair. The example makes no model
 calls and sends no mail.
 
 Start in an empty directory with Node 24 and `agent-lab` on your PATH. macOS uses
-its built-in sandbox. Linux needs Docker running with `node:24-slim` cached.
+its built-in sandbox. Linux needs Docker running with `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` cached.
 Run the commands interactively because some exits are deliberately nonzero.
 
 ## Find the regression

@@ -1,6 +1,7 @@
 // Copied verbatim into the project so a reviewer can inspect every request.
 // The runner hashes this adapter and its settings into the workload identity.
 export const ollamaHttp = String.raw`import { createHash } from "node:crypto";
+import { isUtf8 } from "node:buffer";
 import { writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { join } from "node:path";
@@ -31,7 +32,9 @@ function api(port, path, body, signal) {
         else parts.push(chunk);
       });
       res.on("end", () => {
-        try { resolve(JSON.parse(Buffer.concat(parts))); }
+        const data = Buffer.concat(parts);
+        if (!isUtf8(data)) return reject(Error("Local Ollama response must be valid UTF-8."));
+        try { resolve(JSON.parse(data.toString("utf8"))); }
         catch { reject(Error("Invalid local Ollama response.")); }
       });
     });

@@ -15,7 +15,7 @@ The first five flagged cases appear in the terminal. Open the suggested report a
 
 - **New** counts a failure once even if several checks broke. A trial that was already wrong can still lose another guarantee.
 - **Carried over** means the candidate failed without breaking a previously satisfied gate condition. It does not establish a common cause.
-- **Unknown** covers missing or incomplete attempts, unscored probes and unmatched required checks. These never count as passing repeats.
+- **Unknown** covers missing or incomplete attempts, unscored probes and unmatched required checks. These never count as passing repeats. If a verifier fails after a write, the result remains unknown. The host's write count and state-change flag are still shown. Check the affected system before retrying. The JSON field `unknownWithWrites` counts such trials separately from failed checks with writes.
 - **Intermittent** means both a pass and a failure were observed on the same input. Compare those repeats before proposing a fix.
 - **Diagnostic only** calls attention to a lost optional check or identical replies with different observed effects. A difference may be an improvement. Compare the actual changes with the intended action.
 
