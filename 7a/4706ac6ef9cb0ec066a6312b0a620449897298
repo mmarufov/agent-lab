@@ -1,0 +1,502 @@
+packages/runner/src/limits.ts
+  s_96bfbe12fb9bfa::t_2b134a43a88267 7-12
+  s_96bfbe12fb9bfa::t_7ca0ed2cf42e00 1-6,13-21
+packages/runner/src/decision.ts
+  s_96bfbe12fb9bfa::t_c0972ec899fd36 68,70-77,82
+  s_96bfbe12fb9bfa::t_ac3d9d08e6c101 106-111
+  s_96bfbe12fb9bfa::t_bd4e049d7822c2 5,50,104,132
+  s_96bfbe12fb9bfa::t_af3eaa27a37194 6,198-199,201,218,222,225
+  s_96bfbe12fb9bfa::t_ebe2bb3f766bbb 3,16,28,51,65-67,69,78-81,84,116,120-123,127
+tests/experiments/host.test.ts
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 59-74
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 3,51,82-98,121
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 43
+  s_96bfbe12fb9bfa::t_1d5c32331b6127 1-2,4-42,44-50,52-58,75-81,99-120
+packages/runner/src/compare.ts
+  s_96bfbe12fb9bfa::t_b6c4ce814b17ee 9,12-15,20,22-36,64,75,79-80,107,119,164-171,179,181,189,210,235-236,265-270,283-285,291-294,296-297,299-302,306,308,310-313,326-330
+  s_96bfbe12fb9bfa::t_4d490c576a06d3 298
+  s_96bfbe12fb9bfa::t_af3eaa27a37194 10,142-143
+  s_96bfbe12fb9bfa::t_ac7fc0cc36c6b7 16-19,21
+  s_96bfbe12fb9bfa::t_1d5aff4ed168b7 11,335-340
+scripts/release/artifact.test.mjs
+  s_96bfbe12fb9bfa::t_8bd02b6b6bc06f 5-45,50,57
+  s_96bfbe12fb9bfa::t_6077ab7f8e9f55 1-4,46-49,51-56
+tests/experiments/framework.test.ts
+  s_96bfbe12fb9bfa::t_2cb8ca828227f5 21,85-98,114-133,275-287
+  s_96bfbe12fb9bfa::t_ae5446456d9585 140-142,290
+  s_96bfbe12fb9bfa::t_4531898d5b889c 288
+packages/runner/src/history.ts
+  s_96bfbe12fb9bfa::t_4d490c576a06d3 227-228,242,245
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 365-366
+  s_96bfbe12fb9bfa::t_50b070f3c54ebd 2-3,18-20,37,68-70,76,96-98,137,145,196,229-231,233-241,243-244,254,265-266,268-269,273-274,277,288,290,292-298,318,337,378-380,435-436,503-513
+  s_96bfbe12fb9bfa::t_67db6afc1af90f 16,108-118,270-272,449-452,473,479-482
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 99,185,319
+  s_96bfbe12fb9bfa::t_7ca0ed2cf42e00 100,459
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 1,91-92,206
+examples/pi-ci/README.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 32-33,35,37,55,67,69
+  s_96bfbe12fb9bfa::t_aba44c0af34896 82
+docs/experiments/beta.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 7,13-15
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 19
+packages/runner/src/fix.ts
+  s_96bfbe12fb9bfa::t_af3eaa27a37194 4,57-59
+  s_96bfbe12fb9bfa::t_a2b42447507a41 27
+  s_96bfbe12fb9bfa::t_a4cdce34346bd7 5,26,28,33-34
+docs/experiments/openclaw.md
+  s_96bfbe12fb9bfa::t_0066184d147e4b 9-12
+  s_96bfbe12fb9bfa::t_ddac02465667d8 18,28,64
+packages/cli/src/calendar-demo.ts
+  s_96bfbe12fb9bfa::t_84909294cb5c55 8-9
+packages/report/src/history.ts
+  s_96bfbe12fb9bfa::t_772595cf93752d 4,15,79,122-123,135-137,142-146,150,155-167,194,202-203,206,218-219,222,241,243-244,248-249,258-260,272,284,289,293-294
+  s_96bfbe12fb9bfa::t_98699fe7a334ab 250-257,264-268,285
+packages/cli/src/triage.ts
+  s_96bfbe12fb9bfa::t_2b134a43a88267 16,19-20,82,116
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 4,148,150-151
+scripts/lib/ticket-commands.test.ts
+  s_96bfbe12fb9bfa::t_2aff5b3e9eb251 1-176,178-231
+  s_96bfbe12fb9bfa::t_778623b06569e4 177
+scripts/lib/ticket-benchmark.ts
+  s_96bfbe12fb9bfa::t_b42974ec3ff467 1-75
+packages/cli/build.mjs
+  s_96bfbe12fb9bfa::t_20981eec0be866 6-9,68,71,74,86
+  s_96bfbe12fb9bfa::t_0354f09a4a8de6 69-70
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 66-67,72-73,75
+tests/experiments/limits.test.ts
+  s_96bfbe12fb9bfa::t_680825b8a2e4c8 135-137
+  s_96bfbe12fb9bfa::t_9a329106993dc1 131
+  s_96bfbe12fb9bfa::t_a4c69a51c8edd3 1-130,132-134,138-174
+tests/experiments/openclaw-trust.test.ts
+  s_96bfbe12fb9bfa::t_328027bc82b4e8 1-71
+examples/openclaw/try-local.mjs
+  s_96bfbe12fb9bfa::t_ddac02465667d8 18,26,37-39,44-51,60,83-86,100,162-178,184-185,236-242
+packages/cli/src/starters.ts
+  s_96bfbe12fb9bfa::t_ddac02465667d8 29,33
+docs/experiments/fixes.md
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 19-20
+docs/README.md
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 17-22
+packages/runner/src/bundle.ts
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 1,16,32,46,51
+  s_96bfbe12fb9bfa::t_3b68c9159ae2f4 58-60
+packages/cli/src/arguments.ts
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 40
+  s_96bfbe12fb9bfa::t_bad43511852585 1-39,41-100
+tests/experiments/collection-consumer.mjs
+  s_96bfbe12fb9bfa::t_b147381c9fcac8 153,194
+  s_96bfbe12fb9bfa::t_5363ea7a384022 23,154-156
+  s_96bfbe12fb9bfa::t_a572a280216ca1 1-22,24-152,157-193,195-202
+scripts/release/artifact.mjs
+  s_96bfbe12fb9bfa::t_0ec854717259f3 1-18,24-26,28-35,37-45,52-56,59-78,80-93,97-99,101-109
+  s_96bfbe12fb9bfa::t_14d121323049e4 20-21,23,94-96
+  s_96bfbe12fb9bfa::t_9f8d1465190424 19,27,36,46-51,57-58,79,100
+  s_96bfbe12fb9bfa::t_09541517661fa7 22
+tests/experiments/fix-validation.test.ts
+  s_96bfbe12fb9bfa::t_ee3bf60b588436 1,32
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 309-315
+  s_96bfbe12fb9bfa::t_140e7e95e5b63a 221-222
+tests/experiments/report-promotion.test.ts
+  s_96bfbe12fb9bfa::t_2ccdfd1f9e8235 179-211
+docs/experiments/triage.md
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 18
+packages/runner/src/verifier.ts
+  s_96bfbe12fb9bfa::t_5d9841962780e3 2,5-7,16-35,37-53,59-60
+  s_96bfbe12fb9bfa::t_326a72fd6f20fa 1,54-57
+packages/runner/src/gate.ts
+  s_96bfbe12fb9bfa::t_326a72fd6f20fa 118-119,133-134,139-140,162
+  s_96bfbe12fb9bfa::t_fa6339a4d846df 4,20,97,99,106-108,117
+docs/experiments/architecture.md
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 25-28
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 17,31,33
+.github/workflows/verification.yml
+  s_96bfbe12fb9bfa::t_b9af81c95241c4 49-51,61,87-89,112-114,120-122
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 64,66
+packages/runner/src/writer.ts
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 2,4,7-19,25-28,54-55
+  s_96bfbe12fb9bfa::t_aa73825f278820 5,20-24,29-53,60,82,85
+  s_96bfbe12fb9bfa::t_7ca0ed2cf42e00 1,3,6,56-59,61-81,83-84,86-93
+CONTRIBUTING.md
+  s_96bfbe12fb9bfa::t_65323fd1665333 52-56
+  s_96bfbe12fb9bfa::t_b9af81c95241c4 44
+examples/process/grade.mjs
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 6,8
+packages/runner/src/diagnose.ts
+  s_96bfbe12fb9bfa::t_ac3d9d08e6c101 57,137
+README.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 33,37,51-53,62-63,87-91
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 93-97
+  s_53972dcdc5a663::t_b15d133727d131 92
+docs/experiments/frameworks.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 64,67
+docs/experiments/privacy.md
+  s_96bfbe12fb9bfa::t_57edf9f1099193 1-2,4-26,28
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 3
+  s_96bfbe12fb9bfa::t_ea16fc2830f7bf 27,29
+packages/cli/package.json
+  s_96bfbe12fb9bfa::t_20981eec0be866 7-17
+  s_96bfbe12fb9bfa::t_09541517661fa7 3,27
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 5,21
+  s_53972dcdc5a663::t_f999323c5e6c7f 2
+packages/runner/src/freshness.ts
+  s_96bfbe12fb9bfa::t_12dd7ba166e666 1-49
+LICENSE
+  s_96bfbe12fb9bfa::t_df9417a7e03071 1-21
+tests/experiments/decision.test.ts
+  s_96bfbe12fb9bfa::t_a54ef3f3964418 234-236,239,241
+  s_96bfbe12fb9bfa::t_0da517d2d4c583 84-93
+packages/cli/src/help.ts
+  s_96bfbe12fb9bfa::t_7cc65433063060 8-9,131-140,185
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 179
+  s_96bfbe12fb9bfa::t_c52bfe75866e0a 191-192
+  s_96bfbe12fb9bfa::t_4bc17c7c696929 32,75
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 24
+  s_96bfbe12fb9bfa::t_7ec2d62693cb06 85
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 18,20,33,37,96-102
+  s_96bfbe12fb9bfa::t_6ebc6901726f9c 10,181
+packages/cli/src/start.ts
+  s_96bfbe12fb9bfa::t_9a329106993dc1 77-81,85-87,97
+  s_96bfbe12fb9bfa::t_a7305bdb6f18ae 30
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 5,32,44
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 13,42-43,63-64,76,83-84
+  s_96bfbe12fb9bfa::t_ac3d9d08e6c101 21,29,50,53,57,74,82,91,99
+  s_96bfbe12fb9bfa::t_326a72fd6f20fa 14
+examples/process/bad.mjs
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 4,8
+packages/cli/src/index.ts
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 2,306-307,309,311,442-444
+  s_96bfbe12fb9bfa::t_bad43511852585 6-7,14,17,158-160,163,165,429
+  s_96bfbe12fb9bfa::t_4bc17c7c696929 5,304-305,310,312-319,432-433,435-436
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 8,10,65,79,85,95,99,115,268,286,290,296-297,321-322,344-346,394,409,422
+  s_96bfbe12fb9bfa::t_c0972ec899fd36 11,413,415-418,420
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 15
+  s_96bfbe12fb9bfa::t_326a72fd6f20fa 56-57,59,66,70,88-89,93
+  s_96bfbe12fb9bfa::t_cf2985d79888d9 64,411-412,423-425
+  s_96bfbe12fb9bfa::t_723c124b0b2492 109-110,148-149,250,320,326,343,374,421
+  s_96bfbe12fb9bfa::t_c3be4436daccae 198-201,338-342,347-349,359
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 308
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 31-35,183-185,187-190,217,280,356,382
+  s_96bfbe12fb9bfa::t_7cc65433063060 24,167-170,172,440-441,445
+  s_96bfbe12fb9bfa::t_42efd4392def1e 3-4,211-212,270,434
+docs/experiments/effects.md
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 34,36
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 3
+packages/runner/src/run.ts
+  s_96bfbe12fb9bfa::t_4bc17c7c696929 2-3,77,134,206-207,214,216-231,236-237,315,327-328,332
+  s_96bfbe12fb9bfa::t_cc5d8d55f2df19 8-9,615-619,624-626,628-646,648-653
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 58-60
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 1,167,373,376,519-524,701
+  s_96bfbe12fb9bfa::t_7ca0ed2cf42e00 158,555,587,593,658,661-663,669-670,675-691,706-707,758,760,785,787,796
+  s_96bfbe12fb9bfa::t_886bb690425a0a 50,132-133,215
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 329-331,333
+  s_96bfbe12fb9bfa::t_680825b8a2e4c8 581,588-592,594-613,620-623,659,786,788-793
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 14,69-75,466
+  s_96bfbe12fb9bfa::t_2b134a43a88267 7,113
+  s_96bfbe12fb9bfa::t_3f6a6d790ea6b7 47,78,99,396-397,654-657
+packages/runner/src/inputs.ts
+  s_96bfbe12fb9bfa::t_886bb690425a0a 1-4,11-37,39-65
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 5-10
+  s_96bfbe12fb9bfa::t_136da2af97d092 38
+tests/experiments/report-scale.test.ts
+  s_96bfbe12fb9bfa::t_2ccdfd1f9e8235 1-86
+tests/experiments/history-report.test.ts
+  s_96bfbe12fb9bfa::t_98699fe7a334ab 144,157-168
+  s_96bfbe12fb9bfa::t_8405c48a311a30 113-143,145-156
+scripts/release/cli-files.txt
+  s_96bfbe12fb9bfa::t_b1f6c2934b5e7f 2-36
+  s_96bfbe12fb9bfa::t_9f8d1465190424 1
+packages/cli/src/verify-fix.ts
+  s_96bfbe12fb9bfa::t_84909294cb5c55 3-4
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 20-21,98,159,174-175,197,202-204
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 1,214
+  s_96bfbe12fb9bfa::t_ba31a886bd7ead 2
+tests/experiments/history.test.ts
+  s_96bfbe12fb9bfa::t_e96c3efe644461 497-511,526
+  s_96bfbe12fb9bfa::t_ee3bf60b588436 1,311,313-314,319,401-402,406,470
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 432-446
+  s_96bfbe12fb9bfa::t_50b070f3c54ebd 247,279
+  s_96bfbe12fb9bfa::t_7fb4860d2c8ff0 2,31,422-431,447-469,471-496,512-525,527-539
+packages/cli/src/clean-logs.ts
+  s_96bfbe12fb9bfa::t_004c5362cabf11 5,76,79-92
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 6,109
+  s_96bfbe12fb9bfa::t_ad52648b9125cc 1-4,7-10,13-23,25-62,65-68,70-75,77-78,93-108,110-124
+  s_96bfbe12fb9bfa::t_ea16fc2830f7bf 11-12,63-64,69
+  s_96bfbe12fb9bfa::t_365b8538e472c4 24
+tests/experiments/host.fixture.ts
+  s_96bfbe12fb9bfa::t_ee3bf60b588436 1-13,15-20
+  s_96bfbe12fb9bfa::t_ecdbbe124b1e54 14
+docs/experiments/iteration.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 5-6
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 9
+  s_96bfbe12fb9bfa::t_8cbc3b324d11f8 64-68
+packages/cli/LICENSE
+  s_96bfbe12fb9bfa::t_df9417a7e03071 1-21
+examples/process/base.mjs
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 4,8
+scripts/lab-tickets.ts
+  s_96bfbe12fb9bfa::t_ab06967913b833 3-5,14-15,26-27,82
+docs/experiments/setup.md
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 13-16,82
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 55-57,62,68,72
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 117
+tests/experiments/privacy.test.ts
+  s_96bfbe12fb9bfa::t_ea16fc2830f7bf 128-160
+  s_96bfbe12fb9bfa::t_9cd3c8f9578d0e 106-112
+  s_96bfbe12fb9bfa::t_9a34a65625bd18 1-105,113-127,161-177
+packages/report/src/index.ts
+  s_96bfbe12fb9bfa::t_a3f6374ae6c55b 6-9,11,99-105,154,165-166,168,173,176-177,219,237-238,250,263-264,296-303,308-310,313-314,529,533-538,549
+  s_96bfbe12fb9bfa::t_7ccc51e5a874c9 828
+  s_96bfbe12fb9bfa::t_c0972ec899fd36 4,10,708-709,713-715
+  s_96bfbe12fb9bfa::t_f1cb7d0996b491 321-328,332,335,341,349-350,370,442,461,464-467,469,471,473-475,479-481,483-498,501-526,813,815,823,827
+  s_96bfbe12fb9bfa::t_cf2985d79888d9 527,703,705-707,711,716-724,746,752,755-757,765,770-773,777,779-780,785,787-792,796-807,829
+  s_96bfbe12fb9bfa::t_931c514370dde5 242,482,528,695-696,698-702,704,808-812,814,816-822,824-826
+docs/experiments/trust.md
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 17-52
+  s_96bfbe12fb9bfa::t_1d821a2522d33d 1-16,53-73
+SECURITY.md
+  s_96bfbe12fb9bfa::t_d58e665953cbb0 1-39
+tests/experiments/report.fixture.ts
+  s_96bfbe12fb9bfa::t_a3f6374ae6c55b 38
+examples/openclaw/config.mjs
+  s_96bfbe12fb9bfa::t_ddac02465667d8 31-36
+packages/cli/src/ollama-template.ts
+  s_96bfbe12fb9bfa::t_157505eb3de55b 4,35-37
+tests/experiments/triage.test.ts
+  s_96bfbe12fb9bfa::t_368c53244ae680 156
+  s_96bfbe12fb9bfa::t_c7f04766feabb7 146-155,157-163
+docs/experiments/repair-tutorial.md
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 8
+packages/cli/src/framework-template.ts
+  s_96bfbe12fb9bfa::t_157505eb3de55b 127-128,282-284
+packages/cli/src/review.ts
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 4-5,14,22,27,72,78
+packages/cli/src/assets.ts
+  s_96bfbe12fb9bfa::t_ac3d9d08e6c101 1-2,7-20
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 27-30
+  s_96bfbe12fb9bfa::t_bad43511852585 21-26,31-33
+packages/runner/src/trace.ts
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 72,225,237
+  s_96bfbe12fb9bfa::t_dfbeb6235c6bb3 1
+tests/experiments/fix-report.test.ts
+  s_96bfbe12fb9bfa::t_a2a5d403475b9e 39-56
+.github/dependabot.yml
+  s_96bfbe12fb9bfa::t_b9af81c95241c4 1-16
+packages/cli/src/topics.json
+  s_96bfbe12fb9bfa::t_7cc65433063060 3
+  s_96bfbe12fb9bfa::t_d46c21718c969c 4
+examples/openclaw/README.md
+  s_96bfbe12fb9bfa::t_ddac02465667d8 20,28-29
+packages/runner/src/estimator.ts
+  s_96bfbe12fb9bfa::t_af3eaa27a37194 8-16
+  s_96bfbe12fb9bfa::t_7d2dc3ff5917cf 1-7,17-159
+tests/experiments/verifier.test.ts
+  s_96bfbe12fb9bfa::t_5d9841962780e3 50-59
+  s_96bfbe12fb9bfa::t_32fda234222d16 60-64
+tests/experiments/policy.test.ts
+  s_96bfbe12fb9bfa::t_b155ba0530d810 6-100,102-119,125-126,138-139,153-154
+  s_96bfbe12fb9bfa::t_af3eaa27a37194 101
+  s_96bfbe12fb9bfa::t_0eff9fead723c4 1-5,120-124,127-137,140-152
+packages/runner/src/sandbox.ts
+  s_96bfbe12fb9bfa::t_2b134a43a88267 137-142
+  s_96bfbe12fb9bfa::t_9cd3c8f9578d0e 143
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 35
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 1,45,71,102-116,185,195,205
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 19
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 43,56,67-70,125
+packages/contracts/src/experiment.ts
+  s_96bfbe12fb9bfa::t_b6c4ce814b17ee 189-190
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 28
+packages/report/src/choices.ts
+  s_96bfbe12fb9bfa::t_e60653fc54f106 5-26,28-40,54-55,69,74,77-78,81,83-84
+  s_96bfbe12fb9bfa::t_63f7e00729a846 1-2,27
+packages/cli/THIRD_PARTY_NOTICES.md
+  s_96bfbe12fb9bfa::t_20981eec0be866 1-2,8-15,17-18,21-28
+  s_96bfbe12fb9bfa::t_09541517661fa7 29-43
+  s_96bfbe12fb9bfa::t_5e57a1dcb08082 3-7,16,19-20
+scripts/release/prepare.mjs
+  s_96bfbe12fb9bfa::t_0ec854717259f3 1-36
+THIRD_PARTY_NOTICES.md
+  s_96bfbe12fb9bfa::t_617364692b89a6 1-270
+.claude/skills/agent-lab/SKILL.md
+  s_96bfbe12fb9bfa::t_8c67b72cedd3dc 8-14,17,46
+packages/lab/src/repository-command.ts
+  s_96bfbe12fb9bfa::t_ab06967913b833 1-23
+packages/runner/src/host-process.ts
+  s_96bfbe12fb9bfa::t_5f8ba393a819c5 1-15,21-34,36-78,80-85,89,92-93,96-106,108-112,115-117,122-130,132-139,141-146
+  s_96bfbe12fb9bfa::t_886bb690425a0a 79
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 16-20
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 35,131
+  s_96bfbe12fb9bfa::t_f52a51143dd2bf 86-88,90-91,94-95,107,113-114,118-121,140
+packages/cli/src/privacy.ts
+  s_96bfbe12fb9bfa::t_c52bfe75866e0a 79
+  s_96bfbe12fb9bfa::t_a970e4dba0f75a 1,4-23,25-63,65-68,82-99,101,103-107
+  s_96bfbe12fb9bfa::t_9cd3c8f9578d0e 2-3,64,69-74,76-78,80-81,100,102
+  s_96bfbe12fb9bfa::t_0354f09a4a8de6 75
+  s_96bfbe12fb9bfa::t_86d6e50b47330d 24
+packages/cli/src/trust.ts
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 1-32,34-40
+  s_96bfbe12fb9bfa::t_83dbfde737e223 33
+tests/experiments/cli.test.ts
+  s_96bfbe12fb9bfa::t_cf519fabf70722 7,19-26,106
+  s_96bfbe12fb9bfa::t_20981eec0be866 33-34
+  s_96bfbe12fb9bfa::t_f45e9bb2d63df8 97-105
+scripts/benchmark-tickets.ts
+  s_96bfbe12fb9bfa::t_b42974ec3ff467 1,3-8
+packages/cli/src/iteration.ts
+  s_96bfbe12fb9bfa::t_5ff1c043f88638 38,41,100,120,128,146,180,234,260,300,304
+  s_96bfbe12fb9bfa::t_9a329106993dc1 309-310
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 21,104,117-118,141-143
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 66-67,75,221,223,291
+  s_96bfbe12fb9bfa::t_84909294cb5c55 3-4,216-218
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 6,13,32,59,97-98,111,245-246
+  s_96bfbe12fb9bfa::t_bc9c1eaf9bcfd7 107-108,133-137,174-176,185-186
+docs/experiments/decisions.md
+  s_96bfbe12fb9bfa::t_bd4e049d7822c2 43-80
+tests/experiments/setup.test.ts
+  s_96bfbe12fb9bfa::t_c29fcbd9f23099 164-184,191-197
+  s_96bfbe12fb9bfa::t_ee3bf60b588436 1,382
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 368,398
+  s_96bfbe12fb9bfa::t_a7305bdb6f18ae 185-190
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 2,151
+  s_96bfbe12fb9bfa::t_a920619d2525bd 163
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_96bfbe12fb9bfa::t_09541517661fa7 15
+docs/cli-release.md
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 7-10,32,48-49,54-55,57
+  s_96bfbe12fb9bfa::t_d58e665953cbb0 1-6,11-31,33-47,50-53,56,58-88,90-142
+  s_96bfbe12fb9bfa::t_65323fd1665333 89
+packages/cli/src/gate.ts
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 1,73
+  s_96bfbe12fb9bfa::t_8fad387ea6b9e8 3,8,27,52-53,55
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 7,11-12,58-65,80-92
+tests/experiments/order-consumer.mjs
+  s_96bfbe12fb9bfa::t_cf2985d79888d9 111-117
+  s_96bfbe12fb9bfa::t_864dd4fe329ae4 1-110,118-120
+tests/experiments/setup-consumer.mjs
+  s_96bfbe12fb9bfa::t_7ec2d62693cb06 3-51,61
+  s_96bfbe12fb9bfa::t_5a86ffc0551f11 1-2,52-60,62
+.agents/skills/agent-lab/SKILL.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 8-14,17,46
+package.json
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 5
+  s_53972dcdc5a663::t_c99072be14c3bc 13
+packages/runner/src/host.ts
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 1,4-34,36-38,40-43,45-50,52-56,58-60
+  s_96bfbe12fb9bfa::t_886bb690425a0a 2-3,35,39,44
+  s_96bfbe12fb9bfa::t_fe4e13b4aedf77 51,57
+packages/lab/src/cli.ts
+  s_96bfbe12fb9bfa::t_ab06967913b833 1-2,79-131,133-135,138,140-141,144-145
+docs/verification/operations.md
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 59
+tests/experiments/recovery-consumer.mjs
+  s_96bfbe12fb9bfa::t_dec5ec0092aea4 35-72
+  s_96bfbe12fb9bfa::t_28175c70da77e2 1-34,73-104
+packages/cli/src/destinations.ts
+  s_96bfbe12fb9bfa::t_84909294cb5c55 1-3,5-13,19-41,45-50,52-53
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 4,14-18,42-44,51
+.gitignore
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 58-59
+packages/cli/src/setup.ts
+  s_96bfbe12fb9bfa::t_3a28492dff02a7 6,212-218,222-226,245,367,848,853,861,881-882
+  s_96bfbe12fb9bfa::t_a56ac2b4cfedba 610,691-695
+  s_96bfbe12fb9bfa::t_5ff1c043f88638 847,855,858,862
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 461,479
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 210-211,509
+  s_96bfbe12fb9bfa::t_2b134a43a88267 1-2,21,219-221,626,662,714-717,769-770,773-777
+  s_96bfbe12fb9bfa::t_326a72fd6f20fa 10,97-109,301-303,398-399,799,836-842
+  s_96bfbe12fb9bfa::t_9d10ac3edb67a7 857,859
+  s_96bfbe12fb9bfa::t_7ec2d62693cb06 619,771-772,843,845
+  s_96bfbe12fb9bfa::t_950ec6fbf6ec2f 410,575-583,585,605,718-723,725-768
+  s_96bfbe12fb9bfa::t_4e9fd300556d9a 363-366,368-397,400-409,411
+tests/experiments/cli-packed.mjs
+  s_96bfbe12fb9bfa::t_0354f09a4a8de6 5,101,329-352,354,365-372
+  s_96bfbe12fb9bfa::t_4bc17c7c696929 88
+  s_96bfbe12fb9bfa::t_7ec2d62693cb06 157,172,181-185,357
+  s_96bfbe12fb9bfa::t_368c53244ae680 4,102
+  s_96bfbe12fb9bfa::t_9cd3c8f9578d0e 3,6-7,12,99-100
+  s_96bfbe12fb9bfa::t_3495f5d5264461 153-156,158-171,173-180,186-198,283,698
+  s_96bfbe12fb9bfa::t_412dd8e566e55a 92
+  s_96bfbe12fb9bfa::t_c52bfe75866e0a 353
+  s_96bfbe12fb9bfa::t_42c64d77ff650f 304,373-377,719
+  s_96bfbe12fb9bfa::t_c952bc369d3ffb 1-2,56-62,64-66,68-69,80,83-87,89-91,93,125-130,281-282,284-303,308,492,635-636,696-697,699-718
+scripts/lib/ticket-poll.ts
+  s_96bfbe12fb9bfa::t_b42974ec3ff467 1-47
+tests/experiments/cases.test.ts
+  s_96bfbe12fb9bfa::t_cf519fabf70722 44
+scripts/lab.ts
+  s_96bfbe12fb9bfa::t_ab06967913b833 1,4,6-36,38-44,46,49
+.github/workflows/cli-beta.yml
+  s_96bfbe12fb9bfa::t_65323fd1665333 54-56,142,181
+  s_96bfbe12fb9bfa::t_3bbb6ed2d90655 113-141,143-153,156
+  s_96bfbe12fb9bfa::t_b9af81c95241c4 1-53,57-112,154-155,157-180,182
+packages/cli/src/cases.ts
+  s_96bfbe12fb9bfa::t_5ff1c043f88638 16,345,390,395,397-398
+  s_96bfbe12fb9bfa::t_0354f09a4a8de6 286
+  s_96bfbe12fb9bfa::t_2b134a43a88267 14
+docs/experiments/cli.md
+  s_96bfbe12fb9bfa::t_c52bfe75866e0a 247
+  s_96bfbe12fb9bfa::t_65323fd1665333 42,45,54,57,59,61,197-198,221-223,225,229
+  s_96bfbe12fb9bfa::t_0354f09a4a8de6 163
+  s_96bfbe12fb9bfa::t_b94f1cad83d2ce 14,20,34
+  s_96bfbe12fb9bfa::t_b9af81c95241c4 73
+  s_96bfbe12fb9bfa::t_3dfbf8f34687e4 177-182,191
+  s_96bfbe12fb9bfa::t_b95c76a59bb0a5 239-244
+  s_96bfbe12fb9bfa::t_14d121323049e4 36-38,69,204
+  s_96bfbe12fb9bfa::t_e31cb2fdd5063e 35,70,233-234
+examples/effects/README.md
+  s_96bfbe12fb9bfa::t_7e31711fc71cd6 7
+examples/aider-locks/README.md
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 29,49,51,54-55,72
+packages/cli/README.md
+  s_96bfbe12fb9bfa::t_65323fd1665333 3-5,20-24,28,31-36,38,40-42,44-52,58-62,65,67-68,71-77,80-84,86-89
+  s_96bfbe12fb9bfa::t_12464c7eb40f77 7,9,12,14-18
+  s_96bfbe12fb9bfa::t_14d121323049e4 53-56,78-79
+  s_96bfbe12fb9bfa::t_ab32e89fa1c89e 91,93-95
+  s_53972dcdc5a663::t_2cbb217bb2aeac 13,19,57
+scripts/ticket-suite.ts
+  s_96bfbe12fb9bfa::t_b42974ec3ff467 4,19-21
+examples/process/candidate.mjs
+  s_96bfbe12fb9bfa::t_d24a40f5f8512a 4,8
+docs/experiments/report.md
+  s_96bfbe12fb9bfa::t_bfb254fd531577 25-29,38-48,65-76,90
+docs/verification/README.md
+  s_96bfbe12fb9bfa::t_b1143643eb523c 30-33,46-47
+packages/cli/package-lock.json
+  s_53972dcdc5a663::t_9c3867f7b41243 2-3,8-10,15,465-471
+pnpm-lock.yaml
+  s_96bfbe12fb9bfa::t_3ce50b5d0d5550 325-327
+tests/experiments/attachments.test.ts
+  s_96bfbe12fb9bfa::t_268ed3fdce6501 129-144
+tests/experiments/outcome.test.ts
+  s_96bfbe12fb9bfa::t_78557eab783477 1,224
+tests/experiments/policy.fixture.ts
+  s_96bfbe12fb9bfa::t_f809ddae56b02a 1-34
+tests/experiments/quickstart.test.ts
+  s_96bfbe12fb9bfa::t_6210045a09f57b 123-143
+tests/experiments/report.browser.mts
+  s_96bfbe12fb9bfa::t_7301d80f1b73e0 4-5,10,92-166,168-170,306-308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a4706ac6ef9cb0ec066a6312b0a620449897298",
+  "prompts": {},
+  "sessions": {
+    "s_53972dcdc5a663": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d42-a008-76c1-ba93-e6760bc5a923",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    },
+    "s_96bfbe12fb9bfa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28aed-236b-7d63-a79e-f578b2ec3611",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Muhammadjon Marufov <marufov254@gmail.com>"
+    }
+  }
+}
