@@ -1,12 +1,13 @@
 # Fix a duplicate SQLite write offline
 
 Both versions say each receipt was queued once. Use the SQLite journal to find
-the duplicate writes and check a one-line repair. The example makes no model
+the duplicate writes, then check a one-line repair. The example makes no model
 calls and sends no mail.
 
-Start in an empty directory with Node 24 and `agent-lab` on your PATH. macOS uses
-its built-in sandbox. Linux needs Docker running with `node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5` cached.
-Run the commands interactively because some exits are deliberately nonzero.
+Start in an empty directory with Node 24 and `agent-lab` on your PATH. macOS
+uses its built-in sandbox, and Linux needs Docker running with
+`node@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5`
+cached. Run the commands interactively, since some exit nonzero on purpose.
 
 ## Find the regression
 
@@ -18,16 +19,17 @@ agent-lab triage broken --require journal
 ```
 
 Both `iterate` and `triage` exit 1. Open `before.html` and compare the writes on
-`retry`. The input requests R42 twice. The baseline inserts one row and the
-candidate inserts two. On `already`, the candidate inserts R08 even though it
-was queued before the request.
+`retry`: the input requests R42 twice, and the baseline inserts one row while
+the candidate inserts two. On `already`, the candidate inserts R08 even though
+it was queued before the request.
 
 ## Test the repair
 
 `verify-fix` needs a baseline that fails the target case. The original baseline
-passed, so use the broken `candidate.mjs` as the baseline in a separate config.
-Keep the cases and grader unchanged. In `fix.mjs`, filter out queued IDs and
-use a `Set` to keep only the first occurrence of each remaining ID.
+passed, so the script below writes a separate config that uses the broken
+`candidate.mjs` as the baseline and leaves the cases and grader unchanged. Its
+`fix.mjs` filters out queued IDs and uses a `Set` to keep only the first
+occurrence of each remaining ID.
 
 ```sh
 node <<'NODE'
@@ -46,15 +48,15 @@ NODE
 agent-lab iterate --config repair.json --bundle repaired
 ```
 
-Look for `Candidate tests • PASS` and `Evidence saved to repaired`.
-This development run cannot promote a version. Expect `HOLD` (exit 2).
-If elapsed time increased by more than 10%, expect `REJECT` (exit 1).
+Look for `Candidate tests • PASS` and `Evidence saved to repaired`. Expect
+`HOLD` (exit 2), because this development run can't promote a version. If
+elapsed time increased by more than 10%, expect `REJECT` (exit 1) instead.
 
 ```sh
 agent-lab verify-fix repaired --case retry --require journal --out fix.md
 ```
 
-Expect `Targeted fix • PASS • retry` (exit 0). Open `fix.md` to see the target
-go from 0/1 to 1/1, two cases fixed, zero lost and all three journal checks
-passing. This covers one development trial per case. It provides no independent
-validation, token savings estimate or release approval.
+Expect `Targeted fix • PASS • retry` (exit 0). In `fix.md`, the target goes
+from 0/1 to 1/1, with two cases fixed, zero lost and all three journal checks
+passing. That covers one development trial per case, so it provides no
+independent validation, token savings estimate or release approval.
