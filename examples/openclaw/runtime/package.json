@@ -2,7 +2,7 @@
   "name": "openclaw-lab",
   "private": true,
   "devEngines": {
-    "packageManager": { "name": "pnpm", "version": "12.9.1", "onFail": "error" }
+    "packageManager": { "name": "pnpm", "version": "12.10.1", "onFail": "error" }
   },
   "dependencies": {
     "openclaw": "2026.12.16"

@@ -6,7 +6,7 @@ Start with the [local beta](beta.md) or [setup](setup.md), then follow the [vers
 
 For the fastest start, run `npm run demo` in a fresh checkout with Node 24 and npm. It installs the locked CLI build tools with scripts disabled, builds the portable executable and writes an offline HTML report. Open the printed file. A repeat run preserves existing reports.
 
-For the full development workspace, run `pnpm install --frozen-lockfile` with pnpm 12.9.1. To use the CLI directly, run `export PATH="$PWD/bin:$PATH"` from its root. Switch to your target directory and run `agent-lab --help`. This launcher uses the checkout's Node and keeps data in the target directory. To install the CLI and skills into another project, build the single file first. The source launcher installs skills only.
+For the full development workspace, run `pnpm install --frozen-lockfile` with pnpm 12.10.1. To use the CLI directly, run `export PATH="$PWD/bin:$PATH"` from its root. Switch to your target directory and run `agent-lab --help`. This launcher uses the checkout's Node and keeps data in the target directory. To install the CLI and skills into another project, build the single file first. The source launcher installs skills only.
 
 ## Use a single file
 

@@ -6,8 +6,8 @@ between an answer and an outcome is a good starting point for a regression test.
 
 ## Run the CLI from source
 
-From the repository root on macOS or Linux, use Node.js 24 and pnpm 12.9.1.
-If you don't have that pnpm version, substitute `npx pnpm@12.9.1` for `pnpm`.
+From the repository root on macOS or Linux, use Node.js 24 and pnpm 12.10.1.
+If you don't have that pnpm version, substitute `npx pnpm@12.10.1` for `pnpm`.
 
 ```sh
 pnpm install --frozen-lockfile

@@ -6,3 +6,5 @@ pmOnFail: error
 overrides:
   'openclaw@2026.12.16>npm': '-'
   'openclaw@2026.12.16>minimatch': '11.0.19'
+  'openclaw@2026.12.16>parse5': '8.1.1'
+  'htmlparser2@10.1.0>domutils': '4.1.2'

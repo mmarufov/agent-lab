@@ -8,16 +8,16 @@ import { sha } from "./recorder.mjs";
 // The host review digest is computed later. Check these inputs before giving
 // a package manager access to them, including the overrides that remove npm.
 const pins = {
-  "package.json": "56cba11f2155d2dff144aa6b79dc6b1b6120021caed1eef711530b54f1d2e68d",
-  "pnpm-workspace.yaml": "a1550919311cf7b961cd44b1fd30afe4947d963d5c7631b1ad2d5cea9fb2614b",
-  "pnpm-lock.yaml": "f4cef074ae6ac4b3bb21668be4557e35181c4b39c428d3add05fb8d29f92bedc",
+  "package.json": "da7c7140d09721c26a7e788ce8493e9ba2c42303996a9f797a6d54a6c63d1720",
+  "pnpm-workspace.yaml": "39dda197eb8aa5dde93a6d86a917c713dfba203cb3692a77c572329d4f597d33",
+  "pnpm-lock.yaml": "13a299eea0900896d414599fd26d18f50b70864c4ac62d8d0e2fb6481ec101d7",
   "requirements.txt": "208e834fa5326ee7e02ac33d1a7cb4ad34c97d954c094b682e4868e1de10d72a",
 };
 export const runtimeFiles = Object.keys(pins).map((name) => "runtime/" + name);
 
-// pnpm 12.9.1 counts the full lock, including optional dependencies. Reject a
+// pnpm 12.10.1 counts the full lock, including optional dependencies. Reject a
 // partial report even if the registry returns no matching advisories.
-const auditedDependencies = 424;
+const auditedDependencies = 421;
 const clean = { info: 0, low: 0, moderate: 0, high: 0, critical: 0 };
 
 export function installOpenClaw(root, environment) {
@@ -40,8 +40,8 @@ export function installOpenClaw(root, environment) {
     timeout: 60000,
   };
   const version = spawnSync("pnpm", ["--version"], options);
-  if (version.status !== 0 || version.stdout.trim() !== "12.9.1")
-    throw Error("Put pnpm 12.9.1 on PATH and retry in a new directory. Nothing installed.");
+  if (version.status !== 0 || version.stdout.trim() !== "12.10.1")
+    throw Error("Put pnpm 12.10.1 on PATH and retry in a new directory. Nothing installed.");
 
   const registry = ["--userconfig=/dev/null", "--registry=https://registry.npmjs.org/"];
   const audit = spawnSync("pnpm", ["audit", "--json", "--audit-level=info", ...registry], options);
