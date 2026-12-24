@@ -4,7 +4,7 @@ Test whether the meeting actually moved. This example runs the [OpenClaw CLI](ht
 
 ## Run one comparison
 
-Use macOS with `sandbox-exec`, [pnpm 12.9.1](https://pnpm.io/installation), [uv](https://docs.astral.sh/uv/) and Ollama. Use the repository's Node 24.24.0 binary, or a standalone Node 24 release at least 24.16. The sandbox may block library dependencies of other Node builds. Install dependencies and build the standalone CLI from the checkout root.
+Use macOS with `sandbox-exec`, [pnpm 12.10.1](https://pnpm.io/installation), [uv](https://docs.astral.sh/uv/) and Ollama. Use the repository's Node 24.24.0 binary, or a standalone Node 24 release at least 24.16. The sandbox may block library dependencies of other Node builds. Install dependencies and build the standalone CLI from the checkout root.
 
 ```sh
 pnpm install --frozen-lockfile

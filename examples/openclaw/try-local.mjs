@@ -36,7 +36,7 @@ if (values.help || positionals.length !== 1) {
   console.log(
     "node try-local.mjs NEW_DIRECTORY --allow-local-runtime [--conflicts | [--base FILE.mjs] --policy FILE.mjs] [--scenarios FILE.json] [--check] [--cli /path/to/agent-lab.mjs]\n" +
       "Review this starter and CLI before using --allow-local-runtime. It allows dependency installation, local servers and this starter's host code for a single development study.\n" +
-      "Requires macOS, Node 24.16+ (24.x), pnpm 12.9.1, registry access for pnpm audit, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
+      "Requires macOS, Node 24.16+ (24.x), pnpm 12.10.1, registry access for pnpm audit, uv and Ollama with the pinned Qwen3 model. --check skips inference. --conflicts tests only the overlap guard. --policy tests your calendar tools against localized.mjs or the file you choose with --base. --scenarios replaces the development requests with your labeled JSON array.",
   );
   process.exit(values.help ? 0 : 2);
 }

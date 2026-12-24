@@ -30,7 +30,7 @@ export function starter(dir: string, sdk: string, assets: string) {
       (embedded ? "" : " --cli " + shellArg(join(assets, "../dist/agent-lab.mjs")));
     const steps =
       command +
-      "\n\nReview the starter and CLI before running. --allow-local-runtime authorizes dependency installation and local execution for fictional calendars on disposable servers. Requires macOS, Node 24.16+ (24.x), pnpm 12.9.1, registry access for pnpm audit, uv and Ollama with the pinned local Qwen3 model. See node try-local.mjs --help.";
+      "\n\nReview the starter and CLI before running. --allow-local-runtime authorizes dependency installation and local execution for fictional calendars on disposable servers. Requires macOS, Node 24.16+ (24.x), pnpm 12.10.1, registry access for pnpm audit, uv and Ollama with the pinned local Qwen3 model. See node try-local.mjs --help.";
     const guide =
       embedded?.["openclaw-guide.md"] ??
       readFileSync(join(assets, "../../../docs/experiments/openclaw.md"), "utf8");

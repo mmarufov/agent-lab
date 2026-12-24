@@ -19,7 +19,7 @@ beforeEach(() => {
   study = join(root, "study");
   const created = starter(project, "openclaw", resolve("packages/cli/src"));
   expect(created.result.command).toContain("--allow-local-runtime");
-  expect(created.text).toContain("pnpm 12.9.1");
+  expect(created.text).toContain("pnpm 12.10.1");
   expect(existsSync(join(project, "runtime/package-lock.json"))).toBe(false);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -37,7 +37,7 @@ it("requires separate install consent even for --check and an inherited digest",
   }
 });
 
-function prepare(audit: string, status = 0, version = "12.9.1") {
+function prepare(audit: string, status = 0, version = "12.10.1") {
   mkdirSync(study);
   writeFileSync(join(root, "pnpm"), `#!/bin/sh
 echo "$*" >> steps
@@ -61,7 +61,7 @@ esac
 const clean = {
   advisories: {},
   metadata: {
-    totalDependencies: 424,
+    totalDependencies: 421,
     vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0 },
   },
 };
@@ -84,7 +84,7 @@ it("refuses linked runtime inputs even with identical bytes", () => {
 
 it("requires the reviewed pnpm version", () => {
   const { error, steps } = prepare(JSON.stringify(clean), 0, "11.0.0");
-  expect(error).toMatch(/pnpm 12.9.1/);
+  expect(error).toMatch(/pnpm 12.10.1/);
   expect(steps).toBe("--version\n");
 });
 

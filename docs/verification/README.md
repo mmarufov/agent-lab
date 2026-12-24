@@ -8,7 +8,7 @@ The ticket workbench uses a real AI SDK tool loop, a deterministic model fixture
 
 ## Reproduce the failure and replay the repair
 
-Requires Docker and pnpm **12.9.1**. pnpm installs Node 24 as specified by the project. The database uses loopback port **55437** and the workbench uses **3417**. From the repository root:
+Requires Docker and pnpm **12.10.1**. pnpm installs Node 24 as specified by the project. The database uses loopback port **55437** and the workbench uses **3417**. From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
